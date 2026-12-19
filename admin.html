@@ -70,6 +70,23 @@
   .versio-pvm { color: var(--harmaa); font-size: .85rem; min-width: 92px; }
   .versio-kuvaus { flex: 1; font-size: .92rem; line-height: 1.4; min-width: 200px; }
   .versio-merkki { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: var(--vihrea); border-radius: 999px; padding: 2px 9px; }
+  .viesti-lohko { margin: 8px 0 2px; font-size: .82rem; color: var(--harmaa); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .viesti-nappi { padding: 4px 10px; font-size: .78rem; border: 1px solid var(--vihrea); background: #fff; color: var(--vihrea-tumma); border-radius: 6px; cursor: pointer; font-weight: 600; }
+  .viesti-nappi:hover { background: #eef7f0; }
+  .tunnus-rivi { margin: 6px 0; font-size: .82rem; color: var(--harmaa); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tunnus-input { padding: 4px 8px; font-size: .82rem; border: 1px solid var(--raja); border-radius: 6px; width: 190px; }
+  .muokkaa-nappi { padding: 5px 12px; border-radius: 7px; border: 1px solid #b8b8b8; background: #fff; color: var(--harmaa); font-size: .8rem; font-weight: 600; cursor: pointer; }
+  .muokkaa-nappi:hover { border-color: var(--vihrea); color: var(--vihrea-tumma); }
+  #muokkausTausta { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50; display: none; align-items: flex-start; justify-content: center; padding: 24px 14px; overflow-y: auto; }
+  .muokkaus-laatikko { background: #fff; border-radius: 12px; max-width: 560px; width: 100%; padding: 20px; margin: auto; }
+  .muokkaus-laatikko label { font-size: .82rem; font-weight: 600; color: var(--harmaa); margin-top: 10px; }
+  .muokkaus-laatikko input, .muokkaus-laatikko textarea { padding: 8px 10px; font-size: .92rem; width: 100%; box-sizing: border-box; }
+  .m-rivi { display: flex; gap: 8px; margin-top: 6px; align-items: center; }
+  .m-rivi input[type=text] { flex: 1; }
+  .m-rivi input[type=number] { width: 80px; flex: none; }
+  .m-rivi .poista-rivi { background: none; border: none; color: #b00; font-size: 1.1rem; cursor: pointer; padding: 0 4px; width: auto; }
+  .m-osoite-rivi { display: flex; gap: 8px; }
+  .m-osoite-rivi input { flex: 1; min-width: 0; }
   .tila-nyky { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--harmaa); align-self: center; }
 
   /* Kirjanpito */
@@ -250,6 +267,43 @@
   </div>
 </main>
 
+<div id="muokkausTausta">
+  <div class="muokkaus-laatikko">
+    <h3 style="margin-top:0">Muokkaa tilausta</h3>
+    <label>Tulostettavat vihkot</label>
+    <div id="mRivit"></div>
+    <button type="button" id="mLisaaRivi" class="viesti-nappi" style="margin-top:6px">+ lisää rivi</button>
+    <div class="huom" style="margin-top:6px">Lahjavihko: lisää rivi tai korjaa kpl-määrää — summa ei muutu automaattisesti, joten lahja ei nosta hintaa.</div>
+    <label for="mNimi">Tilaajan nimi</label>
+    <input type="text" id="mNimi">
+    <label for="mEmail">Sähköposti</label>
+    <input type="email" id="mEmail">
+    <label for="mPuhelin">Puhelin</label>
+    <input type="text" id="mPuhelin">
+    <div id="mOsoiteOsio">
+      <label>Postitusosoite (nimi / katu / postinro / postitoimipaikka)</label>
+      <input type="text" id="mOsNimi" placeholder="vastaanottajan nimi">
+      <input type="text" id="mOsKatu" placeholder="katuosoite" style="margin-top:6px">
+      <div class="m-osoite-rivi" style="margin-top:6px">
+        <input type="text" id="mOsPostinro" placeholder="postinro" style="max-width:110px">
+        <input type="text" id="mOsPostitmp" placeholder="postitoimipaikka">
+      </div>
+    </div>
+    <div id="mTapaaminenOsio">
+      <label for="mTapaaminen">Tapaamisen tiedot</label>
+      <input type="text" id="mTapaaminen">
+    </div>
+    <label for="mLisatiedot">Lisätiedot / toiveet</label>
+    <textarea id="mLisatiedot" rows="3"></textarea>
+    <label for="mSumma">Summa (€)</label>
+    <input type="number" id="mSumma" step="0.01" min="0" style="max-width:140px">
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button type="button" id="mTallenna" style="flex:1;background:var(--vihrea);color:#fff;border:none;border-radius:8px;padding:11px;font-weight:700;cursor:pointer">Tallenna muutokset</button>
+      <button type="button" id="mPeruuta" style="padding:11px 18px;border:1px solid var(--raja);background:#fff;border-radius:8px;cursor:pointer">Peruuta</button>
+    </div>
+  </div>
+</div>
+
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
@@ -370,6 +424,148 @@ async function lataaVersiot() {
   }
 }
 
+/* ---------- Asiakasviestit (mailto-pohjat) ---------- */
+function rakennaViesti(t, tyyppi) {
+  const viiteT = viiteNakyvin(t.viite);
+  const summaT = EUR.format(t.summa || 0);
+  const rivitT = (t.rivit && t.rivit.length ? t.rivit : [{ nimimerkki: t.nimimerkki, maara: t.maara }])
+    .map(r => `- ${r.nimimerkki} — ${r.maara} kpl`).join('\n');
+  const kateinenMuistutus = t.maksutapa === 'käteinen' ? `\nMaksu käteisellä luovutuksen yhteydessä: ${summaT}.\n` : '';
+  let aihe = '', teksti = '';
+  if (tyyppi === 'maksu') {
+    aihe = `Lokivihkotilauksesi ${viiteT}: maksu vastaanotettu`;
+    teksti = `Hei ${t.nimi},
+
+Maksusi (${summaT}) on saapunut — kiitos! Aloitan lokivihkojesi valmistuksen:
+
+${rivitT}
+
+Kuulet minusta heti kun vihkosi ovat valmiit${t.toimitustapa === 'postitus' ? ' ja postitettu' : ''}.
+
+Terveisin,
+Toni Kauppinen / mikkokalevi`;
+  } else if (tyyppi === 'valmiit') {
+    aihe = `Lokivihkotilauksesi ${viiteT}: vihkosi ovat valmiit`;
+    if (t.toimitustapa === 'nouto') {
+      teksti = `Hei ${t.nimi},
+
+Lokivihkosi ovat nyt valmiit noudettavissa!
+${kateinenMuistutus}
+Ehdota sopivaa noutoaikaa vastaamalla tähän viestiin.
+
+Terveisin,
+Toni Kauppinen / mikkokalevi`;
+    } else if (t.toimitustapa === 'tapaaminen') {
+      teksti = `Hei ${t.nimi},
+
+Lokivihkosi ovat nyt valmiit! Luovutan ne sovitusti: ${t.tapaaminenTiedot || 'tapaamisessa'}.
+${kateinenMuistutus}
+Terveisin,
+Toni Kauppinen / mikkokalevi`;
+    } else {
+      teksti = `Hei ${t.nimi},
+
+Lokivihkosi ovat nyt valmiit! Postitan ne piakkoin osoitteeseen:
+${t.osoite || ''}
+
+Saat vielä erillisen viestin kun ne ovat matkalla.
+
+Terveisin,
+Toni Kauppinen / mikkokalevi`;
+    }
+  } else if (tyyppi === 'postitettu') {
+    aihe = `Lokivihkotilauksesi ${viiteT}: vihkosi ovat matkalla`;
+    const seuranta = t.lahetystunnus
+      ? `Lähetystunnus: ${t.lahetystunnus}\nVoit seurata lähetystä osoitteessa posti.fi.\n`
+      : 'Arvioitu toimitusaika on 2–4 arkipäivää.\n';
+    teksti = `Hei ${t.nimi},
+
+Lokivihkosi on postitettu tänään!
+
+${seuranta}
+Kiitos tilauksestasi — toivottavasti vihkot palvelevat kätköijän poluilla pitkään!
+
+Terveisin,
+Toni Kauppinen / mikkokalevi`;
+  }
+  return `mailto:${encodeURIComponent(t.email)}?subject=${encodeURIComponent(aihe)}&body=${encodeURIComponent(teksti)}`;
+}
+
+/* ---------- Tilauksen muokkaus ---------- */
+let muokattavaId = null;
+
+function mRiviHtml(nimi = '', maara = 1) {
+  const div = document.createElement('div');
+  div.className = 'm-rivi';
+  div.innerHTML = `<input type="text" placeholder="nimimerkki" value="${esc(nimi)}">
+    <input type="number" min="1" value="${maara}">
+    <button type="button" class="poista-rivi" title="poista rivi">×</button>`;
+  div.querySelector('.poista-rivi').addEventListener('click', () => {
+    if ($('mRivit').children.length > 1) div.remove();
+  });
+  return div;
+}
+
+function avaaMuokkaus(t) {
+  muokattavaId = t.id;
+  const rivit = t.rivit && t.rivit.length ? t.rivit : [{ nimimerkki: t.nimimerkki, maara: t.maara }];
+  $('mRivit').innerHTML = '';
+  rivit.forEach(r => $('mRivit').appendChild(mRiviHtml(r.nimimerkki, r.maara)));
+  $('mNimi').value = t.nimi || '';
+  $('mEmail').value = t.email || '';
+  $('mPuhelin').value = t.puhelin || '';
+  const postitus = t.toimitustapa === 'postitus';
+  $('mOsoiteOsio').style.display = postitus ? '' : 'none';
+  if (postitus) {
+    const os = t.osOsoite || {};
+    $('mOsNimi').value = os.nimi || '';
+    $('mOsKatu').value = os.katu || '';
+    $('mOsPostinro').value = os.postinro || '';
+    $('mOsPostitmp').value = os.postitmp || '';
+  }
+  $('mTapaaminenOsio').style.display = t.toimitustapa === 'tapaaminen' ? '' : 'none';
+  $('mTapaaminen').value = t.tapaaminenTiedot || '';
+  $('mLisatiedot').value = t.lisatiedot || '';
+  $('mSumma').value = t.summa ?? 0;
+  $('muokkausTausta').style.display = 'flex';
+}
+
+$('mLisaaRivi').addEventListener('click', () => $('mRivit').appendChild(mRiviHtml()));
+$('mPeruuta').addEventListener('click', () => { $('muokkausTausta').style.display = 'none'; });
+$('muokkausTausta').addEventListener('click', e => {
+  if (e.target.id === 'muokkausTausta') $('muokkausTausta').style.display = 'none';
+});
+$('mTallenna').addEventListener('click', async () => {
+  if (!muokattavaId) return;
+  const rivit = [...$('mRivit').children].map(div => ({
+    nimimerkki: div.querySelector('input[type=text]').value.trim(),
+    maara: Math.max(1, parseInt(div.querySelector('input[type=number]').value) || 1),
+  })).filter(r => r.nimimerkki);
+  if (!rivit.length) { alert('Tilauksella pitää olla vähintään yksi nimimerkkirivi.'); return; }
+  const muutos = {
+    rivit,
+    nimimerkki: rivit.map(r => r.nimimerkki).join(' + '),
+    maara: rivit.reduce((s, r) => s + r.maara, 0),
+    nimi: $('mNimi').value.trim(),
+    email: $('mEmail').value.trim(),
+    puhelin: $('mPuhelin').value.trim(),
+    lisatiedot: $('mLisatiedot').value.trim(),
+    summa: parseFloat($('mSumma').value) || 0,
+  };
+  if ($('mOsoiteOsio').style.display !== 'none') {
+    const osNimi = $('mOsNimi').value.trim(), osKatu = $('mOsKatu').value.trim(),
+      osPostinro = $('mOsPostinro').value.trim(), osPostitmp = $('mOsPostitmp').value.trim();
+    muutos.osOsoite = { nimi: osNimi, katu: osKatu, postinro: osPostinro, postitmp: osPostitmp };
+    muutos.osoite = [osNimi, osKatu, `${osPostinro} ${osPostitmp}`.trim()].filter(Boolean).join(', ');
+  }
+  if ($('mTapaaminenOsio').style.display !== 'none') {
+    muutos.tapaaminenTiedot = $('mTapaaminen').value.trim();
+  }
+  await updateDoc(doc(db, 'tilaukset', muokattavaId), muutos);
+  $('muokkausTausta').style.display = 'none';
+  muokattavaId = null;
+});
+
 /* ---------- Tilaukset ---------- */
 function aikaTeksti(ts) {
   if (!ts || !ts.toDate) return '—';
@@ -430,6 +626,16 @@ function piirraTilaukset() {
       t.lisatiedot ? `Lisätiedot: ${t.lisatiedot}` : '',
     ].filter(Boolean).join('\n');
     const seuraava = TILAT[TILAT.indexOf(tila) + 1];
+    // asiakasviestit — mailto-pohjat tilanteen mukaan
+    const viestiNapit = [];
+    if (t.maksutapa !== 'käteinen') viestiNapit.push(`<button class="viesti-nappi" data-id="${t.id}" data-viesti="maksu">✉ maksu saapunut</button>`);
+    viestiNapit.push(`<button class="viesti-nappi" data-id="${t.id}" data-viesti="valmiit">✉ vihkot valmiit</button>`);
+    if (t.toimitustapa === 'postitus') viestiNapit.push(`<button class="viesti-nappi" data-id="${t.id}" data-viesti="postitettu">✉ postitettu</button>`);
+    const tunnusRivi = t.toimitustapa === 'postitus' ? `
+      <div class="tunnus-rivi">Lähetystunnus:
+        <input type="text" class="tunnus-input" data-id="${t.id}" value="${esc(t.lahetystunnus || '')}" placeholder="esim. JJFI0000…">
+        <button class="viesti-nappi tunnus-tallenna" data-id="${t.id}">tallenna</button>
+      </div>` : '';
     return `<div class="tilauskortti ${tila}">
       <div class="tilaus-ylarin">
         <span class="tilaus-nimimerkki">${esc(t.nimi)}</span>
@@ -443,12 +649,15 @@ function piirraTilaukset() {
       </div>
       ${osoiteLohko}
       <div class="tilaus-tiedot">${esc(muutTiedot)}</div>
+      <div class="viesti-lohko">Viesti asiakkaalle: ${viestiNapit.join('')}</div>
+      ${tunnusRivi}
       <div class="tilaus-summa">${EUR.format(t.summa || 0)}</div>
       <div class="tilanapit">
         <span class="tila-nyky">${tila}</span>
         ${seuraava ? `<button data-id="${t.id}" data-tila="${seuraava}" class="tilamuutos">→ ${seuraava}</button>` : ''}
         ${seuraava === 'maksettu' ? `<button data-id="${t.id}" data-tila="maksettu" data-kateinen="1" class="tilamuutos">→ maksettu käteisellä</button>` : ''}
         ${tila !== 'peruttu' && tila !== 'postitettu' ? `<button data-id="${t.id}" data-tila="peruttu" class="tilamuutos">peru</button>` : ''}
+        <button data-id="${t.id}" class="muokkaa-nappi muokkaa">muokkaa</button>
         <button data-id="${t.id}" class="poista">poista</button>
       </div>
     </div>`;
@@ -464,6 +673,20 @@ function piirraTilaukset() {
     if (confirm('Poistetaanko tilaus lopullisesti?')) {
       await deleteDoc(doc(db, 'tilaukset', b.dataset.id));
     }
+  }));
+  document.querySelectorAll('.viesti-nappi[data-viesti]').forEach(b => b.addEventListener('click', () => {
+    const t = tilaukset.find(x => x.id === b.dataset.id);
+    if (t) window.location.href = rakennaViesti(t, b.dataset.viesti);
+  }));
+  document.querySelectorAll('.tunnus-tallenna').forEach(b => b.addEventListener('click', async () => {
+    const input = document.querySelector(`.tunnus-input[data-id="${b.dataset.id}"]`);
+    await updateDoc(doc(db, 'tilaukset', b.dataset.id), { lahetystunnus: input.value.trim() });
+    b.textContent = 'tallennettu';
+    setTimeout(() => { b.textContent = 'tallenna'; }, 1500);
+  }));
+  document.querySelectorAll('.muokkaa').forEach(b => b.addEventListener('click', () => {
+    const t = tilaukset.find(x => x.id === b.dataset.id);
+    if (t) avaaMuokkaus(t);
   }));
   document.querySelectorAll('.kopioi-nappi').forEach(b => b.addEventListener('click', async () => {
     const teksti = b.dataset.osoite.replace(/\\n/g, '\n');
