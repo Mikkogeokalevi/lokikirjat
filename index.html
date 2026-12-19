@@ -35,6 +35,7 @@
   .esimerkit figure { border: 1px solid var(--raja); border-radius: 8px; overflow: hidden; background: #fff; }
   .esimerkit img { width: 100%; display: block; }
   .esimerkit figcaption { font-size: .82rem; color: var(--harmaa); padding: 6px 10px; }
+  .esimerkit figure.kapea img { width: auto; max-height: 340px; margin: 0 auto; }
   table.hinnasto { width: 100%; border-collapse: collapse; margin: 8px 0; }
   table.hinnasto th, table.hinnasto td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--raja); font-size: .95rem; }
   table.hinnasto th { color: var(--harmaa); font-weight: 600; font-size: .82rem; text-transform: uppercase; letter-spacing: .03em; }
@@ -118,8 +119,8 @@
   <ol class="vaiheet">
     <li><strong>Kansi</strong> nimimerkilläsi tai omalla logollasi — kirjainkoko säilyy täsmälleen kuten sen kirjoitat (esim. <em>mikkokalevi</em> pienillä)</li>
     <li><strong>FTF-sivu</strong> kannen takana ensimmäisen löytäjän juhlistamiseksi</li>
-    <li><strong>Lokisivut</strong> — 9 kirjausta per sivu, ja nimimerkkisi tulostuu jokaisen sivun alalaitaan</li>
-    <li><strong>Infosivu</strong> takakannessa: löytäjäopas ja QR-koodi geocaching.comiin</li>
+    <li><strong>Lokisivut</strong> — 9 kirjausta per sivu, yhteensä 69 kirjattavaa sivua, ja nimimerkkisi tulostuu jokaisen sivun alalaitaan</li>
+    <li><strong>Infosivu</strong> takakannessa: löytäjäopas, paikka kätkön GC-koodille ja QR-koodi geocaching.comiin</li>
   </ol>
   <div class="esimerkit">
     <figure>
@@ -129,6 +130,14 @@
     <figure>
       <img src="esimerkki_logokansi.jpg" alt="Esimerkki logokannesta">
       <figcaption>Logokansi: oma kuvasi / logosi kannessa</figcaption>
+    </figure>
+    <figure>
+      <img src="esimerkki_lokisivu.png" alt="Esimerkki lokisivusta">
+      <figcaption>Lokisivuja — 9 kirjausta per sivu ja nimimerkkisi jokaisen alalaidassa</figcaption>
+    </figure>
+    <figure>
+      <img src="esimerkki_infosivu.png" alt="Esimerkki infosivusta">
+      <figcaption>Infosivu takakannen sisäpuolella — löytäjäopas, paikka GC-koodille ja QR-koodi</figcaption>
     </figure>
   </div>
 </section>
@@ -165,7 +174,7 @@
 
     <label>Toimitustapa *</label>
     <div class="radio-ryhma">
-      <label><input type="radio" name="toimitustapa" value="postitus" checked> Postitus kirjeenä <span id="postilisaValinta"></span></label>
+      <label id="postitusValinta"><input type="radio" name="toimitustapa" value="postitus" checked> Postitus kirjeenä <span id="postilisaValinta"></span></label>
       <label><input type="radio" name="toimitustapa" value="nouto"> Nouto sopimuksen mukaan</label>
       <label><input type="radio" name="toimitustapa" value="tapaaminen"> Luovutus kätkötapaamisessa / eventissä</label>
     </div>
@@ -365,9 +374,14 @@ function piirraHinnasto() {
     edellinen = p;
   }
   $('hintaRivit').innerHTML = rivit.join('');
-  $('postitiedotHinnasto').textContent =
-    `Postikulut ${EUR.format(ASETUKSET.postikulut)} / tilaus — nouto ja tapaaminen ilman postikuluja.`;
-  $('postilisaValinta').textContent = `(+ ${EUR.format(ASETUKSET.postikulut)})`;
+  if (ASETUKSET.postitusKaytossa === false) {
+    $('postitiedotHinnasto').textContent = 'Toimitus noudolla tai tapaamisessa — ei postikuluja.';
+    $('postilisaValinta').textContent = '';
+  } else {
+    $('postitiedotHinnasto').textContent =
+      `Postikulut ${EUR.format(ASETUKSET.postikulut)} / tilaus — nouto ja tapaaminen ilman postikuluja.`;
+    $('postilisaValinta').textContent = `(+ ${EUR.format(ASETUKSET.postikulut)})`;
+  }
 }
 
 function laskeJaNaytaHinta() {
@@ -450,6 +464,16 @@ function paivitaAsetuksetNakyviin() {
   const mpNakyvissa = ASETUKSET.mobilepayKaytossa;
   $('mpValinta').classList.toggle('piilotettu', !mpNakyvissa);
   if (!mpNakyvissa) document.querySelector('input[name=maksutapa][value=tilisiirto]').checked = true;
+  // postitus voidaan kytkeä pois käytöstä asetuksista — oletus päällä
+  const postitusOk = ASETUKSET.postitusKaytossa !== false;
+  $('postitusValinta').classList.toggle('piilotettu', !postitusOk);
+  if (!postitusOk) {
+    const valittu = document.querySelector('input[name=toimitustapa]:checked');
+    if (valittu && valittu.value === 'postitus') {
+      document.querySelector('input[name=toimitustapa][value=nouto]').checked = true;
+    }
+    paivitaNakyvyydet();
+  }
   piirraHinnasto();
   laskeJaNaytaHinta();
 }

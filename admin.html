@@ -249,6 +249,12 @@
             <label for="asetusMpNumero">MobilePay-numero</label>
             <input type="text" id="asetusMpNumero">
           </div>
+          <div class="levea" style="margin-top:8px">
+            <label style="display:flex;align-items:center;gap:8px;font-weight:600">
+              <input type="checkbox" id="asetusPostitusKaytossa" style="width:auto"> Postitus käytössä toimitustapana
+            </label>
+            <div class="huom" style="margin-top:2px">Ota rasti pois jos haluat piilottaa postitusvaihtoehdon tilauslomakkeelta — esim. kunnes postikulut on varmistettu.</div>
+          </div>
         </div>
         <label style="margin-top:14px">Kpl-hinnasto (määräalennukset)</label>
         <div id="hintaRivit"></div>
@@ -728,6 +734,7 @@ async function lataaAsetuksetNakyviin() {
   $('asetusIban').value = d0.tilinumeroIban;
   $('asetusSaaja').value = d0.maksunsaaja;
   $('asetusMpKaytossa').checked = d0.mobilepayKaytossa;
+  $('asetusPostitusKaytossa').checked = d0.postitusKaytossa !== false;
   $('asetusMpNumero').value = d0.mobilepayNumero;
   $('hintaRivit').innerHTML = '';
   const oletusPorras = [
@@ -745,6 +752,7 @@ async function lataaAsetuksetNakyviin() {
     $('asetusIban').value = d.tilinumeroIban || '';
     $('asetusSaaja').value = d.maksunsaaja || '';
     $('asetusMpKaytossa').checked = !!d.mobilepayKaytossa;
+    $('asetusPostitusKaytossa').checked = d.postitusKaytossa !== false;
     $('asetusMpNumero').value = d.mobilepayNumero || '';
     if (Array.isArray(d.hintaPorras) && d.hintaPorras.length) {
       $('hintaRivit').innerHTML = '';
@@ -789,6 +797,7 @@ $('asetusTallenna').addEventListener('click', async () => {
       tilinumeroIban: $('asetusIban').value.trim(),
       maksunsaaja: $('asetusSaaja').value.trim(),
       mobilepayKaytossa: $('asetusMpKaytossa').checked,
+      postitusKaytossa: $('asetusPostitusKaytossa').checked,
       mobilepayNumero: $('asetusMpNumero').value.trim(),
       hintaPorras: haeHintaPorras(),
     }, { merge: true });
