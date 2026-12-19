@@ -210,6 +210,7 @@
     <div class="radio-ryhma">
       <label id="mpValinta" class="piilotettu"><input type="radio" name="maksutapa" value="mobilepay"> MobilePay</label>
       <label><input type="radio" name="maksutapa" value="tilisiirto" checked> Tilisiirto</label>
+      <label id="kateinenValinta" class="piilotettu"><input type="radio" name="maksutapa" value="käteinen"> Käteinen — maksan noudettaessa / tavatessa</label>
     </div>
     <div class="vinkki">Maksuohjeet näytetään tilauksen lähettämisen jälkeen. Vihkot postitetaan, kun maksu on saapunut.</div>
 
@@ -391,6 +392,15 @@ function paivitaNakyvyydet() {
   const tt = document.querySelector('input[name=toimitustapa]:checked').value;
   $('osoiteOsio').classList.toggle('piilotettu', tt !== 'postitus');
   $('tapaaminenOsio').classList.toggle('piilotettu', tt !== 'tapaaminen');
+  // käteinen vain nouto/tapaaminen — ei postituksiin
+  const kateinenOk = tt === 'nouto' || tt === 'tapaaminen';
+  $('kateinenValinta').classList.toggle('piilotettu', !kateinenOk);
+  if (!kateinenOk) {
+    const valittu = document.querySelector('input[name=maksutapa]:checked');
+    if (valittu && valittu.value === 'käteinen') {
+      document.querySelector('input[name=maksutapa][value=tilisiirto]').checked = true;
+    }
+  }
 }
 
 document.querySelectorAll('input[name=kansityyppi], input[name=toimitustapa]').forEach(el =>
@@ -591,20 +601,28 @@ $('tilauslomake').addEventListener('submit', async ev => {
   // Onnistui — näytä vahvistus ja maksuohjeet
   $('lomakeOsio').classList.add('piilotettu');
   $('vahvistusOsio').classList.remove('piilotettu');
-  const mp = tilaus.maksutapa === 'mobilepay';
-  $('maksuohje').innerHTML = mp ? `
-    <strong>Maksa MobilePaylla</strong><br>
-    Numero: <span class="tilinumero">${ASETUKSET.mobilepayNumero}</span><br>
-    Summa: <strong>${EUR.format(hinta.summa)}</strong><br>
-    Viesti: <em>${viiteNakyvin(tilaus.viite)}</em><br><br>
-    Vihkot valmistuvat ja postitetaan, kun maksu on näkynyt.` : `
-    <strong>Maksa tilisiirtona</strong><br>
-    Saaja: ${ASETUKSET.maksunsaaja}<br>
-    Tilinumero: <span class="tilinumero">${ASETUKSET.tilinumeroIban}</span><br>
-    Summa: <strong>${EUR.format(hinta.summa)}</strong><br>
-    Viitenumero: <span class="tilinumero"><strong>${viiteNakyvin(tilaus.viite)}</strong></span><br><br>
-    Kirjoita viitenumero huolellisesti — sen perusteella yhdistän maksun tilaukseesi.<br>
-    Vihkot valmistuvat ja postitetaan, kun maksu on näkynyt.`;
+  if (tilaus.maksutapa === 'käteinen') {
+    $('maksuohje').innerHTML = `
+      <strong>Maksu käteisellä luovutuksen yhteydessä</strong><br>
+      Summa: <strong>${EUR.format(hinta.summa)}</strong><br><br>
+      Ei ennakkomaksua — maksat kun saat vihkot. Otan sinuun yhteyttä sähköpostitse kun vihkosi ovat valmiit.`;
+  } else if (tilaus.maksutapa === 'mobilepay') {
+    $('maksuohje').innerHTML = `
+      <strong>Maksa MobilePaylla</strong><br>
+      Numero: <span class="tilinumero">${ASETUKSET.mobilepayNumero}</span><br>
+      Summa: <strong>${EUR.format(hinta.summa)}</strong><br>
+      Viesti: <em>${viiteNakyvin(tilaus.viite)}</em><br><br>
+      Vihkot valmistuvat ja postitetaan, kun maksu on näkynyt.`;
+  } else {
+    $('maksuohje').innerHTML = `
+      <strong>Maksa tilisiirtona</strong><br>
+      Saaja: ${ASETUKSET.maksunsaaja}<br>
+      Tilinumero: <span class="tilinumero">${ASETUKSET.tilinumeroIban}</span><br>
+      Summa: <strong>${EUR.format(hinta.summa)}</strong><br>
+      Viitenumero: <span class="tilinumero"><strong>${viiteNakyvin(tilaus.viite)}</strong></span><br><br>
+      Kirjoita viitenumero huolellisesti — sen perusteella yhdistän maksun tilaukseesi.<br>
+      Vihkot valmistuvat ja postitetaan, kun maksu on näkynyt.`;
+  }
   if (!emailOk) {
     $('vahvistusTeksti').textContent = 'Tilaus tallentui, mutta sähköposti-ilmoitus epäonnistui — näen tilauksesi silti.';
   }
