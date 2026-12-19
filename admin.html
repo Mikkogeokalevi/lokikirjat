@@ -90,6 +90,22 @@
   .m-osoite-rivi { display: flex; gap: 8px; }
   .m-osoite-rivi input { flex: 1; min-width: 0; }
   .tila-nyky { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--harmaa); align-self: center; }
+  .tilauskortti.luovutettu { border-left: 5px solid #888; opacity: .85; }
+  .ajanjana { margin: 8px 0; font-size: .82rem; }
+  .ajanjana .aj-rivi { display: flex; gap: 7px; align-items: baseline; padding: 1px 0; color: var(--harmaa); }
+  .ajanjana .aj-rivi .aj-vaihe { flex: 0 0 auto; }
+  .ajanjana .aj-rivi .aj-aika { color: #888; font-size: .78rem; }
+  .ajanjana .aj-rivi .aj-eiaika { color: #b39ddb; font-size: .78rem; font-style: italic; }
+  .ajanjana .aj-piste { color: var(--vihrea); font-weight: 700; }
+  .maksu-varoitus { color: var(--punainen); font-size: .8rem; font-weight: 700; margin-left: 8px; }
+  .kulu-muokkaus td { padding: 3px 4px; }
+  .kulu-muokkaus input, .kulu-muokkaus select { padding: 4px 6px; font-size: .82rem; }
+  .muokkaa-pieni { color: var(--harmaa); background: none; border: none; cursor: pointer; font-size: .8rem; margin-right: 4px; }
+  .muokkaa-pieni:hover { color: var(--vihrea-tumma); }
+  .aj-muokkaus-rivi { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .aj-muokkaus-rivi select { flex: 1; min-width: 0; padding: 6px 8px; font-size: .85rem; }
+  .aj-muokkaus-rivi input[type=datetime-local] { flex: 1.2; min-width: 0; padding: 6px 8px; font-size: .85rem; }
+  .aj-muokkaus-rivi .poista-rivi { background: none; border: none; color: #b00; font-size: 1.1rem; cursor: pointer; padding: 0 4px; }
 
   /* Kirjanpito */
   .kulu-lomake { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
@@ -191,9 +207,13 @@
         <div class="virhe-teksti" id="kuluVirhe"></div>
       </div>
       <div class="osio">
+        <h2>Tulot</h2>
+        <div id="tulotLista"><div class="lataus">Ladataan…</div></div>
+        <p class="huom">Tulot kirjautuvat automaattisesti kun merkitset tilauksen maksetuksi. Summat ja maksuajankohdat muokataan tilauksen muokkaa-napista Tilaukset-välilehdellä.</p>
+      </div>
+      <div class="osio">
         <h2>Kulut</h2>
         <div id="kulutLista"><div class="lataus">Ladataan…</div></div>
-        <p class="huom">Tulot kirjautuvat automaattisesti kun merkitset tilauksen maksetuksi — näet ne Raportti-välilehdellä.</p>
       </div>
     </div>
 
@@ -305,6 +325,16 @@
     <textarea id="mLisatiedot" rows="3"></textarea>
     <label for="mSumma">Summa (€)</label>
     <input type="number" id="mSumma" step="0.01" min="0" style="max-width:140px">
+    <label for="mMaksutapa">Maksutapa</label>
+    <select id="mMaksutapa" style="max-width:200px">
+      <option value="tilisiirto">tilisiirto</option>
+      <option value="mobilepay">mobilepay</option>
+      <option value="käteinen">käteinen</option>
+    </select>
+    <label style="margin-top:14px">Vaiheet ja ajankohdat</label>
+    <div class="huom" style="margin:0 0 2px">Jokainen tilausvaihe ja sen ajankohta — voit korjata aikoja, poistaa vääriä vaiheita tai lisätä puuttuvia.</div>
+    <div id="mAjanjana"></div>
+    <button type="button" id="mLisaaVaihe" class="viesti-nappi" style="margin-top:6px">+ lisää vaihe</button>
     <div style="display:flex;gap:10px;margin-top:16px">
       <button type="button" id="mTallenna" style="flex:1;background:var(--vihrea);color:#fff;border:none;border-radius:8px;padding:11px;font-weight:700;cursor:pointer">Tallenna muutokset</button>
       <button type="button" id="mPeruuta" style="padding:11px 18px;border:1px solid var(--raja);background:#fff;border-radius:8px;cursor:pointer">Peruuta</button>
@@ -316,7 +346,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, getDoc }
+import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, getDoc, Timestamp }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 // Sama projekti kuin tilaussivulla
@@ -333,7 +363,50 @@ const firebaseConfig = {
 const ADMIN_EMAIL = 'toni@kauppinen.info';
 
 const KATEGORIAT = ['tulostin', 'nitoja', 'niitit', 'paperi', 'väri/toner', 'postitusmateriaali', 'postituskulut', 'muu'];
-const TILAT = ['uusi', 'maksettu', 'valmistunut', 'postitettu'];
+// Tilausvaiheet — mitka vaiheet kuuluvat mihinkin toimitustapaan
+const VAIHEET = {
+  uusi: 'tilaus saapunut',
+  valmistus: 'valmistus aloitettu',
+  valmis: 'vihkot valmiit',
+  ilmoitettu: 'ilmoitettu asiakkaalle',
+  maksettu: 'maksu saapunut',
+  luovutettu: 'luovutettu asiakkaalle',
+  postitettu: 'postitettu',
+  peruttu: 'tilaus peruttu',
+};
+const VAIHEET_POSTITUS = ['uusi', 'valmistus', 'valmis', 'maksettu', 'postitettu', 'peruttu'];
+const VAIHEET_NOUTO = ['uusi', 'valmistus', 'valmis', 'ilmoitettu', 'maksettu', 'luovutettu', 'peruttu'];
+function sallitutVaiheet(t) {
+  return t.toimitustapa === 'postitus' ? VAIHEET_POSTITUS : VAIHEET_NOUTO;
+}
+function onVaihe(t, vaihe) {
+  return Array.isArray(t.historia) && t.historia.some(e => e.vaihe === vaihe);
+}
+function vaiheenAika(t, vaihe) {
+  if (!Array.isArray(t.historia)) return null;
+  const e = t.historia.find(x => x.vaihe === vaihe);
+  return e && e.aika ? e.aika : null;
+}
+function historiaJarjestyksessa(t) {
+  if (!Array.isArray(t.historia)) return [];
+  return [...t.historia].sort((a, b) => {
+    const aa = a.aika && a.aika.toDate ? a.aika.toDate().getTime() : Infinity;
+    const bb = b.aika && b.aika.toDate ? b.aika.toDate().getTime() : Infinity;
+    return aa - bb;
+  });
+}
+// tilauksen nykyinen "paatila" kortin varoitysta varten
+function paatila(t) {
+  if (onVaihe(t, 'peruttu')) return 'peruttu';
+  if (onVaihe(t, 'luovutettu')) return 'luovutettu';
+  if (onVaihe(t, 'postitettu')) return 'postitettu';
+  if (onVaihe(t, 'valmis')) return 'valmistunut';
+  if (onVaihe(t, 'maksettu')) return 'maksettu';
+  return 'uusi';
+}
+function onMaksettu(t) {
+  return onVaihe(t, 'maksettu');
+}
 const EUR = new Intl.NumberFormat('fi-FI', { style: 'currency', currency: 'EUR' });
 const $ = id => document.getElementById(id);
 
@@ -385,8 +458,30 @@ function kaynnistaKuuntelijat() {
   kuuntelijat = [
     onSnapshot(query(collection(db, 'tilaukset'), orderBy('luotu', 'desc')), snap => {
       tilaukset = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      // kertaluonteinen migraatio: vanhat tila-kenttaan perustuvat tilaukset saavat historia-taulukon
+      tilaukset.forEach(t => {
+        if (Array.isArray(t.historia) && t.historia.length) return;
+        const h = [{ vaihe: 'uusi', aika: t.luotu || null }];
+        const tila = t.tila || 'uusi';
+        if (tila === 'peruttu') {
+          h.push({ vaihe: 'peruttu', aika: null });
+        } else {
+          if (['maksettu', 'valmistunut', 'postitettu'].includes(tila)) {
+            h.push({ vaihe: 'maksettu', aika: t.maksettuPvm || null });
+          }
+          if (['valmistunut', 'postitettu'].includes(tila)) {
+            h.push({ vaihe: 'valmis', aika: null });
+          }
+          if (tila === 'postitettu') {
+            // tapaaminen/nouto-tilauksen "postitettu" oli virhevalinta — tulkitaan luovutetuksi
+            h.push({ vaihe: t.toimitustapa === 'postitus' ? 'postitettu' : 'luovutettu', aika: null });
+          }
+        }
+        updateDoc(doc(db, 'tilaukset', t.id), { historia: h }).catch(e => console.warn('migraatio epäonnistui', e));
+      });
       piirraTilaukset();
       piirraRaportti();
+      piirraTulotKirjanpito();
     }),
     onSnapshot(query(collection(db, 'kulut'), orderBy('pvm', 'desc')), snap => {
       kulut = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -514,6 +609,25 @@ function mRiviHtml(nimi = '', maara = 1) {
   return div;
 }
 
+// datetime-local-kentan muunnokset
+function tsInputArvo(ts) {
+  if (!ts || !ts.toDate) return '';
+  const d = ts.toDate();
+  const z = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;
+}
+
+function ajRiviHtml(vaihe, aikaTs, sallitut) {
+  const div = document.createElement('div');
+  div.className = 'aj-muokkaus-rivi';
+  const optiot = sallitut.map(v => `<option value="${v}"${v === vaihe ? ' selected' : ''}>${VAIHEET[v]}</option>`).join('');
+  div.innerHTML = `<select>${optiot}</select>
+    <input type="datetime-local" value="${tsInputArvo(aikaTs)}">
+    <button type="button" class="poista-rivi" title="poista vaihe">×</button>`;
+  div.querySelector('.poista-rivi').addEventListener('click', () => div.remove());
+  return div;
+}
+
 function avaaMuokkaus(t) {
   muokattavaId = t.id;
   const rivit = t.rivit && t.rivit.length ? t.rivit : [{ nimimerkki: t.nimimerkki, maara: t.maara }];
@@ -535,10 +649,19 @@ function avaaMuokkaus(t) {
   $('mTapaaminen').value = t.tapaaminenTiedot || '';
   $('mLisatiedot').value = t.lisatiedot || '';
   $('mSumma').value = t.summa ?? 0;
+  $('mMaksutapa').value = t.maksutapa || 'tilisiirto';
+  const sallitut = sallitutVaiheet(t);
+  $('mAjanjana').innerHTML = '';
+  historiaJarjestyksessa(t).forEach(e => $('mAjanjana').appendChild(ajRiviHtml(e.vaihe, e.aika, sallitut)));
   $('muokkausTausta').style.display = 'flex';
 }
 
 $('mLisaaRivi').addEventListener('click', () => $('mRivit').appendChild(mRiviHtml()));
+$('mLisaaVaihe').addEventListener('click', () => {
+  const t = tilaukset.find(x => x.id === muokattavaId);
+  if (!t) return;
+  $('mAjanjana').appendChild(ajRiviHtml('valmistus', null, sallitutVaiheet(t)));
+});
 $('mPeruuta').addEventListener('click', () => { $('muokkausTausta').style.display = 'none'; });
 $('muokkausTausta').addEventListener('click', e => {
   if (e.target.id === 'muokkausTausta') $('muokkausTausta').style.display = 'none';
@@ -559,7 +682,21 @@ $('mTallenna').addEventListener('click', async () => {
     puhelin: $('mPuhelin').value.trim(),
     lisatiedot: $('mLisatiedot').value.trim(),
     summa: parseFloat($('mSumma').value) || 0,
+    maksutapa: $('mMaksutapa').value,
   };
+  // vaiheet ajankohdineen — rivien jarjestys sallyy, tyhjat ajat sallitaan
+  const historia = [...$('mAjanjana').children].map(div => {
+    const arvo = div.querySelector('input[type=datetime-local]').value;
+    return {
+      vaihe: div.querySelector('select').value,
+      aika: arvo ? Timestamp.fromDate(new Date(arvo)) : null,
+    };
+  });
+  if (!historia.length) { alert('Tilauksella pitää olla vähintään yksi vaihe (esim. tilaus saapunut).'); return; }
+  muutos.historia = historia;
+  // maksettuPvm-yhteensopivuus raportteja varten
+  const ms = historia.find(e => e.vaihe === 'maksettu');
+  muutos.maksettuPvm = ms && ms.aika ? ms.aika : null;
   if ($('mOsoiteOsio').style.display !== 'none') {
     const osNimi = $('mOsNimi').value.trim(), osKatu = $('mOsKatu').value.trim(),
       osPostinro = $('mOsPostinro').value.trim(), osPostitmp = $('mOsPostitmp').value.trim();
@@ -590,7 +727,7 @@ function viiteNakyvin(v) {
 }
 
 function piirraTilaukset() {
-  const uusia = tilaukset.filter(t => (t.tila || 'uusi') === 'uusi').length;
+  const uusia = tilaukset.filter(t => paatila(t) === 'uusi').length;
   $('uusiaLkm').textContent = uusia ? `(${uusia} uutta)` : '';
   if (!tilaukset.length) {
     $('tilauksetLista').innerHTML = '<div class="lataus">Ei tilauksia vielä.</div>';
@@ -607,7 +744,7 @@ function piirraTilaukset() {
     return;
   }
   $('tilauksetLista').innerHTML = naytet.map(t => {
-    const tila = t.tila || 'uusi';
+    const tila = paatila(t);
     // tulostettavat vihkot rivikohtaisesti — tuotannon ohje
     const vihkoRivit = t.rivit && t.rivit.length
       ? t.rivit.map(r => `<div class="tv-rivi"><span>${esc(r.nimimerkki)}</span><span>${r.maara} kpl</span></div>`).join('')
@@ -633,7 +770,16 @@ function piirraTilaukset() {
       `Yhteys: ${t.email}${t.puhelin ? ' · ' + t.puhelin : ''}`,
       t.lisatiedot ? `Lisätiedot: ${t.lisatiedot}` : '',
     ].filter(Boolean).join('\n');
-    const seuraava = TILAT[TILAT.indexOf(tila) + 1];
+
+    // aikajana — kaikki merkatut vaiheet aikaleimoineen
+    const ajRivit = historiaJarjestyksessa(t).map(e => {
+      const aikaHtml = e.aika && e.aika.toDate
+        ? `<span class="aj-aika">${aikaTeksti(e.aika)}</span>`
+        : '<span class="aj-eiaika">ajankohta puuttuu — korjaa muokkaa-napilla</span>';
+      return `<div class="aj-rivi"><span class="aj-piste">✓</span><span class="aj-vaihe">${esc(VAIHEET[e.vaihe] || e.vaihe)}</span>${aikaHtml}</div>`;
+    }).join('');
+    const ajanjanaLohko = ajRivit ? `<div class="ajanjana">${ajRivit}</div>` : '';
+
     // asiakasviestit — mailto-pohjat tilanteen mukaan
     const viestiNapit = [];
     if (t.maksutapa !== 'käteinen') viestiNapit.push(`<button class="viesti-nappi" data-id="${t.id}" data-viesti="maksu">✉ maksu saapunut</button>`);
@@ -644,6 +790,33 @@ function piirraTilaukset() {
         <input type="text" class="tunnus-input" data-id="${t.id}" value="${esc(t.lahetystunnus || '')}" placeholder="esim. JJFI0000…">
         <button class="viesti-nappi tunnus-tallenna" data-id="${t.id}">tallenna</button>
       </div>` : '';
+
+    // tilanapit — vain toimitustavalle ja tilanteelle sopivat vaiheet
+    const napit = [];
+    if (tila !== 'peruttu') {
+      // maksun merkintä aina mahdollinen kunnes maksettu — tilisiirto voi saapua luovutuksenkin jälkeen
+      if (!onVaihe(t, 'maksettu')) {
+        if (t.maksutapa === 'käteinen') {
+          napit.push(`<button data-id="${t.id}" data-vaihe="maksettu" data-kateinen="1" class="vaihemerkki">→ maksettu käteisellä</button>`);
+        } else {
+          napit.push(`<button data-id="${t.id}" data-vaihe="maksettu" class="vaihemerkki">→ maksu saapunut</button>`);
+        }
+      }
+    }
+    if (tila !== 'peruttu' && tila !== 'postitettu' && tila !== 'luovutettu') {
+      if (!onVaihe(t, 'valmistus')) napit.push(`<button data-id="${t.id}" data-vaihe="valmistus" class="vaihemerkki">→ valmistus aloitettu</button>`);
+      if (!onVaihe(t, 'valmis')) napit.push(`<button data-id="${t.id}" data-vaihe="valmis" class="vaihemerkki">→ vihkot valmiit</button>`);
+      if (t.toimitustapa === 'postitus') {
+        if (onVaihe(t, 'valmis')) napit.push(`<button data-id="${t.id}" data-vaihe="postitettu" class="vaihemerkki">→ postitettu</button>`);
+      } else {
+        if (onVaihe(t, 'valmis') && !onVaihe(t, 'ilmoitettu')) napit.push(`<button data-id="${t.id}" data-vaihe="ilmoitettu" class="vaihemerkki">→ ilmoitettu asiakkaalle</button>`);
+        if (onVaihe(t, 'valmis')) napit.push(`<button data-id="${t.id}" data-vaihe="luovutettu" class="vaihemerkki">→ luovutettu</button>`);
+      }
+      napit.push(`<button data-id="${t.id}" data-vaihe="peruttu" class="vaihemerkki">peru</button>`);
+    }
+    const maksuVaroitus = !onVaihe(t, 'maksettu') && tila !== 'peruttu'
+      ? '<span class="maksu-varoitus">maksu puuttuu</span>' : '';
+
     return `<div class="tilauskortti ${tila}">
       <div class="tilaus-ylarin">
         <span class="tilaus-nimimerkki">${esc(t.nimi)}</span>
@@ -657,24 +830,29 @@ function piirraTilaukset() {
       </div>
       ${osoiteLohko}
       <div class="tilaus-tiedot">${esc(muutTiedot)}</div>
+      ${ajanjanaLohko}
       <div class="viesti-lohko">Viesti asiakkaalle: ${viestiNapit.join('')}</div>
       ${tunnusRivi}
-      <div class="tilaus-summa">${EUR.format(t.summa || 0)}</div>
+      <div class="tilaus-summa">${EUR.format(t.summa || 0)}${maksuVaroitus}</div>
       <div class="tilanapit">
-        <span class="tila-nyky">${tila}</span>
-        ${seuraava ? `<button data-id="${t.id}" data-tila="${seuraava}" class="tilamuutos">→ ${seuraava}</button>` : ''}
-        ${seuraava === 'maksettu' ? `<button data-id="${t.id}" data-tila="maksettu" data-kateinen="1" class="tilamuutos">→ maksettu käteisellä</button>` : ''}
-        ${tila !== 'peruttu' && tila !== 'postitettu' ? `<button data-id="${t.id}" data-tila="peruttu" class="tilamuutos">peru</button>` : ''}
+        <span class="tila-nyky">${{ peruttu: "peruttu", luovutettu: "luovutettu", postitettu: "postitettu", valmistunut: "vihkot valmiit", maksettu: "maksettu", uusi: "uusi" }[tila]}</span>
+        ${napit.join('')}
         <button data-id="${t.id}" class="muokkaa-nappi muokkaa">muokkaa</button>
         <button data-id="${t.id}" class="poista">poista</button>
       </div>
     </div>`;
   }).join('');
 
-  document.querySelectorAll('.tilamuutos').forEach(b => b.addEventListener('click', async () => {
-    const muutos = { tila: b.dataset.tila };
-    if (b.dataset.tila === 'maksettu') muutos.maksettuPvm = serverTimestamp();
-    if (b.dataset.kateinen) muutos.maksutapa = 'käteinen';
+  document.querySelectorAll('.vaihemerkki').forEach(b => b.addEventListener('click', async () => {
+    const t = tilaukset.find(x => x.id === b.dataset.id);
+    if (!t) return;
+    const h = Array.isArray(t.historia) ? [...t.historia] : [];
+    h.push({ vaihe: b.dataset.vaihe, aika: Timestamp.now() });
+    const muutos = { historia: h };
+    if (b.dataset.vaihe === 'maksettu') {
+      muutos.maksettuPvm = Timestamp.now();
+      if (b.dataset.kateinen) muutos.maksutapa = 'käteinen';
+    }
     await updateDoc(doc(db, 'tilaukset', b.dataset.id), muutos);
   }));
   document.querySelectorAll('.poista').forEach(b => b.addEventListener('click', async () => {
@@ -832,6 +1010,8 @@ $('kuluLomake').addEventListener('submit', async ev => {
   }
 });
 
+let muokattavaKuluId = null;
+
 function piirraKulut() {
   if (!kulut.length) {
     $('kulutLista').innerHTML = '<div class="lataus">Ei kuluja vielä.</div>';
@@ -839,25 +1019,80 @@ function piirraKulut() {
   }
   $('kulutLista').innerHTML = `<table class="kirjanpito"><thead>
     <tr><th>Pvm</th><th>Kategoria</th><th>Selitys</th><th style="text-align:right">Summa</th><th></th></tr></thead>
-    <tbody>${kulut.map(k => `<tr>
-      <td>${esc(k.pvm)}</td><td>${esc(k.kategoria)}</td><td>${esc(k.selitys)}</td>
-      <td class="summa kulu">${EUR.format(k.summa)}</td>
-      <td><button class="poista-pieni" data-id="${k.id}">poista</button></td>
-    </tr>`).join('')}</tbody></table>`;
-  document.querySelectorAll('#kulutLista .poista-pieni').forEach(b => b.addEventListener('click', async () => {
+    <tbody>${kulut.map(k => {
+      if (k.id === muokattavaKuluId) {
+        return `<tr class="kulu-muokkaus" data-id="${k.id}">
+          <td><input type="date" class="km-pvm" value="${esc(k.pvm)}"></td>
+          <td><select class="km-kategoria">${KATEGORIAT.map(kat => `<option${kat === k.kategoria ? ' selected' : ''}>${kat}</option>`).join('')}</select></td>
+          <td><input type="text" class="km-selitys" value="${esc(k.selitys)}"></td>
+          <td class="summa"><input type="number" class="km-summa" step="0.01" min="0" value="${k.summa}" style="width:80px;text-align:right"></td>
+          <td style="white-space:nowrap"><button class="muokkaa-pieni km-tallenna" data-id="${k.id}">tallenna</button><button class="poista-pieni km-peruuta">peruuta</button></td>
+        </tr>`;
+      }
+      return `<tr>
+        <td>${esc(k.pvm)}</td><td>${esc(k.kategoria)}</td><td>${esc(k.selitys)}</td>
+        <td class="summa kulu">${EUR.format(k.summa)}</td>
+        <td style="white-space:nowrap"><button class="muokkaa-pieni km-muokkaa" data-id="${k.id}">muokkaa</button><button class="poista-pieni" data-id="${k.id}">poista</button></td>
+      </tr>`;
+    }).join('')}</tbody></table>`;
+
+  document.querySelectorAll('#kulutLista .poista-pieni:not(.km-peruuta)').forEach(b => b.addEventListener('click', async () => {
     if (confirm('Poistetaanko kulu?')) await deleteDoc(doc(db, 'kulut', b.dataset.id));
   }));
+  document.querySelectorAll('.km-muokkaa').forEach(b => b.addEventListener('click', () => {
+    muokattavaKuluId = b.dataset.id;
+    piirraKulut();
+  }));
+  document.querySelectorAll('.km-peruuta').forEach(b => b.addEventListener('click', () => {
+    muokattavaKuluId = null;
+    piirraKulut();
+  }));
+  document.querySelectorAll('.km-tallenna').forEach(b => b.addEventListener('click', async () => {
+    const rivi = b.closest('tr');
+    const summa = parseFloat(String(rivi.querySelector('.km-summa').value).replace(',', '.'));
+    if (!(summa >= 0)) { alert('Tarkista summa.'); return; }
+    await updateDoc(doc(db, 'kulut', b.dataset.id), {
+      pvm: rivi.querySelector('.km-pvm').value,
+      kategoria: rivi.querySelector('.km-kategoria').value,
+      selitys: rivi.querySelector('.km-selitys').value.trim(),
+      summa,
+    });
+    muokattavaKuluId = null;
+  }));
+}
+
+function piirraTulotKirjanpito() {
+  const tulot = tilaukset.filter(t => onMaksettu(t) && !onVaihe(t, 'peruttu'));
+  if (!tulot.length) {
+    $('tulotLista').innerHTML = '<div class="lataus">Ei tuloja vielä.</div>';
+    return;
+  }
+  const rivit = tulot.map(t => {
+    const aika = vaiheenAika(t, 'maksettu');
+    const pvm = aika && aika.toDate ? aika.toDate().toLocaleDateString('fi-FI') : '—';
+    return { pvm, t, aikaMs: aika && aika.toDate ? aika.toDate().getTime() : 0 };
+  }).sort((a, b) => b.aikaMs - a.aikaMs);
+  const yht = tulot.reduce((a, t) => a + (t.summa || 0), 0);
+  $('tulotLista').innerHTML = `<table class="kirjanpito"><thead>
+    <tr><th>Maksettu</th><th>Nimimerkki</th><th>Maksutapa</th><th style="text-align:right">Summa</th></tr></thead>
+    <tbody>${rivit.map(r => `<tr>
+      <td>${r.pvm}</td><td>${esc(r.t.nimimerkki)}</td><td>${esc(r.t.maksutapa || '')}</td>
+      <td class="summa tulo">${EUR.format(r.t.summa || 0)}</td>
+    </tr>`).join('')}
+    <tr><td colspan="3" style="font-weight:700">Yhteensä</td><td class="summa tulo" style="font-weight:700">${EUR.format(yht)}</td></tr>
+    </tbody></table>`;
 }
 
 /* ---------- Raportti ---------- */
 function tuloVuosi(t) {
-  const ts = t.maksettuPvm && t.maksettuPvm.toDate ? t.maksettuPvm.toDate() : (t.luotu && t.luotu.toDate ? t.luotu.toDate() : null);
+  const ma = vaiheenAika(t, 'maksettu');
+  const ts = ma && ma.toDate ? ma.toDate() : (t.luotu && t.luotu.toDate ? t.luotu.toDate() : null);
   return ts ? ts.getFullYear() : null;
 }
 
 function piirraRaportti() {
   // tulot = tilaukset jotka on merkitty maksetuksi tai sitä pidemmälle
-  const tulot = tilaukset.filter(t => ['maksettu', 'valmistunut', 'postitettu'].includes(t.tila));
+  const tulot = tilaukset.filter(t => onMaksettu(t) && !onVaihe(t, 'peruttu'));
 
   // vuosivalitsin — kaikki vuodet joista dataa
   const vuodet = new Set();
@@ -885,10 +1120,13 @@ function piirraRaportti() {
     ? Object.entries(kat).sort((a, b) => b[1] - a[1]).map(([k, s]) => `<tr><td>${esc(k)}</td><td class="summa kulu">${EUR.format(s)}</td></tr>`).join('')
     : '<tr><td colspan=2>Ei kuluja tänä vuonna.</td></tr>';
 
-  $('rapTulotLista').innerHTML = vTulot.length ? vTulot.map(t => `<tr>
-    <td>${t.maksettuPvm && t.maksettuPvm.toDate ? t.maksettuPvm.toDate().toLocaleDateString('fi-FI') : '—'}</td>
+  $('rapTulotLista').innerHTML = vTulot.length ? vTulot.map(t => {
+    const ma = vaiheenAika(t, 'maksettu');
+    return `<tr>
+    <td>${ma && ma.toDate ? ma.toDate().toLocaleDateString('fi-FI') : '—'}</td>
     <td>${esc(t.nimimerkki)}</td><td>${t.maara}</td><td class="summa tulo">${EUR.format(t.summa || 0)}</td>
-  </tr>`).join('') : '<tr><td colspan=4>Ei tuloja tänä vuonna.</td></tr>';
+  </tr>`;
+  }).join('') : '<tr><td colspan=4>Ei tuloja tänä vuonna.</td></tr>';
 
   $('rapKulutLista').innerHTML = vKulut.length ? vKulut.map(k => `<tr>
     <td>${esc(k.pvm)}</td><td>${esc(k.kategoria)}</td><td>${esc(k.selitys)}</td><td class="summa kulu">${EUR.format(k.summa)}</td>
@@ -900,9 +1138,10 @@ $('raporttiVuosi').addEventListener('change', piirraRaportti);
 $('csvNappi').addEventListener('click', () => {
   const vuosi = $('raporttiVuosi').value;
   const rivit = [['tyyppi', 'pvm', 'selitys', 'kategoria', 'summa'].join(';')];
-  tilaukset.filter(t => ['maksettu', 'valmistunut', 'postitettu'].includes(t.tila) && tuloVuosi(t) === parseInt(vuosi))
+  tilaukset.filter(t => onMaksettu(t) && !onVaihe(t, 'peruttu') && tuloVuosi(t) === parseInt(vuosi))
     .forEach(t => {
-      const pvm = t.maksettuPvm && t.maksettuPvm.toDate ? t.maksettuPvm.toDate().toLocaleDateString('fi-FI') : '';
+      const ma = vaiheenAika(t, 'maksettu');
+      const pvm = ma && ma.toDate ? ma.toDate().toLocaleDateString('fi-FI') : '';
       rivit.push(['tulo', pvm, `lokivihko ${t.nimimerkki} (${t.maara} kpl)`, '', String(t.summa).replace('.', ',')].join(';'));
     });
   kulut.filter(k => k.pvm && parseInt(k.pvm.slice(0, 4)) === parseInt(vuosi))

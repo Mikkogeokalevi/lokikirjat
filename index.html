@@ -451,6 +451,7 @@ async function lataaAsetukset() {
     if (d.tilinumeroIban) ASETUKSET.tilinumeroIban = d.tilinumeroIban;
     if (d.maksunsaaja) ASETUKSET.maksunsaaja = d.maksunsaaja;
     if (typeof d.mobilepayKaytossa === 'boolean') ASETUKSET.mobilepayKaytossa = d.mobilepayKaytossa;
+    if (typeof d.postitusKaytossa === 'boolean') ASETUKSET.postitusKaytossa = d.postitusKaytossa;
     if (d.mobilepayNumero) ASETUKSET.mobilepayNumero = d.mobilepayNumero;
     if (Array.isArray(d.hintaPorras) && d.hintaPorras.length && d.hintaPorras.every(p => p.min >= 1 && p.kplHinta >= 0)) {
       ASETUKSET.hintaPorras = [...d.hintaPorras].sort((a, b) => a.min - b.min);

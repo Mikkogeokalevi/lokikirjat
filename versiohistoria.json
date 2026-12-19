@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.11",
+    "pvm": "20.12.2026",
+    "kuvaus": "Tilausvaiheet uusittu aikajanaksi: jokainen vaihe (valmistus aloitettu, vihkot valmiit, ilmoitettu asiakkaalle, maksu saapunut, luovutettu/postitettu) kirjautuu tarkalla ajankohdalla ja näkyy tilauskortilla; vain toimitustavalle sopivat vaiheet tarjolla; kaikkia vaiheita ja aikoja voi muokata; maksu puuttuu -varoitus; kirjanpitoon tulot-listaus ja kulujen muokkaus; postituksen piilotusasetuksen lukuvika korjattu"
+  },
+  {
     "versio": "1.10",
     "pvm": "19.12.2026",
     "kuvaus": "Sivuston favicon; esimerkkikuvat lokisivusta, infosivusta ja FTF-sivusta; lokisivujen määrä (69 sivua) ja GC-koodi-maininta esiteltäväksi; postitus-toimitustavan voi kytkeä pois/päälle asetuksista; tekstikannan vanhentunut värivalitsin-maininta korjattu"
