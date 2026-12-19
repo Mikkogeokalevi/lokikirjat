@@ -1,0 +1,42 @@
+[
+  {
+    "versio": "1.7",
+    "pvm": "19.12.2026",
+    "kuvaus": "ktf"
+  },
+  {
+    "versio": "1.6",
+    "pvm": "19.12.2026",
+    "kuvaus": "Muokattava kpl-hinnasto asetuksissa; tekstikansi aina mustavalkoinen (värivalitsin poistettu)"
+  },
+  {
+    "versio": "1.5",
+    "pvm": "19.12.2026",
+    "kuvaus": "Usean nimimerkin tilaukset yhdellä tilauksella — määräalennus lasketaan yhteiskappalemäärästä"
+  },
+  {
+    "versio": "1.4",
+    "pvm": "19.12.2026",
+    "kuvaus": "Automaattiset viitenumerot (suomalainen tarkistenumero) ja asetukset-välilehti: postikulut, maksutiedot, MobilePay-kytkin"
+  },
+  {
+    "versio": "1.3",
+    "pvm": "19.12.2026",
+    "kuvaus": "Kirjanpito: kulujen kirjaus kategorioittain, vuosiraportti ja CSV-vienti verottajaa varten"
+  },
+  {
+    "versio": "1.2",
+    "pvm": "19.12.2026",
+    "kuvaus": "Admin-näkymä: tilausten hallinta, tilamerkinnät (uusi → maksettu → valmistunut → postitettu), salasanasuojattu kirjautuminen"
+  },
+  {
+    "versio": "1.1",
+    "pvm": "19.12.2026",
+    "kuvaus": "Firebase-tietokanta tilauksille ja Web3Forms-sähköposti-ilmoitukset"
+  },
+  {
+    "versio": "1.0",
+    "pvm": "19.12.2026",
+    "kuvaus": "Tilauslomakkeen ensiversio: nimimerkki, kannen tyyppi, toimitustavat, hintalaskuri, sähköpostivarmistus"
+  }
+]

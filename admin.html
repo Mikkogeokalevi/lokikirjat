@@ -64,6 +64,12 @@
   .osoite-rivit { font-size: .95rem; line-height: 1.5; white-space: pre-line; user-select: all; }
   .kopioi-nappi { position: absolute; top: 8px; right: 8px; padding: 4px 10px; font-size: .78rem; border: 1px solid var(--vihrea); background: #fff; color: var(--vihrea-tumma); border-radius: 6px; cursor: pointer; font-weight: 600; }
   .kopioi-nappi:hover { background: #eef7f0; }
+  .versio-rivi { display: flex; gap: 12px; align-items: baseline; padding: 9px 10px; border-bottom: 1px solid var(--raja); flex-wrap: wrap; }
+  .versio-rivi.nykyinen { background: #eef7f0; border-radius: 8px; border-bottom-color: transparent; }
+  .versio-nro { font-weight: 800; color: var(--vihrea-tumma); min-width: 52px; }
+  .versio-pvm { color: var(--harmaa); font-size: .85rem; min-width: 92px; }
+  .versio-kuvaus { flex: 1; font-size: .92rem; line-height: 1.4; min-width: 200px; }
+  .versio-merkki { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: var(--vihrea); border-radius: 999px; padding: 2px 9px; }
   .tila-nyky { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--harmaa); align-self: center; }
 
   /* Kirjanpito */
@@ -128,6 +134,7 @@
       <button data-valilehti="kirjanpito">Kirjanpito</button>
       <button data-valilehti="raportti">Raportti</button>
       <button data-valilehti="asetukset">Asetukset</button>
+      <button data-valilehti="versiot">Versiot</button>
     </div>
 
     <div id="valilehti-tilaukset">
@@ -232,6 +239,14 @@
         <div id="asetusTila" style="font-size:.85rem;color:var(--vihrea-tumma);margin-top:6px"></div>
       </div>
     </div>
+
+    <div id="valilehti-versiot" class="piilotettu">
+      <div class="osio">
+        <h2>Sivuston versiohistoria</h2>
+        <p class="huom">Päivittyy automaattisesti aina kun julkaiset muutoksia päivitysskriptillä.</p>
+        <div id="versiotLista" class="lataus">Ladataan…</div>
+      </div>
+    </div>
   </div>
 </main>
 
@@ -324,12 +339,36 @@ document.querySelectorAll('.välilehdet button').forEach(b => {
   b.addEventListener('click', () => {
     document.querySelectorAll('.välilehdet button').forEach(x => x.classList.remove('aktiivinen'));
     b.classList.add('aktiivinen');
-    for (const v of ['tilaukset', 'kirjanpito', 'raportti', 'asetukset']) {
+    for (const v of ['tilaukset', 'kirjanpito', 'raportti', 'asetukset', 'versiot']) {
       $('valilehti-' + v).classList.toggle('piilotettu', v !== b.dataset.valilehti);
     }
     if (b.dataset.valilehti === 'raportti') piirraRaportti();
+    if (b.dataset.valilehti === 'versiot') lataaVersiot();
   });
 });
+
+/* ---------- Versiohistoria ---------- */
+let versiotLadattu = false;
+async function lataaVersiot() {
+  if (versiotLadattu) return;
+  versiotLadattu = true;
+  const laatikko = $('versiotLista');
+  try {
+    const r = await fetch('versiohistoria.json?cb=' + Date.now());
+    if (!r.ok) throw new Error('http ' + r.status);
+    const versiot = await r.json();
+    laatikko.classList.remove('lataus');
+    laatikko.innerHTML = versiot.map((v, i) => `
+      <div class="versio-rivi${i === 0 ? ' nykyinen' : ''}">
+        <span class="versio-nro">v${esc(v.versio)}</span>
+        <span class="versio-pvm">${esc(v.pvm)}</span>
+        <span class="versio-kuvaus">${esc(v.kuvaus)}</span>
+        ${i === 0 ? '<span class="versio-merkki">nykyinen</span>' : ''}
+      </div>`).join('');
+  } catch (e) {
+    laatikko.innerHTML = '<div class="lataus">Versiohistoriaa ei voitu ladata.</div>';
+  }
+}
 
 /* ---------- Tilaukset ---------- */
 function aikaTeksti(ts) {
