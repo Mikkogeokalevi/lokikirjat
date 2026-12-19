@@ -56,6 +56,14 @@
   .tilanapit button:hover { background: #eef7f0; border-color: var(--vihrea); }
   .tilanapit button.poista { color: var(--punainen); margin-left: auto; }
   .tilanapit button.poista:hover { background: #fdecea; border-color: var(--punainen); }
+  .tv-lohko { background: #eef7f0; border: 1px solid #cbe3d2; border-radius: 8px; padding: 9px 12px; margin: 8px 0; }
+  .tv-otsikko { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--vihrea-tumma); margin-bottom: 4px; }
+  .tv-rivi { display: flex; justify-content: space-between; font-weight: 700; font-size: .98rem; padding: 1px 0; }
+  .tv-yht { font-size: .82rem; color: var(--harmaa); margin-top: 4px; border-top: 1px solid #cbe3d2; padding-top: 4px; }
+  .osoite-lohko { background: #fff; border: 1px solid var(--raja); border-radius: 8px; padding: 9px 12px; margin: 8px 0; position: relative; }
+  .osoite-rivit { font-size: .95rem; line-height: 1.5; white-space: pre-line; user-select: all; }
+  .kopioi-nappi { position: absolute; top: 8px; right: 8px; padding: 4px 10px; font-size: .78rem; border: 1px solid var(--vihrea); background: #fff; color: var(--vihrea-tumma); border-radius: 6px; cursor: pointer; font-weight: 600; }
+  .kopioi-nappi:hover { background: #eef7f0; }
   .tila-nyky { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--harmaa); align-self: center; }
 
   /* Kirjanpito */
@@ -216,6 +224,10 @@
             <input type="text" id="asetusMpNumero">
           </div>
         </div>
+        <label style="margin-top:14px">Kpl-hinnasto (määräalennukset)</label>
+        <div id="hintaRivit"></div>
+        <button type="button" class="lisaa-rivi" id="lisaaHintaRivi" style="background:none;border:1px dashed var(--vihrea);color:var(--vihrea-tumma);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:.88rem;font-weight:600">+ lisää porras</button>
+        <div class="huom">Esimerkiksi: alkaen 1 kpl → 3 €/kpl, alkaen 5 kpl → 2,50 €/kpl. Tilaaja saa aina sen portaan hinnan, mihin yhteismäärä riittää.</div>
         <button class="paa" id="asetusTallenna">Tallenna asetukset</button>
         <div id="asetusTila" style="font-size:.85rem;color:var(--vihrea-tumma);margin-top:6px"></div>
       </div>
@@ -353,26 +365,50 @@ function piirraTilaukset() {
   }
   $('tilauksetLista').innerHTML = naytet.map(t => {
     const tila = t.tila || 'uusi';
-    const tiedot = [
-      `Viite: ${viiteNakyvin(t.viite)}`,
-      `Kansi: ${t.kansityyppi === 'logo' ? 'LOGO — ' + (t.logoTiedot || 'kuva tulossa') : 'teksti, väri ' + (t.vari || '')}`,
-      `Määrä: ${t.maara} kpl`,
-      `Toimitus: ${t.toimitustapa}${t.osoite ? ' — ' + t.osoite : ''}${t.tapaaminenTiedot ? ' — ' + t.tapaaminenTiedot : ''}`,
+    // tulostettavat vihkot rivikohtaisesti — tuotannon ohje
+    const vihkoRivit = t.rivit && t.rivit.length
+      ? t.rivit.map(r => `<div class="tv-rivi"><span>${esc(r.nimimerkki)}</span><span>${r.maara} kpl</span></div>`).join('')
+      : `<div class="tv-rivi"><span>${esc(t.nimimerkki)}</span><span>${t.maara} kpl</span></div>`;
+    const kansiTeksti = t.kansityyppi === 'logo' ? 'LOGO — ' + (t.logoTiedot || 'kuva tulossa') : 'teksti (mustavalkoinen)';
+    // postitusosoite kopioitavaksi — kentittain tai vanha pilkkumuoto
+    let osRivit = [];
+    if (t.osOsoite) {
+      osRivit = [t.osOsoite.nimi, t.osOsoite.katu, `${t.osOsoite.postinro} ${t.osOsoite.postitmp}`].filter(Boolean);
+    } else if (t.osoite) {
+      osRivit = String(t.osoite).split(',').map(x => x.trim()).filter(Boolean);
+    }
+    const osoiteTeksti = osRivit.join('\n');
+    const osoiteLohko = t.toimitustapa === 'postitus' && osRivit.length ? `
+      <div class="osoite-lohko">
+        <div class="tv-otsikko" style="color:var(--harmaa)">Postitusosoite</div>
+        <button class="kopioi-nappi" data-osoite="${esc(osoiteTeksti)}">kopioi</button>
+        <div class="osoite-rivit">${esc(osoiteTeksti)}</div>
+      </div>` : '';
+    const muutTiedot = [
+      `Toimitus: ${t.toimitustapa}${t.tapaaminenTiedot ? ' — ' + t.tapaaminenTiedot : ''}`,
       `Maksu: ${t.maksutapa}`,
-      `Tilaaja: ${t.nimi} · ${t.email}${t.puhelin ? ' · ' + t.puhelin : ''}`,
+      `Yhteys: ${t.email}${t.puhelin ? ' · ' + t.puhelin : ''}`,
       t.lisatiedot ? `Lisätiedot: ${t.lisatiedot}` : '',
     ].filter(Boolean).join('\n');
     const seuraava = TILAT[TILAT.indexOf(tila) + 1];
     return `<div class="tilauskortti ${tila}">
       <div class="tilaus-ylarin">
-        <span class="tilaus-nimimerkki">${esc(t.nimimerkki)}</span>
+        <span class="tilaus-nimimerkki">${esc(t.nimi)}</span>
         <span class="tilaus-aika">${aikaTeksti(t.luotu)}</span>
       </div>
-      <div class="tilaus-tiedot">${esc(tiedot)}</div>
+      <div style="font-size:.78rem;color:var(--harmaa)">viite ${viiteNakyvin(t.viite)}</div>
+      <div class="tv-lohko">
+        <div class="tv-otsikko">Tulostettavat vihkot — nimimerkit tarkalla kirjainkoolla</div>
+        ${vihkoRivit}
+        <div class="tv-yht">yhteensä ${t.maara} kpl · kansi: ${esc(kansiTeksti)}</div>
+      </div>
+      ${osoiteLohko}
+      <div class="tilaus-tiedot">${esc(muutTiedot)}</div>
       <div class="tilaus-summa">${EUR.format(t.summa || 0)}</div>
       <div class="tilanapit">
         <span class="tila-nyky">${tila}</span>
         ${seuraava ? `<button data-id="${t.id}" data-tila="${seuraava}" class="tilamuutos">→ ${seuraava}</button>` : ''}
+        ${seuraava === 'maksettu' ? `<button data-id="${t.id}" data-tila="maksettu" data-kateinen="1" class="tilamuutos">→ maksettu käteisellä</button>` : ''}
         ${tila !== 'peruttu' && tila !== 'postitettu' ? `<button data-id="${t.id}" data-tila="peruttu" class="tilamuutos">peru</button>` : ''}
         <button data-id="${t.id}" class="poista">poista</button>
       </div>
@@ -382,11 +418,30 @@ function piirraTilaukset() {
   document.querySelectorAll('.tilamuutos').forEach(b => b.addEventListener('click', async () => {
     const muutos = { tila: b.dataset.tila };
     if (b.dataset.tila === 'maksettu') muutos.maksettuPvm = serverTimestamp();
+    if (b.dataset.kateinen) muutos.maksutapa = 'käteinen';
     await updateDoc(doc(db, 'tilaukset', b.dataset.id), muutos);
   }));
   document.querySelectorAll('.poista').forEach(b => b.addEventListener('click', async () => {
     if (confirm('Poistetaanko tilaus lopullisesti?')) {
       await deleteDoc(doc(db, 'tilaukset', b.dataset.id));
+    }
+  }));
+  document.querySelectorAll('.kopioi-nappi').forEach(b => b.addEventListener('click', async () => {
+    const teksti = b.dataset.osoite.replace(/\\n/g, '\n');
+    try {
+      await navigator.clipboard.writeText(teksti);
+      b.textContent = 'kopioitu!';
+      setTimeout(() => { b.textContent = 'kopioi'; }, 1500);
+    } catch (e) {
+      // varakeino — maalaa teksti kopiota varten
+      const rivit = b.parentElement.querySelector('.osoite-rivit');
+      const sel = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(rivit);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      b.textContent = 'maalattu';
+      setTimeout(() => { b.textContent = 'kopioi'; }, 1500);
     }
   }));
 }
@@ -395,6 +450,28 @@ $('tilausHaku').addEventListener('input', piirraTilaukset);
 
 /* ---------- Asetukset ---------- */
 async function lataaAsetuksetNakyviin() {
+  // oletukset samat kuin tilaussivulle leivotut — esitaytetaan vaikka dokumenttia ei viela olisi
+  const d0 = {
+    email: 'mikkogeokalevi@gmail.com',
+    postikulut: 3,
+    tilinumeroIban: 'FI66 1519 3500 5823 21',
+    maksunsaaja: 'Toni Kauppinen',
+    mobilepayKaytossa: false,
+    mobilepayNumero: '',
+  };
+  $('asetusEmail').value = d0.email;
+  $('asetusPostikulut').value = d0.postikulut;
+  $('asetusIban').value = d0.tilinumeroIban;
+  $('asetusSaaja').value = d0.maksunsaaja;
+  $('asetusMpKaytossa').checked = d0.mobilepayKaytossa;
+  $('asetusMpNumero').value = d0.mobilepayNumero;
+  $('hintaRivit').innerHTML = '';
+  const oletusPorras = [
+    { min: 1, kplHinta: 3 },
+    { min: 5, kplHinta: 2.5 },
+    { min: 10, kplHinta: 2 },
+  ];
+  oletusPorras.forEach(p => lisaaHintaRivi(p.min, p.kplHinta));
   try {
     const snap = await getDoc(doc(db, 'asetukset', 'yleiset'));
     if (!snap.exists()) return;
@@ -405,9 +482,38 @@ async function lataaAsetuksetNakyviin() {
     $('asetusSaaja').value = d.maksunsaaja || '';
     $('asetusMpKaytossa').checked = !!d.mobilepayKaytossa;
     $('asetusMpNumero').value = d.mobilepayNumero || '';
+    if (Array.isArray(d.hintaPorras) && d.hintaPorras.length) {
+      $('hintaRivit').innerHTML = '';
+      [...d.hintaPorras].sort((x, y) => x.min - y.min).forEach(p => lisaaHintaRivi(p.min, p.kplHinta));
+    }
   } catch (e) {
     console.warn('asetusten lataus epäonnistui', e);
   }
+}
+
+function lisaaHintaRivi(min = '', hinta = '') {
+  const div = document.createElement('div');
+  div.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:6px';
+  div.innerHTML = `<span style="font-size:.85rem;white-space:nowrap">alkaen</span>
+    <input type="number" class="hp-min" min="1" step="1" value="${min}" style="width:70px">
+    <span style="font-size:.85rem;white-space:nowrap">kpl →</span>
+    <input type="number" class="hp-hinta" min="0" step="0.01" value="${hinta}" style="width:90px">
+    <span style="font-size:.85rem">€/kpl</span>
+    <button type="button" class="poista-pieni">poista</button>`;
+  div.querySelector('.poista-pieni').addEventListener('click', () => {
+    if (document.querySelectorAll('#hintaRivit > div').length > 1) div.remove();
+  });
+  $('hintaRivit').appendChild(div);
+}
+$('lisaaHintaRivi').addEventListener('click', () => lisaaHintaRivi());
+
+function haeHintaPorras() {
+  const rivit = [...document.querySelectorAll('#hintaRivit > div')].map(d => ({
+    min: parseInt(d.querySelector('.hp-min').value) || 0,
+    kplHinta: parseFloat(String(d.querySelector('.hp-hinta').value).replace(',', '.')) || 0,
+  })).filter(p => p.min >= 1 && p.kplHinta >= 0);
+  rivit.sort((x, y) => x.min - y.min);
+  return rivit;
 }
 
 $('asetusTallenna').addEventListener('click', async () => {
@@ -420,6 +526,7 @@ $('asetusTallenna').addEventListener('click', async () => {
       maksunsaaja: $('asetusSaaja').value.trim(),
       mobilepayKaytossa: $('asetusMpKaytossa').checked,
       mobilepayNumero: $('asetusMpNumero').value.trim(),
+      hintaPorras: haeHintaPorras(),
     }, { merge: true });
     $('asetusTila').textContent = 'Asetukset tallennettu — tilaussivulla voimassa heti.';
     setTimeout(() => { $('asetusTila').textContent = ''; }, 4000);

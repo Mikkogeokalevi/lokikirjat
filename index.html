@@ -56,6 +56,13 @@
   .osoite-ruudukko { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .osoite-ruudukko .levea { grid-column: 1 / -1; }
 
+  .nimirivi { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .nimirivi input[type=text] { flex: 1; }
+  .nimirivi input[type=number] { width: 72px; flex-shrink: 0; }
+  .nimirivi .kpl-teksti { font-size: .85rem; color: var(--harmaa); flex-shrink: 0; }
+  .nimirivi .poista-rivi { background: none; border: none; color: #b0392e; font-size: 1.1rem; cursor: pointer; padding: 4px 6px; flex-shrink: 0; }
+  button.lisaa-rivi { background: none; border: 1px dashed var(--vihrea); color: var(--vihrea-tumma); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: .88rem; font-weight: 600; margin-top: 2px; }
+  button.lisaa-rivi:hover { background: #eef7f0; }
   .hintalaskuri {
     margin-top: 18px; padding: 14px; background: #eef7f0; border: 1px solid #cbe3d2;
     border-radius: 8px; font-size: .95rem;
@@ -107,7 +114,7 @@
   <h2>Mitä saat</h2>
   <p>Jokainen vihko on leikattu ja nitottu käsin. Vihkossa on:</p>
   <ol class="vaiheet">
-    <li><strong>Kansi</strong> nimimerkilläsi — kirjainkoko säilyy täsmälleen kuten sen kirjoitat (esim. <em>teaeti</em> pienillä)</li>
+    <li><strong>Kansi</strong> nimimerkilläsi — kirjainkoko säilyy täsmälleen kuten sen kirjoitat (esim. <em>mikkokalevi</em> pienillä)</li>
     <li><strong>FTF-sivu</strong> kannen takana ensimmäisen löytäjän juhlistamiseksi</li>
     <li><strong>Lokisivut</strong> niittivaralla — 9 kirjausta per sivu, helppo kirjoittaa</li>
     <li><strong>Infosivu</strong> takakannessa: löytäjäopas ja QR-koodi geocaching.comiin</li>
@@ -137,22 +144,15 @@
   <h2>Tee tilaus</h2>
   <form id="tilauslomake" novalidate>
 
-    <label for="nimimerkki">Nimimerkki kanteen *</label>
-    <input type="text" id="nimimerkki" name="nimimerkki" maxlength="40" required>
-    <div class="vinkki">Kirjoita täsmälleen oikealla kirjainkoolla — esim. <em>teaeti</em> tulostuu pienillä, <em>TeaEti</em> isoilla ja pienillä.</div>
+    <label>Nimimerkit kansiin ja määrät *</label>
+    <div id="nimirivit"></div>
+    <button type="button" class="lisaa-rivi" id="lisaaRivi">+ lisää toinen nimimerkki</button>
+    <div class="vinkki">Kirjoita nimimerkki täsmälleen oikealla kirjainkoolla — esim. <em>mikkokalevi</em> tulostuu pienillä. Voit tilata samalla kertaa useita eri nimimerkkejä — hinta lasketaan yhteismäärästä ja postikulut vain kerran.</div>
 
     <label>Kannen tyyppi *</label>
     <div class="radio-ryhma">
       <label><input type="radio" name="kansityyppi" value="teksti" checked> Tekstikansi — nimimerkki isona tekstinä</label>
-      <label><input type="radio" name="kansityyppi" value="logo"> Logokansi — oma kuva / logo</label>
-    </div>
-
-    <div id="variOsio">
-      <label for="kannenVari">Kannen värimaailma</label>
-      <div class="vari-rivi">
-        <input type="color" id="kannenVari" value="#000000">
-        <span class="vinkki">Tekstikannen tekstin väri (musta on turvallisin valinta mustavalkotulostukseen)</span>
-      </div>
+      <label><input type="radio" name="kansityyppi" value="logo"> Logokansi — oma kuva / logo <span style="font-weight:400;font-size:.8rem;color:var(--harmaa)">(värillinen erillistulostus — toimitus voi kestää hieman pidempään)</span></label>
     </div>
 
     <div id="logoOsio" class="piilotettu">
@@ -160,9 +160,6 @@
       <input type="text" id="logoTiedot" placeholder="esim. logo tulossa sähköpostitse">
       <div class="vinkki">Lähetä kuva tilauksen jälkeen sähköpostitse osoitteeseen <span id="logoEmailTeksti"></span> — kerro tässä esim. milloin lähetät tai jos kuva on jo lähetetty. Suositus: vaakasuuntainen kuva, jonka leveys on n. 5–6× korkeus.</div>
     </div>
-
-    <label for="maara">Määrä (kpl) *</label>
-    <input type="number" id="maara" name="maara" min="1" max="200" value="1" required>
 
     <label>Toimitustapa *</label>
     <div class="radio-ryhma">
@@ -292,6 +289,7 @@ const ASETUKSET = {
   maksunsaaja: CONFIG.maksunsaaja,
   mobilepayKaytossa: false,
   mobilepayNumero: CONFIG.mobilepayNumero,
+  hintaPorras: CONFIG.hintaPorras,
 };
 
 // Suomalainen viitenumero — pohja aikaleimasta + virallinen tarkiste (painot 7,3,1)
@@ -316,10 +314,38 @@ function viiteNakyvin(v) {
 const EUR = new Intl.NumberFormat('fi-FI', { style: 'currency', currency: 'EUR' });
 const $ = id => document.getElementById(id);
 
+/* --- Nimimerkkirivit --- */
+function lisaaNimirivi(nimi = '', maara = 1) {
+  const div = document.createElement('div');
+  div.className = 'nimirivi';
+  div.innerHTML = `<input type="text" class="rivi-nimi" maxlength="40" placeholder="nimimerkki" value="${nimi}">
+    <input type="number" class="rivi-maara" min="1" max="200" value="${maara}">
+    <span class="kpl-teksti">kpl</span>
+    <button type="button" class="poista-rivi" title="poista rivi">×</button>`;
+  div.querySelector('.poista-rivi').addEventListener('click', () => {
+    if (document.querySelectorAll('.nimirivi').length > 1) { div.remove(); laskeJaNaytaHinta(); }
+  });
+  div.querySelectorAll('input').forEach(i => i.addEventListener('input', laskeJaNaytaHinta));
+  $('nimirivit').appendChild(div);
+  return div;
+}
+$('lisaaRivi').addEventListener('click', () => {
+  const r = lisaaNimirivi();
+  r.querySelector('.rivi-nimi').focus();
+});
+
+function haeRivit() {
+  return [...document.querySelectorAll('.nimirivi')].map(d => ({
+    nimimerkki: d.querySelector('.rivi-nimi').value.trim(),
+    maara: Math.max(1, parseInt(d.querySelector('.rivi-maara').value) || 1),
+    elementti: d.querySelector('.rivi-nimi'),
+  }));
+}
+
 /* --- Hinnasto --- */
 function kplHinta(maara) {
-  let hinta = CONFIG.hintaPorras[0].kplHinta;
-  for (const p of CONFIG.hintaPorras) {
+  let hinta = ASETUKSET.hintaPorras[0].kplHinta;
+  for (const p of ASETUKSET.hintaPorras) {
     if (maara >= p.min) hinta = p.kplHinta;
   }
   return hinta;
@@ -328,9 +354,9 @@ function kplHinta(maara) {
 function piirraHinnasto() {
   const rivit = [];
   let edellinen = null;
-  for (let i = 0; i < CONFIG.hintaPorras.length; i++) {
-    const p = CONFIG.hintaPorras[i];
-    const seuraava = CONFIG.hintaPorras[i + 1];
+  for (let i = 0; i < ASETUKSET.hintaPorras.length; i++) {
+    const p = ASETUKSET.hintaPorras[i];
+    const seuraava = ASETUKSET.hintaPorras[i + 1];
     const vali = seuraava ? `${p.min}–${seuraava.min - 1} kpl` : `${p.min}+ kpl`;
     rivit.push(`<tr><td>${vali}</td><td>${EUR.format(p.kplHinta)}</td></tr>`);
     edellinen = p;
@@ -342,7 +368,8 @@ function piirraHinnasto() {
 }
 
 function laskeJaNaytaHinta() {
-  const maara = Math.max(1, parseInt($('maara').value) || 1);
+  const rivit = typeof haeRivit === 'function' && document.querySelector('.nimirivi') ? haeRivit() : [{ maara: 1 }];
+  const maara = rivit.reduce((a, r) => a + r.maara, 0);
   const posti = document.querySelector('input[name=toimitustapa]:checked').value === 'postitus';
   const kpl = kplHinta(maara);
   const vihkot = kpl * maara;
@@ -360,7 +387,6 @@ function laskeJaNaytaHinta() {
 /* --- Ehdolliset kentät --- */
 function paivitaNakyvyydet() {
   const kt = document.querySelector('input[name=kansityyppi]:checked').value;
-  $('variOsio').classList.toggle('piilotettu', kt !== 'teksti');
   $('logoOsio').classList.toggle('piilotettu', kt !== 'logo');
   const tt = document.querySelector('input[name=toimitustapa]:checked').value;
   $('osoiteOsio').classList.toggle('piilotettu', tt !== 'postitus');
@@ -369,7 +395,6 @@ function paivitaNakyvyydet() {
 
 document.querySelectorAll('input[name=kansityyppi], input[name=toimitustapa]').forEach(el =>
   el.addEventListener('change', () => { paivitaNakyvyydet(); laskeJaNaytaHinta(); }));
-$('maara').addEventListener('input', laskeJaNaytaHinta);
 
 /* --- Firebase (valinnainen — ohitetaan jos ei konfiguroitu) --- */
 let db = null;
@@ -397,6 +422,9 @@ async function lataaAsetukset() {
     if (d.maksunsaaja) ASETUKSET.maksunsaaja = d.maksunsaaja;
     if (typeof d.mobilepayKaytossa === 'boolean') ASETUKSET.mobilepayKaytossa = d.mobilepayKaytossa;
     if (d.mobilepayNumero) ASETUKSET.mobilepayNumero = d.mobilepayNumero;
+    if (Array.isArray(d.hintaPorras) && d.hintaPorras.length && d.hintaPorras.every(p => p.min >= 1 && p.kplHinta >= 0)) {
+      ASETUKSET.hintaPorras = [...d.hintaPorras].sort((a, b) => a.min - b.min);
+    }
     paivitaAsetuksetNakyviin();
   } catch (e) {
     console.warn('Asetusten lataus epäonnistui — käytetään oletuksia:', e);
@@ -432,7 +460,8 @@ async function lahetaEmail(tilaus, hinta) {
   if (!CONFIG.web3formsKey) return false;
   const rivit = [
     `VIITENUMERO: ${viiteNakyvin(tilaus.viite)}`,
-    `Nimimerkki: ${tilaus.nimimerkki}`,
+    `Nimimerkit:`,
+    ...(tilaus.rivit ? tilaus.rivit.map(r => `  ${r.nimimerkki} — ${r.maara} kpl`) : [`  ${tilaus.nimimerkki} — ${tilaus.maara} kpl`]),
     `Kansi: ${tilaus.kansityyppi === 'logo' ? 'LOGO (' + (tilaus.logoTiedot || 'kuva tulossa') + ')' : 'teksti, väri ' + tilaus.vari}`,
     `Määrä: ${tilaus.maara} kpl`,
     `Toimitus: ${tilaus.toimitustapa}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
@@ -476,8 +505,13 @@ $('tilauslomake').addEventListener('submit', async ev => {
   $('lomakeVirhe').classList.add('piilotettu');
   const virheet = [];
 
-  const nimimerkki = $('nimimerkki').value.trim();
-  if (!nimimerkki) virheet.push(virhe('nimimerkki', 'Nimimerkki puuttuu'));
+  const rivit = haeRivit();
+  let nimivirhe = false;
+  for (const r of rivit) {
+    if (!r.nimimerkki) { virhe(r.elementti.id || (r.elementti.id = 'rv' + Math.random().toString(36).slice(2)), ''); nimivirhe = true; }
+  }
+  if (nimivirhe) virheet.push('Nimimerkki puuttuu joltain riviltä');
+  const nimimerkki = rivit.map(r => r.nimimerkki).filter(Boolean).join(' + ');
   const nimi = $('nimi').value.trim();
   if (!nimi) virheet.push(virhe('nimi', 'Nimi puuttuu'));
   const email = $('email').value.trim();
@@ -517,12 +551,14 @@ $('tilauslomake').addEventListener('submit', async ev => {
   const tilaus = {
     viite: luoViite(),
     nimimerkki,
+    rivit: rivit.filter(r => r.nimimerkki).map(r => ({ nimimerkki: r.nimimerkki, maara: r.maara })),
     kansityyppi: document.querySelector('input[name=kansityyppi]:checked').value,
-    vari: $('kannenVari').value,
+    vari: '#000000',
     logoTiedot: $('logoTiedot').value.trim(),
     maara: hinta.maara,
     toimitustapa: tt,
     osoite, tapaaminenTiedot,
+    osOsoite: tt === 'postitus' ? { nimi: $('osNimi').value.trim(), katu: $('osKatu').value.trim(), postinro: $('osPostinro').value.trim(), postitmp: $('osPostitmp').value.trim() } : null,
     nimi, email,
     puhelin: $('puhelin').value.trim(),
     maksutapa: document.querySelector('input[name=maksutapa]:checked').value,
@@ -579,6 +615,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
 $('footerEmail').textContent = ASETUKSET.email;
 $('footerEmail').href = 'mailto:' + ASETUKSET.email;
 $('logoEmailTeksti').textContent = ASETUKSET.email;
+lisaaNimirivi();
 piirraHinnasto();
 paivitaNakyvyydet();
 laskeJaNaytaHinta();
