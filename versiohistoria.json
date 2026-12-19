@@ -2,17 +2,22 @@
   {
     "versio": "1.9",
     "pvm": "19.12.2026",
+    "kuvaus": "Tekstitarkennukset: logokuvan koko-ohje konkreettiseksi (76×14 mm, vähintään 900×165 px), nimimerkin tulostuminen lokisivujen alalaitaan kerrottu myös logokansi-valinnan yhteydessä, niittivara-maininta poistettu"
+  },
+  {
+    "versio": "1.9",
+    "pvm": "19.12.2026",
     "kuvaus": "8y7i"
   },
   {
     "versio": "1.8",
     "pvm": "19.12.2026",
-    "kuvaus": "utf"
+    "kuvaus": "Tilauksen muokkaus adminissa (vihkorivit, lahjavihkot, osoite, summa); asiakasviestit valmiilla pohjilla tilanteen mukaan (maksu saapunut / vihkot valmiit / postitettu); lähetystunnus-kenttä postitustilauksiin"
   },
   {
     "versio": "1.7",
     "pvm": "19.12.2026",
-    "kuvaus": "ktf"
+    "kuvaus": "Tilauskortin uusinta: tilaajan nimi otsikkona, tuotantolohko rivikohtaisine vihkoineen, kopioitava postitusosoite; käteismaksu lomakkeelle ja adminin merkintöihin; sivuston versiohistoria"
   },
   {
     "versio": "1.6",
