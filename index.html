@@ -211,8 +211,8 @@
 
     <label>Maksutapa *</label>
     <div class="radio-ryhma">
-      <label><input type="radio" name="maksutapa" value="mobilepay" checked> MobilePay</label>
-      <label><input type="radio" name="maksutapa" value="tilisiirto"> Tilisiirto</label>
+      <label id="mpValinta" class="piilotettu"><input type="radio" name="maksutapa" value="mobilepay"> MobilePay</label>
+      <label><input type="radio" name="maksutapa" value="tilisiirto" checked> Tilisiirto</label>
     </div>
     <div class="vinkki">Maksuohjeet näytetään tilauksen lähettämisen jälkeen. Vihkot postitetaan, kun maksu on saapunut.</div>
 
@@ -254,12 +254,12 @@
    ============================================================ */
 const CONFIG = {
   // Yhteystiedot
-  email: 'toni@kauppinen.info',  // <- vaihda jos tilauspostit eri osoitteeseen            // ← sähköpostiosoitteesi (näkyy sivulla ja mailto-varmistuksessa)
+  email: 'mikkogeokalevi@gmail.com', // ← tilauspostit tänne
 
   // Maksutiedot (näytetään asiakkaalle vasta tilauksen jälkeen)
   mobilepayNumero: '040 123 4567',     // ← MobilePay-numerosi
-  tilinumeroIban: 'FI00 0000 0000 0000 00', // ← tilinumerosi IBAN-muodossa
-  maksunsaaja: 'Etunimi Sukunimi',     // ← tilisiirron saajan nimi
+  tilinumeroIban: 'FI66 1519 3500 5823 21', // ← tilisiirtotili
+  maksunsaaja: 'Toni Kauppinen',       // ← tilisiirron saajan nimi
 
   // Hinnasto — postikulut TARKISTETTAVA Postin hinnastosta!
   hintaPorras: [
@@ -270,7 +270,7 @@ const CONFIG = {
   postikulut: 3.00,                    // ← TARKISTA Postin hinnasto! (kirje, n. 50–100 g)
 
   // Web3Forms — rekisteröidy web3forms.com ja liitä avain tähän
-  web3formsKey: '',                    // ← esim. 'a1b2c3d4-...'
+  web3formsKey: '70c06f26-225d-444a-b1fa-c323a0c37b2d',
 
   // Firebase — kopioi konsolista (OHJEET.md kohta 2)
   firebase: {
@@ -283,6 +283,35 @@ const CONFIG = {
   },
 };
 /* ================== ASETUKSET PAÄTTYY ======================== */
+
+// Muuttuvat asetukset — yliajetaan Firestoren asetukset/yleiset-dokumentilla jos löytyy
+const ASETUKSET = {
+  email: CONFIG.email,
+  postikulut: CONFIG.postikulut,
+  tilinumeroIban: CONFIG.tilinumeroIban,
+  maksunsaaja: CONFIG.maksunsaaja,
+  mobilepayKaytossa: false,
+  mobilepayNumero: CONFIG.mobilepayNumero,
+};
+
+// Suomalainen viitenumero — pohja aikaleimasta + virallinen tarkiste (painot 7,3,1)
+function luoViite() {
+  const n = new Date();
+  const p = x => String(x).padStart(2, '0');
+  const pohja = String(n.getFullYear()).slice(2) + p(n.getMonth() + 1) + p(n.getDate()) + p(n.getHours()) + p(n.getMinutes()) + p(n.getSeconds());
+  let summa = 0;
+  const painot = [7, 3, 1];
+  for (let i = 0; i < pohja.length; i++) {
+    summa += parseInt(pohja[pohja.length - 1 - i]) * painot[i % 3];
+  }
+  return pohja + ((10 - (summa % 10)) % 10);
+}
+// ryhmitellaan neljän ryhmiin oikealta luettavuutta varten
+function viiteNakyvin(v) {
+  const osat = [];
+  for (let i = v.length; i > 0; i -= 4) osat.unshift(v.slice(Math.max(0, i - 4), i));
+  return osat.join(' ');
+}
 
 const EUR = new Intl.NumberFormat('fi-FI', { style: 'currency', currency: 'EUR' });
 const $ = id => document.getElementById(id);
@@ -308,8 +337,8 @@ function piirraHinnasto() {
   }
   $('hintaRivit').innerHTML = rivit.join('');
   $('postitiedotHinnasto').textContent =
-    `Postikulut ${EUR.format(CONFIG.postikulut)} / tilaus — nouto ja tapaaminen ilman postikuluja.`;
-  $('postilisaValinta').textContent = `(+ ${EUR.format(CONFIG.postikulut)})`;
+    `Postikulut ${EUR.format(ASETUKSET.postikulut)} / tilaus — nouto ja tapaaminen ilman postikuluja.`;
+  $('postilisaValinta').textContent = `(+ ${EUR.format(ASETUKSET.postikulut)})`;
 }
 
 function laskeJaNaytaHinta() {
@@ -317,7 +346,7 @@ function laskeJaNaytaHinta() {
   const posti = document.querySelector('input[name=toimitustapa]:checked').value === 'postitus';
   const kpl = kplHinta(maara);
   const vihkot = kpl * maara;
-  const postit = posti ? CONFIG.postikulut : 0;
+  const postit = posti ? ASETUKSET.postikulut : 0;
   const summa = vihkot + postit;
   $('hintalaskuri').innerHTML = `
     <table>
@@ -355,6 +384,36 @@ async function initFirebase() {
   }
 }
 
+async function lataaAsetukset() {
+  if (!db) return;
+  try {
+    const { doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+    const snap = await getDoc(doc(db, 'asetukset', 'yleiset'));
+    if (!snap.exists()) return;
+    const d = snap.data();
+    if (d.email) ASETUKSET.email = d.email;
+    if (typeof d.postikulut === 'number') ASETUKSET.postikulut = d.postikulut;
+    if (d.tilinumeroIban) ASETUKSET.tilinumeroIban = d.tilinumeroIban;
+    if (d.maksunsaaja) ASETUKSET.maksunsaaja = d.maksunsaaja;
+    if (typeof d.mobilepayKaytossa === 'boolean') ASETUKSET.mobilepayKaytossa = d.mobilepayKaytossa;
+    if (d.mobilepayNumero) ASETUKSET.mobilepayNumero = d.mobilepayNumero;
+    paivitaAsetuksetNakyviin();
+  } catch (e) {
+    console.warn('Asetusten lataus epäonnistui — käytetään oletuksia:', e);
+  }
+}
+
+function paivitaAsetuksetNakyviin() {
+  $('footerEmail').textContent = ASETUKSET.email;
+  $('footerEmail').href = 'mailto:' + ASETUKSET.email;
+  $('logoEmailTeksti').textContent = ASETUKSET.email;
+  const mpNakyvissa = ASETUKSET.mobilepayKaytossa;
+  $('mpValinta').classList.toggle('piilotettu', !mpNakyvissa);
+  if (!mpNakyvissa) document.querySelector('input[name=maksutapa][value=tilisiirto]').checked = true;
+  piirraHinnasto();
+  laskeJaNaytaHinta();
+}
+
 async function tallennaFirebasen(tilaus) {
   if (!db) return false;
   try {
@@ -372,6 +431,7 @@ async function tallennaFirebasen(tilaus) {
 async function lahetaEmail(tilaus, hinta) {
   if (!CONFIG.web3formsKey) return false;
   const rivit = [
+    `VIITENUMERO: ${viiteNakyvin(tilaus.viite)}`,
     `Nimimerkki: ${tilaus.nimimerkki}`,
     `Kansi: ${tilaus.kansityyppi === 'logo' ? 'LOGO (' + (tilaus.logoTiedot || 'kuva tulossa') + ')' : 'teksti, väri ' + tilaus.vari}`,
     `Määrä: ${tilaus.maara} kpl`,
@@ -455,6 +515,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
 
   const hinta = laskeJaNaytaHinta();
   const tilaus = {
+    viite: luoViite(),
     nimimerkki,
     kansityyppi: document.querySelector('input[name=kansityyppi]:checked').value,
     vari: $('kannenVari').value,
@@ -483,10 +544,10 @@ $('tilauslomake').addEventListener('submit', async ev => {
     const runko = encodeURIComponent(
       `TILAUS\n\nNimimerkki: ${tilaus.nimimerkki}\nKansi: ${tilaus.kansityyppi}\nMäärä: ${tilaus.maara}\n` +
       `Toimitus: ${tt}${osoite ? ' — ' + osoite : ''}${tapaaminenTiedot ? ' — ' + tapaaminenTiedot : ''}\n` +
-      `Maksu: ${tilaus.maksutapa}\nSumma: ${EUR.format(hinta.summa)}\n\nTilaaja: ${nimi}\nEmail: ${email}\nPuhelin: ${tilaus.puhelin || '—'}\n${tilaus.lisatiedot}`
+      `Viite: ${viiteNakyvin(tilaus.viite)}\nMaksu: ${tilaus.maksutapa}\nSumma: ${EUR.format(hinta.summa)}\n\nTilaaja: ${nimi}\nEmail: ${email}\nPuhelin: ${tilaus.puhelin || '—'}\n${tilaus.lisatiedot}`
     );
     laatikko.innerHTML = `Tilauksen automaattilähetys ei nyt onnistunut — lähetä tilaus sen sijaan sähköpostilla:
-      <a href="mailto:${CONFIG.email}?subject=${encodeURIComponent('Lokivihkotilaus: ' + nimimerkki)}&body=${runko}">painamalla tästä avautuu valmis viesti</a>.`;
+      <a href="mailto:${ASETUKSET.email}?subject=${encodeURIComponent('Lokivihkotilaus: ' + nimimerkki)}&body=${runko}">painamalla tästä avautuu valmis viesti</a>.`;
     laatikko.classList.remove('piilotettu');
     return;
   }
@@ -497,15 +558,16 @@ $('tilauslomake').addEventListener('submit', async ev => {
   const mp = tilaus.maksutapa === 'mobilepay';
   $('maksuohje').innerHTML = mp ? `
     <strong>Maksa MobilePaylla</strong><br>
-    Numero: <span class="tilinumero">${CONFIG.mobilepayNumero}</span><br>
+    Numero: <span class="tilinumero">${ASETUKSET.mobilepayNumero}</span><br>
     Summa: <strong>${EUR.format(hinta.summa)}</strong><br>
-    Viesti: <em>lokivihko ${tilaus.nimimerkki}</em><br><br>
+    Viesti: <em>${viiteNakyvin(tilaus.viite)}</em><br><br>
     Vihkot valmistuvat ja postitetaan, kun maksu on näkynyt.` : `
     <strong>Maksa tilisiirtona</strong><br>
-    Saaja: ${CONFIG.maksunsaaja}<br>
-    Tilinumero: <span class="tilinumero">${CONFIG.tilinumeroIban}</span><br>
+    Saaja: ${ASETUKSET.maksunsaaja}<br>
+    Tilinumero: <span class="tilinumero">${ASETUKSET.tilinumeroIban}</span><br>
     Summa: <strong>${EUR.format(hinta.summa)}</strong><br>
-    Viesti: <em>lokivihko ${tilaus.nimimerkki}</em><br><br>
+    Viitenumero: <span class="tilinumero"><strong>${viiteNakyvin(tilaus.viite)}</strong></span><br><br>
+    Kirjoita viitenumero huolellisesti — sen perusteella yhdistän maksun tilaukseesi.<br>
     Vihkot valmistuvat ja postitetaan, kun maksu on näkynyt.`;
   if (!emailOk) {
     $('vahvistusTeksti').textContent = 'Tilaus tallentui, mutta sähköposti-ilmoitus epäonnistui — näen tilauksesi silti.';
@@ -514,13 +576,13 @@ $('tilauslomake').addEventListener('submit', async ev => {
 });
 
 /* --- Alustus --- */
-$('footerEmail').textContent = CONFIG.email;
-$('footerEmail').href = 'mailto:' + CONFIG.email;
-$('logoEmailTeksti').textContent = CONFIG.email;
+$('footerEmail').textContent = ASETUKSET.email;
+$('footerEmail').href = 'mailto:' + ASETUKSET.email;
+$('logoEmailTeksti').textContent = ASETUKSET.email;
 piirraHinnasto();
 paivitaNakyvyydet();
 laskeJaNaytaHinta();
-initFirebase();
+initFirebase().then(lataaAsetukset);
 </script>
 
 </body>

@@ -119,11 +119,13 @@
       <button data-valilehti="tilaukset" class="aktiivinen">Tilaukset <span id="uusiaLkm"></span></button>
       <button data-valilehti="kirjanpito">Kirjanpito</button>
       <button data-valilehti="raportti">Raportti</button>
+      <button data-valilehti="asetukset">Asetukset</button>
     </div>
 
     <div id="valilehti-tilaukset">
       <div class="osio">
         <h2>Tilaukset</h2>
+        <input type="text" id="tilausHaku" placeholder="Hae viitteellä, nimimerkillä tai tilaajan nimellä…" style="margin-bottom:10px">
         <div id="tilauksetLista"><div class="lataus">Ladataan…</div></div>
       </div>
     </div>
@@ -182,6 +184,42 @@
         <table class="kirjanpito"><thead><tr><th>Pvm</th><th>Kategoria</th><th>Selitys</th><th style="text-align:right">Summa</th></tr></thead><tbody id="rapKulutLista"></tbody></table>
       </div>
     </div>
+
+    <div id="valilehti-asetukset" class="piilotettu">
+      <div class="osio">
+        <h2>Asetukset</h2>
+        <p class="huom">Nämä tallentuvat tietokantaan ja tilaussivu hakee ne automaattisesti — muutokset näkyvät asiakkaille heti.</p>
+        <div class="kulu-lomake">
+          <div class="levea">
+            <label for="asetusEmail">Tilauspostien osoite</label>
+            <input type="email" id="asetusEmail">
+          </div>
+          <div>
+            <label for="asetusPostikulut">Postikulut (€)</label>
+            <input type="number" id="asetusPostikulut" step="0.01" min="0">
+          </div>
+          <div>
+            <label for="asetusSaaja">Tilisiirron saaja</label>
+            <input type="text" id="asetusSaaja">
+          </div>
+          <div class="levea">
+            <label for="asetusIban">Tilinumero (IBAN)</label>
+            <input type="text" id="asetusIban">
+          </div>
+          <div class="levea" style="margin-top:8px">
+            <label style="display:flex;align-items:center;gap:8px;font-weight:600">
+              <input type="checkbox" id="asetusMpKaytossa" style="width:auto"> MobilePay käytössä maksutapana
+            </label>
+          </div>
+          <div class="levea">
+            <label for="asetusMpNumero">MobilePay-numero</label>
+            <input type="text" id="asetusMpNumero">
+          </div>
+        </div>
+        <button class="paa" id="asetusTallenna">Tallenna asetukset</button>
+        <div id="asetusTila" style="font-size:.85rem;color:var(--vihrea-tumma);margin-top:6px"></div>
+      </div>
+    </div>
   </div>
 </main>
 
@@ -189,7 +227,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp }
+import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, getDoc }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 // Sama projekti kuin tilaussivulla
@@ -254,6 +292,7 @@ onAuthStateChanged(auth, user => {
 /* ---------- Reaaliaikaiset kuuntelijat ---------- */
 function kaynnistaKuuntelijat() {
   kuuntelijat.forEach(lopeta => lopeta());
+  lataaAsetuksetNakyviin();
   kuuntelijat = [
     onSnapshot(query(collection(db, 'tilaukset'), orderBy('luotu', 'desc')), snap => {
       tilaukset = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -273,7 +312,7 @@ document.querySelectorAll('.välilehdet button').forEach(b => {
   b.addEventListener('click', () => {
     document.querySelectorAll('.välilehdet button').forEach(x => x.classList.remove('aktiivinen'));
     b.classList.add('aktiivinen');
-    for (const v of ['tilaukset', 'kirjanpito', 'raportti']) {
+    for (const v of ['tilaukset', 'kirjanpito', 'raportti', 'asetukset']) {
       $('valilehti-' + v).classList.toggle('piilotettu', v !== b.dataset.valilehti);
     }
     if (b.dataset.valilehti === 'raportti') piirraRaportti();
@@ -288,6 +327,12 @@ function aikaTeksti(ts) {
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+function viiteNakyvin(v) {
+  if (!v) return '—';
+  const osat = [];
+  for (let i = v.length; i > 0; i -= 4) osat.unshift(v.slice(Math.max(0, i - 4), i));
+  return osat.join(' ');
+}
 
 function piirraTilaukset() {
   const uusia = tilaukset.filter(t => (t.tila || 'uusi') === 'uusi').length;
@@ -296,9 +341,20 @@ function piirraTilaukset() {
     $('tilauksetLista').innerHTML = '<div class="lataus">Ei tilauksia vielä.</div>';
     return;
   }
-  $('tilauksetLista').innerHTML = tilaukset.map(t => {
+  const haku = ($('tilausHaku') ? $('tilausHaku').value : '').trim().toLowerCase().replace(/\s/g, '');
+  const naytet = haku ? tilaukset.filter(t =>
+    (t.viite || '').toLowerCase().includes(haku) ||
+    (t.nimimerkki || '').toLowerCase().replace(/\s/g, '').includes(haku) ||
+    (t.nimi || '').toLowerCase().replace(/\s/g, '').includes(haku)
+  ) : tilaukset;
+  if (!naytet.length) {
+    $('tilauksetLista').innerHTML = '<div class="lataus">Ei osumia haulle.</div>';
+    return;
+  }
+  $('tilauksetLista').innerHTML = naytet.map(t => {
     const tila = t.tila || 'uusi';
     const tiedot = [
+      `Viite: ${viiteNakyvin(t.viite)}`,
       `Kansi: ${t.kansityyppi === 'logo' ? 'LOGO — ' + (t.logoTiedot || 'kuva tulossa') : 'teksti, väri ' + (t.vari || '')}`,
       `Määrä: ${t.maara} kpl`,
       `Toimitus: ${t.toimitustapa}${t.osoite ? ' — ' + t.osoite : ''}${t.tapaaminenTiedot ? ' — ' + t.tapaaminenTiedot : ''}`,
@@ -334,6 +390,43 @@ function piirraTilaukset() {
     }
   }));
 }
+
+$('tilausHaku').addEventListener('input', piirraTilaukset);
+
+/* ---------- Asetukset ---------- */
+async function lataaAsetuksetNakyviin() {
+  try {
+    const snap = await getDoc(doc(db, 'asetukset', 'yleiset'));
+    if (!snap.exists()) return;
+    const d = snap.data();
+    $('asetusEmail').value = d.email || '';
+    $('asetusPostikulut').value = d.postikulut ?? '';
+    $('asetusIban').value = d.tilinumeroIban || '';
+    $('asetusSaaja').value = d.maksunsaaja || '';
+    $('asetusMpKaytossa').checked = !!d.mobilepayKaytossa;
+    $('asetusMpNumero').value = d.mobilepayNumero || '';
+  } catch (e) {
+    console.warn('asetusten lataus epäonnistui', e);
+  }
+}
+
+$('asetusTallenna').addEventListener('click', async () => {
+  const postikulut = parseFloat(String($('asetusPostikulut').value).replace(',', '.'));
+  try {
+    await setDoc(doc(db, 'asetukset', 'yleiset'), {
+      email: $('asetusEmail').value.trim(),
+      postikulut: isNaN(postikulut) ? 0 : postikulut,
+      tilinumeroIban: $('asetusIban').value.trim(),
+      maksunsaaja: $('asetusSaaja').value.trim(),
+      mobilepayKaytossa: $('asetusMpKaytossa').checked,
+      mobilepayNumero: $('asetusMpNumero').value.trim(),
+    }, { merge: true });
+    $('asetusTila').textContent = 'Asetukset tallennettu — tilaussivulla voimassa heti.';
+    setTimeout(() => { $('asetusTila').textContent = ''; }, 4000);
+  } catch (e) {
+    $('asetusTila').textContent = 'Tallennus epäonnistui: ' + e.message;
+  }
+});
 
 /* ---------- Kulut ---------- */
 $('kuluKategoria').innerHTML = KATEGORIAT.map(k => `<option>${k}</option>`).join('');
