@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lokivihkojen hallinta</title>
+<style>
+  :root {
+    --vihrea: #00652e;
+    --vihrea-tumma: #004a22;
+    --harmaa: #555;
+    --vaalea: #f4f6f4;
+    --raja: #d8ddd8;
+    --punainen: #b0392e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #222; background: var(--vaalea); line-height: 1.5; }
+  header { background: var(--vihrea); color: #fff; padding: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  header h1 { font-size: 1.15rem; }
+  header .ulos { background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 7px; padding: 6px 12px; cursor: pointer; font-size: .85rem; }
+  header .ulos:hover { background: rgba(255,255,255,.28); }
+  main { max-width: 780px; margin: 0 auto; padding: 14px; }
+
+  /* Kirjautuminen */
+  #kirjautuminen { max-width: 340px; margin: 60px auto; background: #fff; border: 1px solid var(--raja); border-radius: 10px; padding: 24px; }
+  #kirjautuminen h2 { color: var(--vihrea-tumma); margin-bottom: 12px; font-size: 1.1rem; }
+  label { display: block; font-weight: 600; font-size: .88rem; margin: 10px 0 3px; }
+  input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--raja); border-radius: 7px; font-size: .95rem; font-family: inherit; background: #fff; }
+  input:focus, select:focus { outline: 2px solid var(--vihrea); outline-offset: -1px; border-color: transparent; }
+  button.paa { width: 100%; margin-top: 14px; padding: 11px; font-weight: 700; color: #fff; background: var(--vihrea); border: none; border-radius: 7px; cursor: pointer; font-size: .95rem; }
+  button.paa:hover { background: var(--vihrea-tumma); }
+  .virhe-teksti { color: var(--punainen); font-size: .85rem; margin-top: 8px; }
+
+  /* Vallilehdet */
+  .välilehdet { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .välilehdet button { flex: 1; min-width: 100px; padding: 9px 8px; border: 1px solid var(--raja); background: #fff; border-radius: 8px; cursor: pointer; font-size: .92rem; font-weight: 600; color: var(--harmaa); }
+  .välilehdet button.aktiivinen { background: var(--vihrea); color: #fff; border-color: var(--vihrea); }
+
+  .osio { background: #fff; border: 1px solid var(--raja); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  .osio h2 { font-size: 1.05rem; color: var(--vihrea-tumma); margin-bottom: 8px; }
+
+  /* Tilaukset */
+  .tilauskortti { border: 1px solid var(--raja); border-radius: 9px; padding: 12px 14px; margin-bottom: 10px; }
+  .tilauskortti.uusi { border-left: 5px solid #e6a817; }
+  .tilauskortti.maksettu { border-left: 5px solid #2e7cd6; }
+  .tilauskortti.valmistunut { border-left: 5px solid var(--vihrea); }
+  .tilauskortti.postitettu { border-left: 5px solid #888; opacity: .85; }
+  .tilauskortti.peruttu { border-left: 5px solid var(--punainen); opacity: .6; }
+  .tilaus-ylarin { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px; }
+  .tilaus-nimimerkki { font-size: 1.1rem; font-weight: 800; }
+  .tilaus-aika { font-size: .78rem; color: var(--harmaa); }
+  .tilaus-tiedot { font-size: .88rem; margin: 6px 0; white-space: pre-line; }
+  .tilaus-summa { font-weight: 700; }
+  .tilanapit { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .tilanapit button { padding: 5px 10px; font-size: .8rem; border-radius: 6px; border: 1px solid var(--raja); background: #fff; cursor: pointer; }
+  .tilanapit button:hover { background: #eef7f0; border-color: var(--vihrea); }
+  .tilanapit button.poista { color: var(--punainen); margin-left: auto; }
+  .tilanapit button.poista:hover { background: #fdecea; border-color: var(--punainen); }
+  .tila-nyky { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--harmaa); align-self: center; }
+
+  /* Kirjanpito */
+  .kulu-lomake { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .kulu-lomake .levea { grid-column: 1 / -1; }
+  table.kirjanpito { width: 100%; border-collapse: collapse; font-size: .87rem; margin-top: 8px; }
+  table.kirjanpito th, table.kirjanpito td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--raja); }
+  table.kirjanpito th { font-size: .75rem; text-transform: uppercase; color: var(--harmaa); letter-spacing: .03em; }
+  table.kirjanpito td.summa { text-align: right; white-space: nowrap; }
+  table.kirjanpito td.tulo { color: var(--vihrea-tumma); font-weight: 600; }
+  table.kirjanpito td.kulu { color: var(--punainen); }
+  .poista-pieni { color: var(--punainen); background: none; border: none; cursor: pointer; font-size: .8rem; }
+
+  /* Raportti */
+  .raportti-otsikot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .raportti-otsikot select { width: auto; }
+  .yhteenveto-laatikot { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+  .yhteenveto-laatikot .laatikko { flex: 1; min-width: 130px; border: 1px solid var(--raja); border-radius: 9px; padding: 10px 12px; text-align: center; }
+  .laatikko .maara { font-size: 1.15rem; font-weight: 800; }
+  .laatikko .selite { font-size: .78rem; color: var(--harmaa); }
+  .laatikko.tulot .maara { color: var(--vihrea-tumma); }
+  .laatikko.kulut .maara { color: var(--punainen); }
+  .laatikko.netto .maara { color: #222; }
+  .kategoria-summa td { font-size: .85rem; }
+  button.tulosta, button.csv { padding: 8px 14px; border: 1px solid var(--vihrea); background: #fff; color: var(--vihrea-tumma); border-radius: 7px; cursor: pointer; font-weight: 600; font-size: .85rem; margin-right: 6px; }
+  button.tulosta:hover, button.csv:hover { background: #eef7f0; }
+
+  .lataus { text-align: center; color: var(--harmaa); padding: 24px; }
+  .piilotettu { display: none !important; }
+  .huom { font-size: .8rem; color: var(--harmaa); margin-top: 6px; }
+
+  @media print {
+    header, .välilehdet, .tilanapit, .csv, .tulosta, button { display: none !important; }
+    body { background: #fff; }
+    .osio { border: none; padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Lokivihkojen hallinta</h1>
+  <button class="ulos piilotettu" id="ulosNappi">Kirjaudu ulos</button>
+</header>
+
+<main>
+  <!-- Kirjautumisruutu -->
+  <div id="kirjautuminen">
+    <h2>Kirjaudu hallintaan</h2>
+    <label for="loginEmail">Sähköposti</label>
+    <input type="email" id="loginEmail" autocomplete="username">
+    <label for="loginSalasana">Salasana</label>
+    <input type="password" id="loginSalasana" autocomplete="current-password">
+    <button class="paa" id="loginNappi">Kirjaudu</button>
+    <div class="virhe-teksti" id="loginVirhe"></div>
+  </div>
+
+  <!-- Hallinta -->
+  <div id="hallinta" class="piilotettu">
+    <div class="välilehdet">
+      <button data-valilehti="tilaukset" class="aktiivinen">Tilaukset <span id="uusiaLkm"></span></button>
+      <button data-valilehti="kirjanpito">Kirjanpito</button>
+      <button data-valilehti="raportti">Raportti</button>
+    </div>
+
+    <div id="valilehti-tilaukset">
+      <div class="osio">
+        <h2>Tilaukset</h2>
+        <div id="tilauksetLista"><div class="lataus">Ladataan…</div></div>
+      </div>
+    </div>
+
+    <div id="valilehti-kirjanpito" class="piilotettu">
+      <div class="osio">
+        <h2>Lisää kulu</h2>
+        <form id="kuluLomake" class="kulu-lomake">
+          <div>
+            <label for="kuluPvm">Päivämäärä *</label>
+            <input type="date" id="kuluPvm" required>
+          </div>
+          <div>
+            <label for="kuluKategoria">Kategoria *</label>
+            <select id="kuluKategoria"></select>
+          </div>
+          <div class="levea">
+            <label for="kuluSelitys">Selitys *</label>
+            <input type="text" id="kuluSelitys" placeholder="esim. niitit 5000kpl" required>
+          </div>
+          <div>
+            <label for="kuluSumma">Summa (€) *</label>
+            <input type="number" id="kuluSumma" step="0.01" min="0" required>
+          </div>
+          <div style="display:flex;align-items:flex-end">
+            <button type="submit" class="paa" style="margin-top:0">Tallenna kulu</button>
+          </div>
+        </form>
+        <div class="virhe-teksti" id="kuluVirhe"></div>
+      </div>
+      <div class="osio">
+        <h2>Kulut</h2>
+        <div id="kulutLista"><div class="lataus">Ladataan…</div></div>
+        <p class="huom">Tulot kirjautuvat automaattisesti kun merkitset tilauksen maksetuksi — näet ne Raportti-välilehdellä.</p>
+      </div>
+    </div>
+
+    <div id="valilehti-raportti" class="piilotettu">
+      <div class="osio">
+        <div class="raportti-otsikot">
+          <h2 style="margin:0">Raportti</h2>
+          <select id="raporttiVuosi"></select>
+          <button class="csv" id="csvNappi">Lataa CSV</button>
+          <button class="tulosta" onclick="window.print()">Tulosta</button>
+        </div>
+        <div class="yhteenveto-laatikot">
+          <div class="laatikko tulot"><div class="maara" id="rapTulot">–</div><div class="selite">Tulot</div></div>
+          <div class="laatikko kulut"><div class="maara" id="rapKulut">–</div><div class="selite">Kulut</div></div>
+          <div class="laatikko netto"><div class="maara" id="rapNetto">–</div><div class="selite">Netto</div></div>
+        </div>
+        <h3 style="font-size:.9rem;margin:10px 0 4px">Kulut kategorioittain</h3>
+        <table class="kirjanpito kategoria-summa"><tbody id="rapKategoriat"></tbody></table>
+        <h3 style="font-size:.9rem;margin:14px 0 4px">Tulot (maksetut tilaukset)</h3>
+        <table class="kirjanpito"><thead><tr><th>Pvm</th><th>Nimimerkki</th><th>Kpl</th><th style="text-align:right">Summa</th></tr></thead><tbody id="rapTulotLista"></tbody></table>
+        <h3 style="font-size:.9rem;margin:14px 0 4px">Kulut</h3>
+        <table class="kirjanpito"><thead><tr><th>Pvm</th><th>Kategoria</th><th>Selitys</th><th style="text-align:right">Summa</th></tr></thead><tbody id="rapKulutLista"></tbody></table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+  from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp }
+  from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+// Sama projekti kuin tilaussivulla
+const firebaseConfig = {
+  apiKey: 'AIzaSyBYqAhcMBFeuN6lcXnV9ydP3ltG3zpbFc4',
+  authDomain: 'kalenteri-pasi.firebaseapp.com',
+  projectId: 'kalenteri-pasi',
+  storageBucket: 'kalenteri-pasi.firebasestorage.app',
+  messagingSenderId: '1054742450874',
+  appId: '1:1054742450874:web:67fd5799bb21fc28862883',
+};
+
+// Vain tämä käyttäjä pääsee hallintaan — sama ehto kuin Firestore-säännöissä
+const ADMIN_EMAIL = 'toni@kauppinen.info';
+
+const KATEGORIAT = ['tulostin', 'nitoja', 'niitit', 'paperi', 'väri/toner', 'postitusmateriaali', 'postituskulut', 'muu'];
+const TILAT = ['uusi', 'maksettu', 'valmistunut', 'postitettu'];
+const EUR = new Intl.NumberFormat('fi-FI', { style: 'currency', currency: 'EUR' });
+const $ = id => document.getElementById(id);
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let tilaukset = [];
+let kulut = [];
+let kuuntelijat = [];
+
+/* ---------- Kirjautuminen ---------- */
+$('loginNappi').addEventListener('click', async () => {
+  $('loginVirhe').textContent = '';
+  try {
+    await signInWithEmailAndPassword(auth, $('loginEmail').value.trim(), $('loginSalasana').value);
+  } catch (e) {
+    $('loginVirhe').textContent = 'Kirjautuminen epäonnistui — tarkista sähköposti ja salasana.';
+  }
+});
+$('loginSalasana').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginNappi').click(); });
+
+$('ulosNappi').addEventListener('click', () => signOut(auth));
+
+onAuthStateChanged(auth, user => {
+  if (user && user.email === ADMIN_EMAIL) {
+    $('kirjautuminen').classList.add('piilotettu');
+    $('hallinta').classList.remove('piilotettu');
+    $('ulosNappi').classList.remove('piilotettu');
+    kaynnistaKuuntelijat();
+  } else {
+    $('kirjautuminen').classList.remove('piilotettu');
+    $('hallinta').classList.add('piilotettu');
+    $('ulosNappi').classList.add('piilotettu');
+    if (user) {
+      // joku muu tili — ei oikeuksia
+      signOut(auth);
+      $('loginVirhe').textContent = 'Tällä käyttäjällä ei ole hallinta-oikeuksia.';
+    }
+    kuuntelijat.forEach(lopeta => lopeta());
+    kuuntelijat = [];
+  }
+});
+
+/* ---------- Reaaliaikaiset kuuntelijat ---------- */
+function kaynnistaKuuntelijat() {
+  kuuntelijat.forEach(lopeta => lopeta());
+  kuuntelijat = [
+    onSnapshot(query(collection(db, 'tilaukset'), orderBy('luotu', 'desc')), snap => {
+      tilaukset = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      piirraTilaukset();
+      piirraRaportti();
+    }),
+    onSnapshot(query(collection(db, 'kulut'), orderBy('pvm', 'desc')), snap => {
+      kulut = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      piirraKulut();
+      piirraRaportti();
+    }),
+  ];
+}
+
+/* ---------- Välilehdet ---------- */
+document.querySelectorAll('.välilehdet button').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.välilehdet button').forEach(x => x.classList.remove('aktiivinen'));
+    b.classList.add('aktiivinen');
+    for (const v of ['tilaukset', 'kirjanpito', 'raportti']) {
+      $('valilehti-' + v).classList.toggle('piilotettu', v !== b.dataset.valilehti);
+    }
+    if (b.dataset.valilehti === 'raportti') piirraRaportti();
+  });
+});
+
+/* ---------- Tilaukset ---------- */
+function aikaTeksti(ts) {
+  if (!ts || !ts.toDate) return '—';
+  return ts.toDate().toLocaleString('fi-FI', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function piirraTilaukset() {
+  const uusia = tilaukset.filter(t => (t.tila || 'uusi') === 'uusi').length;
+  $('uusiaLkm').textContent = uusia ? `(${uusia} uutta)` : '';
+  if (!tilaukset.length) {
+    $('tilauksetLista').innerHTML = '<div class="lataus">Ei tilauksia vielä.</div>';
+    return;
+  }
+  $('tilauksetLista').innerHTML = tilaukset.map(t => {
+    const tila = t.tila || 'uusi';
+    const tiedot = [
+      `Kansi: ${t.kansityyppi === 'logo' ? 'LOGO — ' + (t.logoTiedot || 'kuva tulossa') : 'teksti, väri ' + (t.vari || '')}`,
+      `Määrä: ${t.maara} kpl`,
+      `Toimitus: ${t.toimitustapa}${t.osoite ? ' — ' + t.osoite : ''}${t.tapaaminenTiedot ? ' — ' + t.tapaaminenTiedot : ''}`,
+      `Maksu: ${t.maksutapa}`,
+      `Tilaaja: ${t.nimi} · ${t.email}${t.puhelin ? ' · ' + t.puhelin : ''}`,
+      t.lisatiedot ? `Lisätiedot: ${t.lisatiedot}` : '',
+    ].filter(Boolean).join('\n');
+    const seuraava = TILAT[TILAT.indexOf(tila) + 1];
+    return `<div class="tilauskortti ${tila}">
+      <div class="tilaus-ylarin">
+        <span class="tilaus-nimimerkki">${esc(t.nimimerkki)}</span>
+        <span class="tilaus-aika">${aikaTeksti(t.luotu)}</span>
+      </div>
+      <div class="tilaus-tiedot">${esc(tiedot)}</div>
+      <div class="tilaus-summa">${EUR.format(t.summa || 0)}</div>
+      <div class="tilanapit">
+        <span class="tila-nyky">${tila}</span>
+        ${seuraava ? `<button data-id="${t.id}" data-tila="${seuraava}" class="tilamuutos">→ ${seuraava}</button>` : ''}
+        ${tila !== 'peruttu' && tila !== 'postitettu' ? `<button data-id="${t.id}" data-tila="peruttu" class="tilamuutos">peru</button>` : ''}
+        <button data-id="${t.id}" class="poista">poista</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('.tilamuutos').forEach(b => b.addEventListener('click', async () => {
+    const muutos = { tila: b.dataset.tila };
+    if (b.dataset.tila === 'maksettu') muutos.maksettuPvm = serverTimestamp();
+    await updateDoc(doc(db, 'tilaukset', b.dataset.id), muutos);
+  }));
+  document.querySelectorAll('.poista').forEach(b => b.addEventListener('click', async () => {
+    if (confirm('Poistetaanko tilaus lopullisesti?')) {
+      await deleteDoc(doc(db, 'tilaukset', b.dataset.id));
+    }
+  }));
+}
+
+/* ---------- Kulut ---------- */
+$('kuluKategoria').innerHTML = KATEGORIAT.map(k => `<option>${k}</option>`).join('');
+$('kuluPvm').valueAsDate = new Date();
+
+$('kuluLomake').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  $('kuluVirhe').textContent = '';
+  const summa = parseFloat(String($('kuluSumma').value).replace(',', '.'));
+  if (!(summa > 0)) { $('kuluVirhe').textContent = 'Tarkista summa.'; return; }
+  try {
+    await addDoc(collection(db, 'kulut'), {
+      pvm: $('kuluPvm').value,
+      kategoria: $('kuluKategoria').value,
+      selitys: $('kuluSelitys').value.trim(),
+      summa,
+      luotu: serverTimestamp(),
+    });
+    $('kuluSelitys').value = '';
+    $('kuluSumma').value = '';
+  } catch (e) {
+    $('kuluVirhe').textContent = 'Tallennus epäonnistui.';
+  }
+});
+
+function piirraKulut() {
+  if (!kulut.length) {
+    $('kulutLista').innerHTML = '<div class="lataus">Ei kuluja vielä.</div>';
+    return;
+  }
+  $('kulutLista').innerHTML = `<table class="kirjanpito"><thead>
+    <tr><th>Pvm</th><th>Kategoria</th><th>Selitys</th><th style="text-align:right">Summa</th><th></th></tr></thead>
+    <tbody>${kulut.map(k => `<tr>
+      <td>${esc(k.pvm)}</td><td>${esc(k.kategoria)}</td><td>${esc(k.selitys)}</td>
+      <td class="summa kulu">${EUR.format(k.summa)}</td>
+      <td><button class="poista-pieni" data-id="${k.id}">poista</button></td>
+    </tr>`).join('')}</tbody></table>`;
+  document.querySelectorAll('#kulutLista .poista-pieni').forEach(b => b.addEventListener('click', async () => {
+    if (confirm('Poistetaanko kulu?')) await deleteDoc(doc(db, 'kulut', b.dataset.id));
+  }));
+}
+
+/* ---------- Raportti ---------- */
+function tuloVuosi(t) {
+  const ts = t.maksettuPvm && t.maksettuPvm.toDate ? t.maksettuPvm.toDate() : (t.luotu && t.luotu.toDate ? t.luotu.toDate() : null);
+  return ts ? ts.getFullYear() : null;
+}
+
+function piirraRaportti() {
+  // tulot = tilaukset jotka on merkitty maksetuksi tai sitä pidemmälle
+  const tulot = tilaukset.filter(t => ['maksettu', 'valmistunut', 'postitettu'].includes(t.tila));
+
+  // vuosivalitsin — kaikki vuodet joista dataa
+  const vuodet = new Set();
+  tulot.forEach(t => { const v = tuloVuosi(t); if (v) vuodet.add(v); });
+  kulut.forEach(k => { if (k.pvm) vuodet.add(parseInt(k.pvm.slice(0, 4))); });
+  vuodet.add(new Date().getFullYear());
+  const jarj = [...vuodet].sort((a, b) => b - a);
+  const valittu = $('raporttiVuosi').value || jarj[0];
+  $('raporttiVuosi').innerHTML = jarj.map(v => `<option ${v == valittu ? 'selected' : ''}>${v}</option>`).join('');
+  const vuosi = parseInt($('raporttiVuosi').value) || jarj[0];
+
+  const vTulot = tulot.filter(t => tuloVuosi(t) === vuosi);
+  const vKulut = kulut.filter(k => k.pvm && parseInt(k.pvm.slice(0, 4)) === vuosi);
+  const tulosumma = vTulot.reduce((a, t) => a + (t.summa || 0), 0);
+  const kulusumma = vKulut.reduce((a, k) => a + (k.summa || 0), 0);
+
+  $('rapTulot').textContent = EUR.format(tulosumma);
+  $('rapKulut').textContent = EUR.format(kulusumma);
+  $('rapNetto').textContent = EUR.format(tulosumma - kulusumma);
+
+  // kategoriat
+  const kat = {};
+  vKulut.forEach(k => { kat[k.kategoria] = (kat[k.kategoria] || 0) + k.summa; });
+  $('rapKategoriat').innerHTML = Object.keys(kat).length
+    ? Object.entries(kat).sort((a, b) => b[1] - a[1]).map(([k, s]) => `<tr><td>${esc(k)}</td><td class="summa kulu">${EUR.format(s)}</td></tr>`).join('')
+    : '<tr><td colspan=2>Ei kuluja tänä vuonna.</td></tr>';
+
+  $('rapTulotLista').innerHTML = vTulot.length ? vTulot.map(t => `<tr>
+    <td>${t.maksettuPvm && t.maksettuPvm.toDate ? t.maksettuPvm.toDate().toLocaleDateString('fi-FI') : '—'}</td>
+    <td>${esc(t.nimimerkki)}</td><td>${t.maara}</td><td class="summa tulo">${EUR.format(t.summa || 0)}</td>
+  </tr>`).join('') : '<tr><td colspan=4>Ei tuloja tänä vuonna.</td></tr>';
+
+  $('rapKulutLista').innerHTML = vKulut.length ? vKulut.map(k => `<tr>
+    <td>${esc(k.pvm)}</td><td>${esc(k.kategoria)}</td><td>${esc(k.selitys)}</td><td class="summa kulu">${EUR.format(k.summa)}</td>
+  </tr>`).join('') : '<tr><td colspan=4>Ei kuluja tänä vuonna.</td></tr>';
+}
+$('raporttiVuosi').addEventListener('change', piirraRaportti);
+
+/* ---------- CSV-vienti ---------- */
+$('csvNappi').addEventListener('click', () => {
+  const vuosi = $('raporttiVuosi').value;
+  const rivit = [['tyyppi', 'pvm', 'selitys', 'kategoria', 'summa'].join(';')];
+  tilaukset.filter(t => ['maksettu', 'valmistunut', 'postitettu'].includes(t.tila) && tuloVuosi(t) === parseInt(vuosi))
+    .forEach(t => {
+      const pvm = t.maksettuPvm && t.maksettuPvm.toDate ? t.maksettuPvm.toDate().toLocaleDateString('fi-FI') : '';
+      rivit.push(['tulo', pvm, `lokivihko ${t.nimimerkki} (${t.maara} kpl)`, '', String(t.summa).replace('.', ',')].join(';'));
+    });
+  kulut.filter(k => k.pvm && parseInt(k.pvm.slice(0, 4)) === parseInt(vuosi))
+    .forEach(k => rivit.push(['kulu', k.pvm, (k.selitys || '').replace(/;/g, ','), k.kategoria, String(k.summa).replace('.', ',')].join(';')));
+  const blob = new Blob(['﻿' + rivit.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `lokivihkot-kirjanpito-${vuosi}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+</script>
+
+</body>
+</html>

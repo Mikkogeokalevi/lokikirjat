@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lokivihko omalla nimimerkilläsi — mikkokalevi</title>
+<style>
+  :root {
+    --vihrea: #00652e;
+    --vihrea-tumma: #004a22;
+    --harmaa: #555;
+    --vaalea: #f4f6f4;
+    --raja: #d8ddd8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #222; background: var(--vaalea); line-height: 1.55;
+  }
+  header {
+    background: var(--vihrea); color: #fff; padding: 28px 16px 24px; text-align: center;
+  }
+  header h1 { font-size: 1.6rem; margin-bottom: 6px; }
+  header p { opacity: .92; max-width: 560px; margin: 0 auto; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px; }
+  section {
+    background: #fff; border: 1px solid var(--raja); border-radius: 10px;
+    padding: 20px; margin-bottom: 16px;
+  }
+  h2 { font-size: 1.15rem; color: var(--vihrea-tumma); margin-bottom: 10px; }
+  h3 { font-size: 1rem; margin: 14px 0 6px; }
+  .esimerkit { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
+  .esimerkit figure { border: 1px solid var(--raja); border-radius: 8px; overflow: hidden; background: #fff; }
+  .esimerkit img { width: 100%; display: block; }
+  .esimerkit figcaption { font-size: .82rem; color: var(--harmaa); padding: 6px 10px; }
+  table.hinnasto { width: 100%; border-collapse: collapse; margin: 8px 0; }
+  table.hinnasto th, table.hinnasto td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--raja); font-size: .95rem; }
+  table.hinnasto th { color: var(--harmaa); font-weight: 600; font-size: .82rem; text-transform: uppercase; letter-spacing: .03em; }
+
+  label { display: block; font-weight: 600; font-size: .92rem; margin: 14px 0 4px; }
+  label .vapaaehtoinen { font-weight: 400; color: var(--harmaa); font-size: .82rem; }
+  input[type=text], input[type=email], input[type=tel], input[type=number], select, textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--raja); border-radius: 8px;
+    font-size: 1rem; font-family: inherit; background: #fff;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--vihrea); outline-offset: -1px; border-color: transparent; }
+  textarea { resize: vertical; min-height: 70px; }
+  .vinkki { font-size: .82rem; color: var(--harmaa); margin-top: 3px; }
+  .radio-ryhma { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+  .radio-ryhma label { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: 0; padding: 8px 10px; border: 1px solid var(--raja); border-radius: 8px; cursor: pointer; }
+  .radio-ryhma label:has(input:checked) { border-color: var(--vihrea); background: #eef7f0; font-weight: 600; }
+  .radio-ryhma input { accent-color: var(--vihrea); width: 17px; height: 17px; }
+  input[type=color] { width: 56px; height: 38px; padding: 2px; border: 1px solid var(--raja); border-radius: 8px; background: #fff; vertical-align: middle; cursor: pointer; }
+  .vari-rivi { display: flex; align-items: center; gap: 10px; }
+  .piilotettu { display: none !important; }
+  .osoite-ruudukko { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .osoite-ruudukko .levea { grid-column: 1 / -1; }
+
+  .hintalaskuri {
+    margin-top: 18px; padding: 14px; background: #eef7f0; border: 1px solid #cbe3d2;
+    border-radius: 8px; font-size: .95rem;
+  }
+  .hintalaskuri .summa { font-size: 1.25rem; font-weight: 700; color: var(--vihrea-tumma); }
+  .hintalaskuri table { width: 100%; border-collapse: collapse; }
+  .hintalaskuri td { padding: 2px 0; }
+  .hintalaskuri td:last-child { text-align: right; white-space: nowrap; }
+
+  button.laheta {
+    width: 100%; margin-top: 18px; padding: 14px; font-size: 1.08rem; font-weight: 700;
+    color: #fff; background: var(--vihrea); border: none; border-radius: 8px; cursor: pointer;
+  }
+  button.laheta:hover { background: var(--vihrea-tumma); }
+  button.laheta:disabled { background: #999; cursor: default; }
+
+  .hp-kentta { position: absolute; left: -9999px; opacity: 0; height: 0; overflow: hidden; }
+
+  .vahvistus { text-align: center; }
+  .vahvistus .iso-ok { font-size: 2.6rem; }
+  .maksuohje {
+    text-align: left; background: #fff8e6; border: 1px solid #ecd9a0; border-radius: 8px;
+    padding: 14px 16px; margin: 14px 0; font-size: .95rem;
+  }
+  .maksuohje strong { font-size: 1.05rem; }
+  .maksuohje .tilinumero { font-family: ui-monospace, monospace; font-size: 1.02rem; letter-spacing: .02em; }
+  .virhe-laatikko {
+    background: #fdecea; border: 1px solid #f5b7b1; border-radius: 8px;
+    padding: 12px 14px; margin-top: 14px; font-size: .92rem;
+  }
+  .virhe-kentta { border-color: #c0392b !important; outline: 2px solid #c0392b !important; outline-offset: -1px; }
+  .huomio-pieni { font-size: .8rem; color: var(--harmaa); margin-top: 12px; }
+  footer { text-align: center; color: var(--harmaa); font-size: .85rem; padding: 18px 16px 30px; }
+  footer a { color: var(--vihrea); }
+  ol.vaiheet { margin: 8px 0 8px 20px; }
+  ol.vaiheet li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Lokivihko omalla nimimerkilläsi</h1>
+  <p>Käsin tehty geokätkön lokivihko, jonka kannessa lukee sinun nimimerkkisi — tekstinä tai omalla logollasi.</p>
+</header>
+
+<main>
+
+<section>
+  <h2>Mitä saat</h2>
+  <p>Jokainen vihko on leikattu ja nitottu käsin. Vihkossa on:</p>
+  <ol class="vaiheet">
+    <li><strong>Kansi</strong> nimimerkilläsi — kirjainkoko säilyy täsmälleen kuten sen kirjoitat (esim. <em>teaeti</em> pienillä)</li>
+    <li><strong>FTF-sivu</strong> kannen takana ensimmäisen löytäjän juhlistamiseksi</li>
+    <li><strong>Lokisivut</strong> niittivaralla — 9 kirjausta per sivu, helppo kirjoittaa</li>
+    <li><strong>Infosivu</strong> takakannessa: löytäjäopas ja QR-koodi geocaching.comiin</li>
+  </ol>
+  <div class="esimerkit">
+    <figure>
+      <img src="esimerkki_tekstikansi.png" alt="Esimerkki tekstikannesta">
+      <figcaption>Tekstikansi: nimimerkki isona, väri valittavissa</figcaption>
+    </figure>
+    <figure>
+      <img src="esimerkki_logokansi.jpg" alt="Esimerkki logokannesta">
+      <figcaption>Logokansi: oma kuvasi / logosi kannessa</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>Hinnasto</h2>
+  <table class="hinnasto">
+    <tr><th>Määrä</th><th>Hinta / kpl</th></tr>
+    <tbody id="hintaRivit"></tbody>
+  </table>
+  <p class="vinkki" id="postitiedotHinnasto"></p>
+</section>
+
+<section id="lomakeOsio">
+  <h2>Tee tilaus</h2>
+  <form id="tilauslomake" novalidate>
+
+    <label for="nimimerkki">Nimimerkki kanteen *</label>
+    <input type="text" id="nimimerkki" name="nimimerkki" maxlength="40" required>
+    <div class="vinkki">Kirjoita täsmälleen oikealla kirjainkoolla — esim. <em>teaeti</em> tulostuu pienillä, <em>TeaEti</em> isoilla ja pienillä.</div>
+
+    <label>Kannen tyyppi *</label>
+    <div class="radio-ryhma">
+      <label><input type="radio" name="kansityyppi" value="teksti" checked> Tekstikansi — nimimerkki isona tekstinä</label>
+      <label><input type="radio" name="kansityyppi" value="logo"> Logokansi — oma kuva / logo</label>
+    </div>
+
+    <div id="variOsio">
+      <label for="kannenVari">Kannen värimaailma</label>
+      <div class="vari-rivi">
+        <input type="color" id="kannenVari" value="#000000">
+        <span class="vinkki">Tekstikannen tekstin väri (musta on turvallisin valinta mustavalkotulostukseen)</span>
+      </div>
+    </div>
+
+    <div id="logoOsio" class="piilotettu">
+      <label for="logoTiedot">Logokannen kuva</label>
+      <input type="text" id="logoTiedot" placeholder="esim. logo tulossa sähköpostitse">
+      <div class="vinkki">Lähetä kuva tilauksen jälkeen sähköpostitse osoitteeseen <span id="logoEmailTeksti"></span> — kerro tässä esim. milloin lähetät tai jos kuva on jo lähetetty. Suositus: vaakasuuntainen kuva, jonka leveys on n. 5–6× korkeus.</div>
+    </div>
+
+    <label for="maara">Määrä (kpl) *</label>
+    <input type="number" id="maara" name="maara" min="1" max="200" value="1" required>
+
+    <label>Toimitustapa *</label>
+    <div class="radio-ryhma">
+      <label><input type="radio" name="toimitustapa" value="postitus" checked> Postitus kirjeenä <span id="postilisaValinta"></span></label>
+      <label><input type="radio" name="toimitustapa" value="nouto"> Nouto sopimuksen mukaan</label>
+      <label><input type="radio" name="toimitustapa" value="tapaaminen"> Luovutus kätkötapaamisessa / eventissä</label>
+    </div>
+
+    <div id="osoiteOsio">
+      <h3>Postiosoite</h3>
+      <div class="osoite-ruudukko">
+        <div class="levea">
+          <label for="osNimi">Vastaanottajan nimi *</label>
+          <input type="text" id="osNimi" autocomplete="name">
+        </div>
+        <div class="levea">
+          <label for="osKatu">Katuosoite *</label>
+          <input type="text" id="osKatu" autocomplete="street-address">
+        </div>
+        <div>
+          <label for="osPostinro">Postinumero *</label>
+          <input type="text" id="osPostinro" inputmode="numeric" maxlength="5" autocomplete="postal-code">
+        </div>
+        <div>
+          <label for="osPostitmp">Postitoimipaikka *</label>
+          <input type="text" id="osPostitmp">
+        </div>
+      </div>
+    </div>
+
+    <div id="tapaaminenOsio" class="piilotettu">
+      <label for="tapaaminenTiedot">Missä ja milloin? *</label>
+      <input type="text" id="tapaaminenTiedot" placeholder="esim. Mega-eventti Hämeenlinna 12.7.">
+    </div>
+
+    <h3>Yhteystiedot</h3>
+    <label for="nimi">Nimesi *</label>
+    <input type="text" id="nimi" autocomplete="name" required>
+
+    <label for="email">Sähköpostisi *</label>
+    <input type="email" id="email" autocomplete="email" required>
+    <div class="vinkki">Vahvistan tilauksen ja sovin yksityiskohdat sähköpostitse.</div>
+
+    <label for="puhelin">Puhelinnumerosi <span class="vapaaehtoinen">(vapaaehtoinen)</span></label>
+    <input type="tel" id="puhelin" autocomplete="tel">
+
+    <label>Maksutapa *</label>
+    <div class="radio-ryhma">
+      <label><input type="radio" name="maksutapa" value="mobilepay" checked> MobilePay</label>
+      <label><input type="radio" name="maksutapa" value="tilisiirto"> Tilisiirto</label>
+    </div>
+    <div class="vinkki">Maksuohjeet näytetään tilauksen lähettämisen jälkeen. Vihkot postitetaan, kun maksu on saapunut.</div>
+
+    <label for="lisatiedot">Lisätiedot / toiveet <span class="vapaaehtoinen">(vapaaehtoinen)</span></label>
+    <textarea id="lisatiedot" placeholder="esim. erityistoiveet kannen suhteen"></textarea>
+
+    <div class="hp-kentta" aria-hidden="true">
+      <label>Älä täytä tätä <input type="text" name="botcheck" tabindex="-1" autocomplete="off"></label>
+    </div>
+
+    <div class="hintalaskuri" id="hintalaskuri"></div>
+
+    <button type="submit" class="laheta" id="lahetaNappi">Lähetä tilaus</button>
+    <div id="lomakeVirhe" class="virhe-laatikko piilotettu"></div>
+    <p class="huomio-pieni">Tietojasi käytetään vain tilauksen käsittelyyn ja toimitukseen. Tietoja ei luovuteta kolmansille osapuolille.</p>
+  </form>
+</section>
+
+<section id="vahvistusOsio" class="vahvistus piilotettu">
+  <div class="iso-ok">✅</div>
+  <h2>Kiitos tilauksesta!</h2>
+  <p id="vahvistusTeksti">Tilauksesi on vastaanotettu.</p>
+
+  <div class="maksuohje" id="maksuohje"></div>
+
+  <p class="huomio-pieni">Suositus: ota kuvakaappaus maksuohjeista talteen.<br>
+  Vahvistan tilauksesi sähköpostitse pian — jos kuva kannen logoksi on tulossa erikseen, lähetä se vastaamalla vahvistusviestiin.</p>
+</section>
+
+</main>
+
+<footer>
+  Lokivihkot tekee <strong>mikkokalevi</strong> · kysymykset: <a id="footerEmail" href="#">sahkoposti</a>
+</footer>
+
+<script type="module">
+/* ============================================================
+   ASETUKSET — TÄYTÄ NÄMÄ ENNEN JULKAISEMAISTA (ohjeet OHJEET.md)
+   ============================================================ */
+const CONFIG = {
+  // Yhteystiedot
+  email: 'toni@kauppinen.info',  // <- vaihda jos tilauspostit eri osoitteeseen            // ← sähköpostiosoitteesi (näkyy sivulla ja mailto-varmistuksessa)
+
+  // Maksutiedot (näytetään asiakkaalle vasta tilauksen jälkeen)
+  mobilepayNumero: '040 123 4567',     // ← MobilePay-numerosi
+  tilinumeroIban: 'FI00 0000 0000 0000 00', // ← tilinumerosi IBAN-muodossa
+  maksunsaaja: 'Etunimi Sukunimi',     // ← tilisiirron saajan nimi
+
+  // Hinnasto — postikulut TARKISTETTAVA Postin hinnastosta!
+  hintaPorras: [
+    { min: 1,  kplHinta: 3.00 },
+    { min: 5,  kplHinta: 2.50 },
+    { min: 10, kplHinta: 2.00 },
+  ],
+  postikulut: 3.00,                    // ← TARKISTA Postin hinnasto! (kirje, n. 50–100 g)
+
+  // Web3Forms — rekisteröidy web3forms.com ja liitä avain tähän
+  web3formsKey: '',                    // ← esim. 'a1b2c3d4-...'
+
+  // Firebase — kopioi konsolista (OHJEET.md kohta 2)
+  firebase: {
+    apiKey: 'AIzaSyBYqAhcMBFeuN6lcXnV9ydP3ltG3zpbFc4',
+    authDomain: 'kalenteri-pasi.firebaseapp.com',
+    projectId: 'kalenteri-pasi',
+    storageBucket: 'kalenteri-pasi.firebasestorage.app',
+    messagingSenderId: '1054742450874',
+    appId: '1:1054742450874:web:67fd5799bb21fc28862883',
+  },
+};
+/* ================== ASETUKSET PAÄTTYY ======================== */
+
+const EUR = new Intl.NumberFormat('fi-FI', { style: 'currency', currency: 'EUR' });
+const $ = id => document.getElementById(id);
+
+/* --- Hinnasto --- */
+function kplHinta(maara) {
+  let hinta = CONFIG.hintaPorras[0].kplHinta;
+  for (const p of CONFIG.hintaPorras) {
+    if (maara >= p.min) hinta = p.kplHinta;
+  }
+  return hinta;
+}
+
+function piirraHinnasto() {
+  const rivit = [];
+  let edellinen = null;
+  for (let i = 0; i < CONFIG.hintaPorras.length; i++) {
+    const p = CONFIG.hintaPorras[i];
+    const seuraava = CONFIG.hintaPorras[i + 1];
+    const vali = seuraava ? `${p.min}–${seuraava.min - 1} kpl` : `${p.min}+ kpl`;
+    rivit.push(`<tr><td>${vali}</td><td>${EUR.format(p.kplHinta)}</td></tr>`);
+    edellinen = p;
+  }
+  $('hintaRivit').innerHTML = rivit.join('');
+  $('postitiedotHinnasto').textContent =
+    `Postikulut ${EUR.format(CONFIG.postikulut)} / tilaus — nouto ja tapaaminen ilman postikuluja.`;
+  $('postilisaValinta').textContent = `(+ ${EUR.format(CONFIG.postikulut)})`;
+}
+
+function laskeJaNaytaHinta() {
+  const maara = Math.max(1, parseInt($('maara').value) || 1);
+  const posti = document.querySelector('input[name=toimitustapa]:checked').value === 'postitus';
+  const kpl = kplHinta(maara);
+  const vihkot = kpl * maara;
+  const postit = posti ? CONFIG.postikulut : 0;
+  const summa = vihkot + postit;
+  $('hintalaskuri').innerHTML = `
+    <table>
+      <tr><td>${maara} × vihko (${EUR.format(kpl)}/kpl)</td><td>${EUR.format(vihkot)}</td></tr>
+      ${posti ? `<tr><td>Postikulut</td><td>${EUR.format(postit)}</td></tr>` : ''}
+      <tr><td><span class="summa">Yhteensä</span></td><td><span class="summa">${EUR.format(summa)}</span></td></tr>
+    </table>`;
+  return { maara, kpl, vihkot, postit, summa };
+}
+
+/* --- Ehdolliset kentät --- */
+function paivitaNakyvyydet() {
+  const kt = document.querySelector('input[name=kansityyppi]:checked').value;
+  $('variOsio').classList.toggle('piilotettu', kt !== 'teksti');
+  $('logoOsio').classList.toggle('piilotettu', kt !== 'logo');
+  const tt = document.querySelector('input[name=toimitustapa]:checked').value;
+  $('osoiteOsio').classList.toggle('piilotettu', tt !== 'postitus');
+  $('tapaaminenOsio').classList.toggle('piilotettu', tt !== 'tapaaminen');
+}
+
+document.querySelectorAll('input[name=kansityyppi], input[name=toimitustapa]').forEach(el =>
+  el.addEventListener('change', () => { paivitaNakyvyydet(); laskeJaNaytaHinta(); }));
+$('maara').addEventListener('input', laskeJaNaytaHinta);
+
+/* --- Firebase (valinnainen — ohitetaan jos ei konfiguroitu) --- */
+let db = null;
+async function initFirebase() {
+  if (!CONFIG.firebase.apiKey || !CONFIG.firebase.projectId) return;
+  try {
+    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+    const { getFirestore } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+    db = getFirestore(initializeApp(CONFIG.firebase));
+  } catch (e) {
+    console.warn('Firebase-alustus epäonnistui:', e);
+  }
+}
+
+async function tallennaFirebasen(tilaus) {
+  if (!db) return false;
+  try {
+    const { collection, addDoc, serverTimestamp } =
+      await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+    await addDoc(collection(db, 'tilaukset'), { ...tilaus, luotu: serverTimestamp(), tila: 'uusi' });
+    return true;
+  } catch (e) {
+    console.warn('Firestore-tallennus epäonnistui:', e);
+    return false;
+  }
+}
+
+/* --- Web3Forms-sähköposti (valinnainen) --- */
+async function lahetaEmail(tilaus, hinta) {
+  if (!CONFIG.web3formsKey) return false;
+  const rivit = [
+    `Nimimerkki: ${tilaus.nimimerkki}`,
+    `Kansi: ${tilaus.kansityyppi === 'logo' ? 'LOGO (' + (tilaus.logoTiedot || 'kuva tulossa') + ')' : 'teksti, väri ' + tilaus.vari}`,
+    `Määrä: ${tilaus.maara} kpl`,
+    `Toimitus: ${tilaus.toimitustapa}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
+    `Maksu: ${tilaus.maksutapa}`,
+    `Summa: ${EUR.format(hinta.summa)}`,
+    ``,
+    `Tilaaja: ${tilaus.nimi}`,
+    `Email: ${tilaus.email}`,
+    `Puhelin: ${tilaus.puhelin || '—'}`,
+    tilaus.lisatiedot ? `\nLisätiedot: ${tilaus.lisatiedot}` : '',
+  ].filter(Boolean).join('\n');
+  try {
+    const res = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        access_key: CONFIG.web3formsKey,
+        subject: `Lokivihkotilaus: ${tilaus.nimimerkki} (${tilaus.maara} kpl)`,
+        from_name: 'Lokivihkosivu',
+        replyto: tilaus.email,
+        message: rivit,
+      }),
+    });
+    const data = await res.json();
+    return !!data.success;
+  } catch (e) {
+    console.warn('Web3Forms epäonnistui:', e);
+    return false;
+  }
+}
+
+/* --- Validointi ja lähetys --- */
+function virhe(id, viesti) {
+  $(id).classList.add('virhe-kentta');
+  $(id).addEventListener('input', () => $(id).classList.remove('virhe-kentta'), { once: true });
+  return viesti;
+}
+
+$('tilauslomake').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  $('lomakeVirhe').classList.add('piilotettu');
+  const virheet = [];
+
+  const nimimerkki = $('nimimerkki').value.trim();
+  if (!nimimerkki) virheet.push(virhe('nimimerkki', 'Nimimerkki puuttuu'));
+  const nimi = $('nimi').value.trim();
+  if (!nimi) virheet.push(virhe('nimi', 'Nimi puuttuu'));
+  const email = $('email').value.trim();
+  if (!email || !email.includes('@')) virheet.push(virhe('email', 'Tarkista sähköposti'));
+
+  const tt = document.querySelector('input[name=toimitustapa]:checked').value;
+  let osoite = null;
+  if (tt === 'postitus') {
+    const osNimi = $('osNimi').value.trim(), osKatu = $('osKatu').value.trim(),
+          osPostinro = $('osPostinro').value.trim(), osPostitmp = $('osPostitmp').value.trim();
+    if (!osNimi) virheet.push(virhe('osNimi', ''));
+    if (!osKatu) virheet.push(virhe('osKatu', ''));
+    if (!osPostinro) virheet.push(virhe('osPostinro', ''));
+    if (!osPostitmp) virheet.push(virhe('osPostitmp', ''));
+    if (osNimi && osKatu && osPostinro && osPostitmp) {
+      osoite = `${osNimi}, ${osKatu}, ${osPostinro} ${osPostitmp}`;
+    } else {
+      virheet.push('Postiosoite on puutteellinen');
+    }
+  }
+  let tapaaminenTiedot = '';
+  if (tt === 'tapaaminen') {
+    tapaaminenTiedot = $('tapaaminenTiedot').value.trim();
+    if (!tapaaminenTiedot) virheet.push(virhe('tapaaminenTiedot', 'Kerro missä tavataan'));
+  }
+  if (document.querySelector('input[name=botcheck]').value) return; // honeypot
+
+  if (virheet.length) {
+    const laatikko = $('lomakeVirhe');
+    laatikko.textContent = 'Tarkista vielä: ' + virheet.filter(Boolean).join(', ') + '.';
+    laatikko.classList.remove('piilotettu');
+    laatikko.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  const hinta = laskeJaNaytaHinta();
+  const tilaus = {
+    nimimerkki,
+    kansityyppi: document.querySelector('input[name=kansityyppi]:checked').value,
+    vari: $('kannenVari').value,
+    logoTiedot: $('logoTiedot').value.trim(),
+    maara: hinta.maara,
+    toimitustapa: tt,
+    osoite, tapaaminenTiedot,
+    nimi, email,
+    puhelin: $('puhelin').value.trim(),
+    maksutapa: document.querySelector('input[name=maksutapa]:checked').value,
+    lisatiedot: $('lisatiedot').value.trim(),
+    summa: hinta.summa,
+  };
+
+  const nappi = $('lahetaNappi');
+  nappi.disabled = true;
+  nappi.textContent = 'Lähetetään…';
+
+  const [fbOk, emailOk] = await Promise.all([tallennaFirebasen(tilaus), lahetaEmail(tilaus, hinta)]);
+  nappi.disabled = false;
+  nappi.textContent = 'Lähetä tilaus';
+
+  if (!fbOk && !emailOk) {
+    // Viimesijainen varmistus: mailto-linkki valmiilla tekstillä
+    const laatikko = $('lomakeVirhe');
+    const runko = encodeURIComponent(
+      `TILAUS\n\nNimimerkki: ${tilaus.nimimerkki}\nKansi: ${tilaus.kansityyppi}\nMäärä: ${tilaus.maara}\n` +
+      `Toimitus: ${tt}${osoite ? ' — ' + osoite : ''}${tapaaminenTiedot ? ' — ' + tapaaminenTiedot : ''}\n` +
+      `Maksu: ${tilaus.maksutapa}\nSumma: ${EUR.format(hinta.summa)}\n\nTilaaja: ${nimi}\nEmail: ${email}\nPuhelin: ${tilaus.puhelin || '—'}\n${tilaus.lisatiedot}`
+    );
+    laatikko.innerHTML = `Tilauksen automaattilähetys ei nyt onnistunut — lähetä tilaus sen sijaan sähköpostilla:
+      <a href="mailto:${CONFIG.email}?subject=${encodeURIComponent('Lokivihkotilaus: ' + nimimerkki)}&body=${runko}">painamalla tästä avautuu valmis viesti</a>.`;
+    laatikko.classList.remove('piilotettu');
+    return;
+  }
+
+  // Onnistui — näytä vahvistus ja maksuohjeet
+  $('lomakeOsio').classList.add('piilotettu');
+  $('vahvistusOsio').classList.remove('piilotettu');
+  const mp = tilaus.maksutapa === 'mobilepay';
+  $('maksuohje').innerHTML = mp ? `
+    <strong>Maksa MobilePaylla</strong><br>
+    Numero: <span class="tilinumero">${CONFIG.mobilepayNumero}</span><br>
+    Summa: <strong>${EUR.format(hinta.summa)}</strong><br>
+    Viesti: <em>lokivihko ${tilaus.nimimerkki}</em><br><br>
+    Vihkot valmistuvat ja postitetaan, kun maksu on näkynyt.` : `
+    <strong>Maksa tilisiirtona</strong><br>
+    Saaja: ${CONFIG.maksunsaaja}<br>
+    Tilinumero: <span class="tilinumero">${CONFIG.tilinumeroIban}</span><br>
+    Summa: <strong>${EUR.format(hinta.summa)}</strong><br>
+    Viesti: <em>lokivihko ${tilaus.nimimerkki}</em><br><br>
+    Vihkot valmistuvat ja postitetaan, kun maksu on näkynyt.`;
+  if (!emailOk) {
+    $('vahvistusTeksti').textContent = 'Tilaus tallentui, mutta sähköposti-ilmoitus epäonnistui — näen tilauksesi silti.';
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+/* --- Alustus --- */
+$('footerEmail').textContent = CONFIG.email;
+$('footerEmail').href = 'mailto:' + CONFIG.email;
+$('logoEmailTeksti').textContent = CONFIG.email;
+piirraHinnasto();
+paivitaNakyvyydet();
+laskeJaNaytaHinta();
+initFirebase();
+</script>
+
+</body>
+</html>
