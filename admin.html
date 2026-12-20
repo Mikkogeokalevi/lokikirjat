@@ -130,6 +130,9 @@
   /* Raportti */
   .raportti-otsikot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
   .raportti-otsikot select { width: auto; }
+  .raportti-tunniste { background: #f5f2ea; border: 1px solid var(--raja); border-radius: 8px; padding: 10px 14px; font-size: .85rem; line-height: 1.6; margin-bottom: 10px; }
+  .raportti-tunniste .rt-otsake { font-weight: 700; font-size: .95rem; }
+  tr.yhteensa-rivi td { font-weight: 700; border-top: 2px solid var(--harmaa); }
   .yhteenveto-laatikot { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
   .yhteenveto-laatikot .laatikko { flex: 1; min-width: 130px; border: 1px solid var(--raja); border-radius: 9px; padding: 10px 12px; text-align: center; }
   .laatikko .maara { font-size: 1.15rem; font-weight: 800; }
@@ -203,7 +206,7 @@
           </div>
           <div class="levea">
             <label for="kuluSelitys">Selitys *</label>
-            <input type="text" id="kuluSelitys" placeholder="esim. niitit 5000kpl" required>
+            <input type="text" id="kuluSelitys" placeholder="esim. niitit 5000 kpl" required>
           </div>
           <div>
             <label for="kuluSumma">Summa (€) *</label>
@@ -234,6 +237,7 @@
           <button class="csv" id="csvNappi">Lataa CSV</button>
           <button class="tulosta" onclick="window.print()">Tulosta</button>
         </div>
+        <div class="raportti-tunniste" id="raporttiTunniste"></div>
         <div class="yhteenveto-laatikot">
           <div class="laatikko tulot"><div class="maara" id="rapTulot">–</div><div class="selite">Tulot</div></div>
           <div class="laatikko kulut"><div class="maara" id="rapKulut">–</div><div class="selite">Kulut</div></div>
@@ -242,7 +246,7 @@
         <h3 style="font-size:.9rem;margin:10px 0 4px">Kulut kategorioittain</h3>
         <table class="kirjanpito kategoria-summa"><tbody id="rapKategoriat"></tbody></table>
         <h3 style="font-size:.9rem;margin:14px 0 4px">Tulot (maksetut tilaukset)</h3>
-        <table class="kirjanpito"><thead><tr><th>Pvm</th><th>Nimimerkki</th><th>Kpl</th><th style="text-align:right">Summa</th></tr></thead><tbody id="rapTulotLista"></tbody></table>
+        <table class="kirjanpito"><thead><tr><th>Maksupvm</th><th>Nimimerkki</th><th>Kpl</th><th>Maksutapa</th><th>Viite</th><th style="text-align:right">Summa</th></tr></thead><tbody id="rapTulotLista"></tbody></table>
         <h3 style="font-size:.9rem;margin:14px 0 4px">Kulut</h3>
         <table class="kirjanpito"><thead><tr><th>Pvm</th><th>Kategoria</th><th>Selitys</th><th style="text-align:right">Summa</th></tr></thead><tbody id="rapKulutLista"></tbody></table>
       </div>
@@ -285,6 +289,13 @@
             <div class="huom" style="margin-top:2px">Ota rasti pois jos haluat piilottaa postitusvaihtoehdon tilauslomakkeelta — esim. kunnes postikulut on varmistettu.</div>
           </div>
         </div>
+        <div class="kulu-lomake" style="margin-top:0">
+          <div>
+            <label for="asetusLogoLisa">Logokannen lisähinta (€/vihko)</label>
+            <input type="number" id="asetusLogoLisa" step="0.01" min="0">
+          </div>
+        </div>
+        <div class="huom">Logokansi on työläämpi — kuvan käsittely ja värillinen tulostus erikseen. Lisähinta lasketaan per vihko ja näkyy asiakkaalle lomakkeella ja hintalaskurissa. Arvo 0 = ei lisähintaa.</div>
         <label style="margin-top:14px">Kpl-hinnasto (määräalennukset)</label>
         <div id="hintaRivit"></div>
         <button type="button" class="lisaa-rivi" id="lisaaHintaRivi" style="background:none;border:1px dashed var(--vihrea);color:var(--vihrea-tumma);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:.88rem;font-weight:600">+ lisää porras</button>
@@ -849,8 +860,8 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
     if (logoTilaus) {
       const kuvatKansio = await alakansio.getDirectoryHandle('kuvat', { create: true });
       await vtKirjoita(kuvatKansio, 'LUE_TAMA.txt',
-        'Talleta asiakkaan lahettama kuva tahan kansioon nimella ' + coverImage + ' ENNEN kuin ajat tee_pdf.bat-tiedoston.\r\n' +
-        'Jos kuva on jo tallennettu toisella nimella, nimea se uudelleen — tai muokkaa html-tiedostoissa coverImage-kenttaa.\r\n');
+        'Talleta asiakkaan lähettämä kuva tähän kansioon nimellä ' + coverImage + ' ENNEN kuin ajat tee_pdf.bat-tiedoston.\r\n' +
+        'Jos kuva on jo tallennettu toisella nimellä, nimeä se uudelleen — tai muokkaa html-tiedostoissa coverImage-kenttää.\r\n');
     }
     await vtKirjoita(juuri, 'tee_pdf.bat', VT_BAT_SISALTO);
     vtNaytaModaali(
@@ -928,7 +939,7 @@ function avaaKuittiIkkuna(t) {
       <h2>Tilaus</h2>
       <table>
         ${rivit}
-        <tr><td>Kansi</td><td class="oikea">${t.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstikansi'}</td></tr>
+        <tr><td>Kansi</td><td class="oikea">${t.kansityyppi === 'logo' ? 'omalla logolla' + (t.logoLisa > 0 ? ` (+${EUR.format(t.logoLisa)}/vihko)` : '') : 'tekstikansi'}</td></tr>
         <tr><td>Paperi</td><td class="oikea">${esc(t.paperi || 'normaali paperi')}${t.paperiLisa ? ' (+' + EUR.format(t.paperiLisa) + '/vihko)' : ''}</td></tr>
         <tr><td><strong>Yhteensä</strong></td><td class="oikea"><strong>${t.maara} kpl</strong></td></tr>
         <tr><td>Toimitus</td><td class="oikea">${toimitus}</td></tr>
@@ -1296,6 +1307,7 @@ async function lataaAsetuksetNakyviin() {
     paperit: [
       { nimi: 'normaali toimistopaperi', lisahinta: 0 },
     ],
+    logoLisahinta: 0.5,
   };
   asetuksetData = { ...d0 };
   $('asetusEmail').value = d0.email;
@@ -1305,6 +1317,7 @@ async function lataaAsetuksetNakyviin() {
   $('asetusMpKaytossa').checked = d0.mobilepayKaytossa;
   $('asetusPostitusKaytossa').checked = d0.postitusKaytossa !== false;
   $('asetusMpNumero').value = d0.mobilepayNumero;
+  $('asetusLogoLisa').value = d0.logoLisahinta;
   $('hintaRivit').innerHTML = '';
   const oletusPorras = [
     { min: 1, kplHinta: 3 },
@@ -1327,6 +1340,7 @@ async function lataaAsetuksetNakyviin() {
     $('asetusMpKaytossa').checked = !!d.mobilepayKaytossa;
     $('asetusPostitusKaytossa').checked = d.postitusKaytossa !== false;
     $('asetusMpNumero').value = d.mobilepayNumero || '';
+    $('asetusLogoLisa').value = d.logoLisahinta ?? 0.5;
     if (Array.isArray(d.hintaPorras) && d.hintaPorras.length) {
       $('hintaRivit').innerHTML = '';
       [...d.hintaPorras].sort((x, y) => x.min - y.min).forEach(p => lisaaHintaRivi(p.min, p.kplHinta));
@@ -1431,6 +1445,7 @@ $('asetusTallenna').addEventListener('click', async () => {
       hintaPorras: haeHintaPorras(),
       alennuskoodit: haeAleKoodit(),
       paperit: haePaperit(),
+      logoLisahinta: (() => { const v = parseFloat(String($('asetusLogoLisa').value).replace(',', '.')); return isNaN(v) ? 0 : v; })(),
     }, { merge: true });
     asetuksetData = {
       ...asetuksetData,
@@ -1443,6 +1458,7 @@ $('asetusTallenna').addEventListener('click', async () => {
       hintaPorras: haeHintaPorras(),
       alennuskoodit: haeAleKoodit(),
       paperit: haePaperit(),
+      logoLisahinta: (() => { const v = parseFloat(String($('asetusLogoLisa').value).replace(',', '.')); return isNaN(v) ? 0 : v; })(),
     };
     $('asetusTila').textContent = 'Asetukset tallennettu — tilaussivulla voimassa heti.';
     setTimeout(() => { $('asetusTila').textContent = ''; }, 4000);
@@ -1578,6 +1594,19 @@ function piirraRaportti() {
   $('rapKulut').textContent = EUR.format(kulusumma);
   $('rapNetto').textContent = EUR.format(tulosumma - kulusumma);
 
+  // kirjanpidon tunnistetiedot — raportin pitää olla itsenäinen dokumentti myös tulostettuna
+  const nyt = new Date();
+  const laadittu = nyt.toLocaleDateString('fi-FI') + ' klo ' + nyt.toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' });
+  const yrittaja = (asetuksetData && asetuksetData.maksunsaaja) || 'Toni Kauppinen';
+  const rpEmail = (asetuksetData && asetuksetData.email) || '';
+  $('raporttiTunniste').innerHTML =
+    `<div class="rt-otsake">Lokivihkojen myynnin kirjanpito — mikkokalevi / ${esc(yrittaja)}</div>` +
+    `<div>Ajanjakso: 1.1.–31.12.${vuosi} (kalenterivuosi) · Raportti laadittu: ${laadittu}</div>` +
+    (rpEmail ? `<div>Yhteystiedot: ${esc(rpEmail)} · mikkogeokalevi.github.io/lokikirjat</div>` : '') +
+    `<div>Myynti on arvonlisäverotonta vähäistä toimintaa — ei alv-velvollisuutta (liikevaihto alle 20 000 €/vuosi). ` +
+    `Tulot on kirjattu suoriteperusteisesti maksupäivän mukaan ja kulut niiden maksupäivän mukaan. ` +
+    `Viitenumerot yhdistävät myynnit pankin tilitapahtumiin; kuittikopiot löytyvät kunkin tilauksen kuitti/PDF-napista.</div>`;
+
   // kategoriat
   const kat = {};
   vKulut.forEach(k => { kat[k.kategoria] = (kat[k.kategoria] || 0) + k.summa; });
@@ -1589,28 +1618,32 @@ function piirraRaportti() {
     const ma = vaiheenAika(t, 'maksettu');
     return `<tr>
     <td>${ma && ma.toDate ? ma.toDate().toLocaleDateString('fi-FI') : '—'}</td>
-    <td>${esc(t.nimimerkki)}</td><td>${t.maara}</td><td class="summa tulo">${EUR.format(t.summa || 0)}</td>
+    <td>${esc(t.nimimerkki)}</td><td>${t.maara}</td>
+    <td>${esc(t.maksutapa || '—')}</td><td>${t.viite ? viiteNakyvin(String(t.viite)) : '—'}</td>
+    <td class="summa tulo">${EUR.format(t.summa || 0)}</td>
   </tr>`;
-  }).join('') : '<tr><td colspan=4>Ei tuloja tänä vuonna.</td></tr>';
+  }).join('') + `<tr class="yhteensa-rivi"><td colspan="5">Tulot yhteensä</td><td class="summa tulo">${EUR.format(tulosumma)}</td></tr>`
+    : '<tr><td colspan=6>Ei tuloja tänä vuonna.</td></tr>';
 
   $('rapKulutLista').innerHTML = vKulut.length ? vKulut.map(k => `<tr>
     <td>${esc(k.pvm)}</td><td>${esc(k.kategoria)}</td><td>${esc(k.selitys)}</td><td class="summa kulu">${EUR.format(k.summa)}</td>
-  </tr>`).join('') : '<tr><td colspan=4>Ei kuluja tänä vuonna.</td></tr>';
+  </tr>`).join('') + `<tr class="yhteensa-rivi"><td colspan="3">Kulut yhteensä</td><td class="summa kulu">${EUR.format(kulusumma)}</td></tr>`
+    : '<tr><td colspan=4>Ei kuluja tänä vuonna.</td></tr>';
 }
 $('raporttiVuosi').addEventListener('change', piirraRaportti);
 
 /* ---------- CSV-vienti ---------- */
 $('csvNappi').addEventListener('click', () => {
   const vuosi = $('raporttiVuosi').value;
-  const rivit = [['tyyppi', 'pvm', 'selitys', 'kategoria', 'summa'].join(';')];
+  const rivit = [['tyyppi', 'pvm', 'selitys', 'kategoria', 'viite', 'summa'].join(';')];
   tilaukset.filter(t => onMaksettu(t) && !onVaihe(t, 'peruttu') && tuloVuosi(t) === parseInt(vuosi))
     .forEach(t => {
       const ma = vaiheenAika(t, 'maksettu');
       const pvm = ma && ma.toDate ? ma.toDate().toLocaleDateString('fi-FI') : '';
-      rivit.push(['tulo', pvm, `lokivihko ${t.nimimerkki} (${t.maara} kpl)`, '', String(t.summa).replace('.', ',')].join(';'));
+      rivit.push(['tulo', pvm, `lokivihko ${t.nimimerkki} (${t.maara} kpl) — ${t.maksutapa || ''}`, '', String(t.viite || ''), String(t.summa).replace('.', ',')].join(';'));
     });
   kulut.filter(k => k.pvm && parseInt(k.pvm.slice(0, 4)) === parseInt(vuosi))
-    .forEach(k => rivit.push(['kulu', k.pvm, (k.selitys || '').replace(/;/g, ','), k.kategoria, String(k.summa).replace('.', ',')].join(';')));
+    .forEach(k => rivit.push(['kulu', k.pvm, (k.selitys || '').replace(/;/g, ','), k.kategoria, '', String(k.summa).replace('.', ',')].join(';')));
   const blob = new Blob(['﻿' + rivit.join('\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);

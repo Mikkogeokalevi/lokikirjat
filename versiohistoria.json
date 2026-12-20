@@ -1,5 +1,15 @@
 [
   {
+    "versio": "1.16",
+    "pvm": "20.12.2025",
+    "kuvaus": "Logokannelle oma lisähinta: admin asettaa €/vihko-lisän asetuksissa, asiakas näkee hinnan valinnassa, hintalaskurissa ja hinnastossa — tallentuu tilaukseen ja näkyy kuitissa"
+  },
+  {
+    "versio": "1.15",
+    "pvm": "20.12.2025",
+    "kuvaus": "Raportti kirjanpitokelpoiseksi: yrittäjän tiedot, ajanjakso, laatimispäivä, suoriteperuste- ja alv-maininnat, viitenumerot tuloihin, yhteensä-rivit — lisäksi kielikorjauksia (kuitin tuplarivi, ääkköset, yhtenäiset sanamuodot)"
+  },
+  {
     "versio": "1.14",
     "pvm": "20.12.2025",
     "kuvaus": "Paperilaaduille näkyvyyskytkin — adminissa voi piilottaa laadun tilapäisesti lomakkeelta kun sitä ei ole varastossa, asetus säilyy myöhempää käyttöä varten"
