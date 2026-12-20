@@ -172,6 +172,7 @@
     <tbody id="hintaRivit"></tbody>
   </table>
   <p class="vinkki" id="postitiedotHinnasto"></p>
+  <p class="vinkki" id="paperitiedotHinnasto"></p>
   <p class="huomio-pieni">Harrastelijan tekemää — myynti on arvonlisäverotonta vähäistä toimintaa (liikevaihto alle 20&nbsp;000&nbsp;€/vuosi), joten hintoihin ei lisätä arvonlisäveroa.</p>
 </section>
 
@@ -194,6 +195,12 @@
       <label for="logoTiedot">Logokannen kuva</label>
       <input type="text" id="logoTiedot" placeholder="esim. logo tulossa sähköpostitse">
       <div class="vinkki">Lähetä kuva tilauksen jälkeen sähköpostitse osoitteeseen <span id="logoEmailTeksti"></span> — kerro tässä esim. milloin lähetät tai jos kuva on jo lähetetty. Kuva tulostetaan kanteen noin 76 × 14 mm kokoisena — suositeltava kuvakoko on vähintään 900 × 165 pikseliä (mieluummin isompi), muoto vaakasuuntainen.</div>
+    </div>
+
+    <div id="paperiOsio" class="piilotettu">
+      <label>Paperilaatu *</label>
+      <div class="radio-ryhma" id="paperiValinnat"></div>
+      <div class="vinkki">Kaikki paperit ovat laser- ja mustesuihkutulostukseen sopivia. Normaali toimistopaperi kestää hyvin tavallista käyttöä — paksumpi tai vedenpitävä paperi kannattaa jos kätkö on erittäin kosteassa paikassa tai vihko kovassa käytössä.</div>
     </div>
 
     <label>Toimitustapa *</label>
@@ -332,6 +339,7 @@ const ASETUKSET = {
   mobilepayNumero: CONFIG.mobilepayNumero,
   hintaPorras: CONFIG.hintaPorras,
   alennuskoodit: [],
+  paperit: [],
 };
 
 // Suomalainen viitenumero — pohja aikaleimasta + virallinen tarkiste (painot 7,3,1)
@@ -424,14 +432,38 @@ function aktiivinenAlennus() {
   return { ok: true, koodi: String(loytyi.koodi).toUpperCase(), prosentti: Number(loytyi.prosentti) || 0 };
 }
 
+function aktiivinenPaperi() {
+  const valittu = document.querySelector('input[name=paperi]:checked');
+  if (valittu) return { nimi: valittu.dataset.nimi, lisahinta: parseFloat(valittu.dataset.lisa) || 0 };
+  const eka = (ASETUKSET.paperit || [])[0];
+  if (eka) return { nimi: String(eka.nimi), lisahinta: Number(eka.lisahinta) || 0 };
+  return { nimi: '', lisahinta: 0 };
+}
+
+function piirraPaperiValinnat() {
+  const paperit = ASETUKSET.paperit || [];
+  $('paperiOsio').classList.toggle('piilotettu', !paperit.length);
+  if (!paperit.length) return;
+  const aiemminValittu = document.querySelector('input[name=paperi]:checked');
+  const aiempiNimi = aiemminValittu ? aiemminValittu.dataset.nimi : '';
+  $('paperiValinnat').innerHTML = paperit.map((p, i) => {
+    const lisa = Number(p.lisahinta) || 0;
+    const hintaTeksti = lisa > 0 ? ` <span style="font-weight:400;font-size:.8rem;color:var(--harmaa)">(+${EUR.format(lisa)}/vihko)</span>` : ' <span style="font-weight:400;font-size:.8rem;color:var(--harmaa)">— sisältyy hintaan</span>';
+    const checked = aiempiNimi ? (p.nimi === aiempiNimi) : (i === 0);
+    return `<label><input type="radio" name="paperi" data-nimi="${String(p.nimi).replace(/"/g, '&quot;')}" data-lisa="${lisa}"${checked ? ' checked' : ''}> ${String(p.nimi)}${hintaTeksti}</label>`;
+  }).join('');
+}
+
 function laskeJaNaytaHinta() {
   const rivit = typeof haeRivit === 'function' && document.querySelector('.nimirivi') ? haeRivit() : [{ maara: 1 }];
   const maara = rivit.reduce((a, r) => a + r.maara, 0);
   const posti = document.querySelector('input[name=toimitustapa]:checked').value === 'postitus';
   const kpl = kplHinta(maara);
   const vihkot = kpl * maara;
+  const paperi = aktiivinenPaperi();
+  const paperiLisa = Math.round(paperi.lisahinta * maara * 100) / 100;
   const postit = posti ? ASETUKSET.postikulut : 0;
-  const valisumma = vihkot + postit;
+  const valisumma = vihkot + paperiLisa + postit;
   const ale = aktiivinenAlennus();
   let aleEuro = 0;
   if (ale && ale.ok) aleEuro = Math.round(valisumma * ale.prosentti) / 100;
@@ -454,11 +486,12 @@ function laskeJaNaytaHinta() {
   $('hintalaskuri').innerHTML = `
     <table>
       <tr><td>${maara} × vihko (${EUR.format(kpl)}/kpl)</td><td>${EUR.format(vihkot)}</td></tr>
+      ${paperiLisa ? `<tr><td>Paperilisä — ${paperi.nimi} (+${EUR.format(paperi.lisahinta)}/vihko)</td><td>${EUR.format(paperiLisa)}</td></tr>` : ''}
       ${posti ? `<tr><td>Postikulut</td><td>${EUR.format(postit)}</td></tr>` : ''}
       ${aleEuro ? `<tr class="ale-rivi"><td>Alennus ${ale.koodi} (−${ale.prosentti} %)</td><td>−${EUR.format(aleEuro)}</td></tr>` : ''}
       <tr><td><span class="summa">Yhteensä</span></td><td><span class="summa">${EUR.format(summa)}</span></td></tr>
     </table>`;
-  return { maara, kpl, vihkot, postit, summa, aleKoodi: ale && ale.ok ? ale.koodi : '', aleProsentti: ale && ale.ok ? ale.prosentti : 0, aleEuro };
+  return { maara, kpl, vihkot, postit, summa, aleKoodi: ale && ale.ok ? ale.koodi : '', aleProsentti: ale && ale.ok ? ale.prosentti : 0, aleEuro, paperiNimi: paperi.nimi, paperiLisaVihko: paperi.lisahinta, paperiLisa };
 }
 
 /* --- Ehdolliset kentät --- */
@@ -481,6 +514,7 @@ function paivitaNakyvyydet() {
 
 document.querySelectorAll('input[name=kansityyppi], input[name=toimitustapa]').forEach(el =>
   el.addEventListener('change', () => { paivitaNakyvyydet(); laskeJaNaytaHinta(); }));
+$('paperiValinnat').addEventListener('change', () => laskeJaNaytaHinta());
 
 /* --- Firebase (valinnainen — ohitetaan jos ei konfiguroitu) --- */
 let db = null;
@@ -509,6 +543,7 @@ async function lataaAsetukset() {
     if (typeof d.mobilepayKaytossa === 'boolean') ASETUKSET.mobilepayKaytossa = d.mobilepayKaytossa;
     if (typeof d.postitusKaytossa === 'boolean') ASETUKSET.postitusKaytossa = d.postitusKaytossa;
     if (Array.isArray(d.alennuskoodit)) ASETUKSET.alennuskoodit = d.alennuskoodit.filter(k => k.koodi && k.prosentti > 0);
+    if (Array.isArray(d.paperit)) ASETUKSET.paperit = d.paperit.filter(p => p && p.nimi);
     if (d.mobilepayNumero) ASETUKSET.mobilepayNumero = d.mobilepayNumero;
     if (Array.isArray(d.hintaPorras) && d.hintaPorras.length && d.hintaPorras.every(p => p.min >= 1 && p.kplHinta >= 0)) {
       ASETUKSET.hintaPorras = [...d.hintaPorras].sort((a, b) => a.min - b.min);
@@ -517,6 +552,18 @@ async function lataaAsetukset() {
   } catch (e) {
     console.warn('Asetusten lataus epäonnistui — käytetään oletuksia:', e);
   }
+}
+
+function paivitaPaperitiedotHinnastoon() {
+  const paperit = ASETUKSET.paperit || [];
+  const el = $('paperitiedotHinnasto');
+  if (!el) return;
+  if (!paperit.length) { el.textContent = ''; return; }
+  const osat = paperit.map(p => {
+    const lisa = Number(p.lisahinta) || 0;
+    return lisa > 0 ? `${p.nimi} (+${EUR.format(lisa)}/vihko)` : `${p.nimi} (sisältyy hintaan)`;
+  });
+  el.textContent = 'Paperilaadut: ' + osat.join(' · ') + ' — valinta tehdään tilauslomakkeella.';
 }
 
 function paivitaAsetuksetNakyviin() {
@@ -537,6 +584,8 @@ function paivitaAsetuksetNakyviin() {
     paivitaNakyvyydet();
   }
   piirraHinnasto();
+  piirraPaperiValinnat();
+  paivitaPaperitiedotHinnastoon();
   laskeJaNaytaHinta();
 }
 
@@ -598,6 +647,8 @@ function rakennaKuitti(tilaus, hinta) {
     `Nimimerkit:`,
     nimimerkit,
     `Kansi: ${tilaus.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstikansi'}`,
+    tilaus.paperi ? `Paperi: ${tilaus.paperi}` : ``,
+    tilaus.paperiNimi || tilaus.paperi ? `Paperi: ${tilaus.paperiNimi || tilaus.paperi}` : ``,
     `Yhteensä: ${tilaus.maara} kpl`,
     `Toimitus: ${tilaus.toimitustapa}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
     tilaus.alennuskoodi ? `Alennuskoodi: ${tilaus.alennuskoodi} (−${tilaus.alennusProsentti} %)` : ``,
@@ -626,6 +677,7 @@ async function lahetaEmail(tilaus, hinta) {
     `Nimimerkit:`,
     ...(tilaus.rivit ? tilaus.rivit.map(r => `  ${r.nimimerkki} — ${r.maara} kpl`) : [`  ${tilaus.nimimerkki} — ${tilaus.maara} kpl`]),
     `Kansi: ${tilaus.kansityyppi === 'logo' ? 'LOGO (' + (tilaus.logoTiedot || 'kuva tulossa') + ')' : 'teksti, väri ' + tilaus.vari}`,
+    tilaus.paperi ? `Paperi: ${tilaus.paperi}` : '',
     `Määrä: ${tilaus.maara} kpl`,
     `Toimitus: ${tilaus.toimitustapa}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
     `Maksu: ${tilaus.maksutapa}`,
@@ -736,6 +788,8 @@ $('tilauslomake').addEventListener('submit', async ev => {
     summa: hinta.summa,
     alennuskoodi: hinta.aleKoodi || null,
     alennusProsentti: hinta.aleProsentti || 0,
+    paperi: hinta.paperiNimi || null,
+    paperiLisa: hinta.paperiLisaVihko || 0,
   };
 
   const nappi = $('lahetaNappi');
@@ -751,6 +805,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
     const laatikko = $('lomakeVirhe');
     const runko = encodeURIComponent(
       `TILAUS\n\nNimimerkki: ${tilaus.nimimerkki}\nKansi: ${tilaus.kansityyppi}\nMäärä: ${tilaus.maara}\n` +
+      `Paperi: ${tilaus.paperi || '—'}\n` +
       `Toimitus: ${tt}${osoite ? ' — ' + osoite : ''}${tapaaminenTiedot ? ' — ' + tapaaminenTiedot : ''}\n` +
       `Viite: ${viiteNakyvin(tilaus.viite)}\nMaksu: ${tilaus.maksutapa}\nSumma: ${EUR.format(hinta.summa)}\n\nTilaaja: ${nimi}\nEmail: ${email}\nPuhelin: ${tilaus.puhelin || '—'}\n${tilaus.lisatiedot}`
     );
@@ -798,6 +853,8 @@ $('footerEmail').href = 'mailto:' + ASETUKSET.email;
 $('logoEmailTeksti').textContent = ASETUKSET.email;
 lisaaNimirivi();
 piirraHinnasto();
+piirraPaperiValinnat();
+paivitaPaperitiedotHinnastoon();
 paivitaNakyvyydet();
 laskeJaNaytaHinta();
 $('alennuskoodi').addEventListener('input', laskeJaNaytaHinta);

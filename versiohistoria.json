@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.13",
+    "pvm": "20.12.2025",
+    "kuvaus": "Paperilaadut: asiakas valitsee paperin tilauslomakkeella, admin hallinnoi laatuja ja lisähintoja (per vihko), hinta laskeutuu automaattisesti — paperitieto näkyy kortilla, kuitissa, mailissa ja hinnastossa"
+  },
+  {
     "versio": "1.12",
     "pvm": "2025-12-20",
     "kuvaus": "Vihkotiedostot-nappi adminin tilauskortille: kirjoittaa tulostuspohjat suoraan tilaukset-kansioon selaimesta (File System Access API), tee_pdf.bat muuntaa ne PDF:ksi, valmiit PDF:t avautuvat tulostukseen suoraan administa"

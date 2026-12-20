@@ -293,6 +293,10 @@
         <div id="aleRivit"></div>
         <button type="button" id="lisaaAleRivi" style="background:none;border:1px dashed var(--vihrea);color:var(--vihrea-tumma);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:.88rem;font-weight:600">+ lisää koodi</button>
         <div class="huom">Asiakas syöttää koodin tilauslomakkeella ja saa prosenttialennuksen loppusummasta. Koodi ei ole kirjainkokoherkkä.</div>
+        <label style="margin-top:14px">Paperilaadut</label>
+        <div id="paperiRivit"></div>
+        <button type="button" id="lisaaPaperiRivi" style="background:none;border:1px dashed var(--vihrea);color:var(--vihrea-tumma);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:.88rem;font-weight:600">+ lisää paperilaatu</button>
+        <div class="huom">Ensimmäinen rivi on oletuspaperi (lisähinta 0 €). Asiakas valitsee paperin tilauslomakkeella — lisähinta lasketaan per vihko ja näkyy hintalaskurissa automaattisesti.</div>
         <button class="paa" id="asetusTallenna">Tallenna asetukset</button>
         <div id="asetusTila" style="font-size:.85rem;color:var(--vihrea-tumma);margin-top:6px"></div>
       </div>
@@ -354,6 +358,9 @@
       <option value="mobilepay">mobilepay</option>
       <option value="käteinen">käteinen</option>
     </select>
+    <label for="mPaperi">Paperilaatu</label>
+    <select id="mPaperi" style="max-width:280px"></select>
+    <div class="huom" style="margin-top:2px">Paperin vaihto ei muuta summaa automaattisesti — korjaa summa käsin tarvittaessa.</div>
     <label style="margin-top:14px">Vaiheet ja ajankohdat</label>
     <div class="huom" style="margin:0 0 2px">Jokainen tilausvaihe ja sen ajankohta — voit korjata aikoja, poistaa vääriä vaiheita tai lisätä puuttuvia.</div>
     <div id="mAjanjana"></div>
@@ -922,6 +929,7 @@ function avaaKuittiIkkuna(t) {
       <table>
         ${rivit}
         <tr><td>Kansi</td><td class="oikea">${t.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstikansi'}</td></tr>
+        <tr><td>Paperi</td><td class="oikea">${esc(t.paperi || 'normaali paperi')}${t.paperiLisa ? ' (+' + EUR.format(t.paperiLisa) + '/vihko)' : ''}</td></tr>
         <tr><td><strong>Yhteensä</strong></td><td class="oikea"><strong>${t.maara} kpl</strong></td></tr>
         <tr><td>Toimitus</td><td class="oikea">${toimitus}</td></tr>
         ${ale}
@@ -1004,6 +1012,11 @@ function avaaMuokkaus(t) {
   $('mLisatiedot').value = t.lisatiedot || '';
   $('mSumma').value = t.summa ?? 0;
   $('mMaksutapa').value = t.maksutapa || 'tilisiirto';
+  const paperit = (asetuksetData && asetuksetData.paperit) || [];
+  const nykyinenPaperi = t.paperi || 'normaali toimistopaperi';
+  const optiot = paperit.map(p => p.nimi);
+  if (!optiot.includes(nykyinenPaperi)) optiot.push(nykyinenPaperi);
+  $('mPaperi').innerHTML = optiot.map(n => `<option value="${String(n).replace(/"/g, '&quot;')}"${n === nykyinenPaperi ? ' selected' : ''}>${esc(n)}</option>`).join('');
   const sallitut = sallitutVaiheet(t);
   $('mAjanjana').innerHTML = '';
   historiaJarjestyksessa(t).forEach(e => $('mAjanjana').appendChild(ajRiviHtml(e.vaihe, e.aika, sallitut)));
@@ -1037,6 +1050,8 @@ $('mTallenna').addEventListener('click', async () => {
     lisatiedot: $('mLisatiedot').value.trim(),
     summa: parseFloat($('mSumma').value) || 0,
     maksutapa: $('mMaksutapa').value,
+    paperi: $('mPaperi').value,
+    paperiLisa: ((((asetuksetData || {}).paperit) || []).find(p => p.nimi === $('mPaperi').value) || {}).lisahinta || 0,
   };
   // vaiheet ajankohdineen — rivien jarjestys sallyy, tyhjat ajat sallitaan
   const historia = [...$('mAjanjana').children].map(div => {
@@ -1181,7 +1196,7 @@ function piirraTilaukset() {
       <div class="tv-lohko">
         <div class="tv-otsikko">Tulostettavat vihkot — nimimerkit tarkalla kirjainkoolla</div>
         ${vihkoRivit}
-        <div class="tv-yht">yhteensä ${t.maara} kpl · kansi: ${esc(kansiTeksti)}</div>
+        <div class="tv-yht">yhteensä ${t.maara} kpl · kansi: ${esc(kansiTeksti)} · paperi: ${esc(t.paperi || 'normaali paperi')}</div>
       </div>
       ${osoiteLohko}
       <div class="tilaus-tiedot">${esc(muutTiedot)}</div>
@@ -1278,6 +1293,9 @@ async function lataaAsetuksetNakyviin() {
       { koodi: 'ALE10', prosentti: 10 },
       { koodi: 'ALE15', prosentti: 15 },
     ],
+    paperit: [
+      { nimi: 'normaali toimistopaperi', lisahinta: 0 },
+    ],
   };
   asetuksetData = { ...d0 };
   $('asetusEmail').value = d0.email;
@@ -1296,6 +1314,8 @@ async function lataaAsetuksetNakyviin() {
   oletusPorras.forEach(p => lisaaHintaRivi(p.min, p.kplHinta));
   $('aleRivit').innerHTML = '';
   d0.alennuskoodit.forEach(k => lisaaAleRivi(k.koodi, k.prosentti));
+  $('paperiRivit').innerHTML = '';
+  d0.paperit.forEach(p => lisaaPaperiRivi(p.nimi, p.lisahinta));
   try {
     const snap = await getDoc(doc(db, 'asetukset', 'yleiset'));
     if (!snap.exists()) return;
@@ -1315,6 +1335,10 @@ async function lataaAsetuksetNakyviin() {
     if (Array.isArray(d.alennuskoodit)) {
       $('aleRivit').innerHTML = '';
       d.alennuskoodit.forEach(k => lisaaAleRivi(k.koodi, k.prosentti));
+    }
+    if (Array.isArray(d.paperit)) {
+      $('paperiRivit').innerHTML = '';
+      d.paperit.forEach(p => lisaaPaperiRivi(p.nimi, p.lisahinta));
     }
   } catch (e) {
     console.warn('asetusten lataus epäonnistui', e);
@@ -1341,6 +1365,26 @@ function haeAleKoodit() {
     koodi: d.querySelector('.ale-koodi').value.trim().toUpperCase(),
     prosentti: Math.min(100, Math.max(1, parseInt(d.querySelector('.ale-prosentti').value) || 0)),
   })).filter(k => k.koodi && k.prosentti > 0);
+}
+
+function lisaaPaperiRivi(nimi = '', lisahinta = '') {
+  const div = document.createElement('div');
+  div.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:6px';
+  div.innerHTML = `<input type="text" class="paperi-nimi" value="${String(nimi).replace(/"/g, '&quot;')}" placeholder="esim. paksumpi laserpaperi" style="width:260px">
+    <span style="font-size:.85rem;white-space:nowrap">+</span>
+    <input type="number" class="paperi-lisa" min="0" step="0.01" value="${lisahinta}" style="width:80px">
+    <span style="font-size:.85rem">€/vihko</span>
+    <button type="button" class="poista-pieni">poista</button>`;
+  div.querySelector('.poista-pieni').addEventListener('click', () => div.remove());
+  $('paperiRivit').appendChild(div);
+}
+$('lisaaPaperiRivi').addEventListener('click', () => lisaaPaperiRivi());
+
+function haePaperit() {
+  return [...document.querySelectorAll('#paperiRivit > div')].map(d => ({
+    nimi: d.querySelector('.paperi-nimi').value.trim(),
+    lisahinta: Math.max(0, parseFloat(String(d.querySelector('.paperi-lisa').value).replace(',', '.')) || 0),
+  })).filter(p => p.nimi);
 }
 
 function lisaaHintaRivi(min = '', hinta = '') {
@@ -1381,6 +1425,7 @@ $('asetusTallenna').addEventListener('click', async () => {
       mobilepayNumero: $('asetusMpNumero').value.trim(),
       hintaPorras: haeHintaPorras(),
       alennuskoodit: haeAleKoodit(),
+      paperit: haePaperit(),
     }, { merge: true });
     asetuksetData = {
       ...asetuksetData,
@@ -1389,7 +1434,10 @@ $('asetusTallenna').addEventListener('click', async () => {
       tilinumeroIban: $('asetusIban').value.trim(),
       maksunsaaja: $('asetusSaaja').value.trim(),
       mobilepayNumero: $('asetusMpNumero').value.trim(),
+      postitusKaytossa: $('asetusPostitusKaytossa').checked,
+      hintaPorras: haeHintaPorras(),
       alennuskoodit: haeAleKoodit(),
+      paperit: haePaperit(),
     };
     $('asetusTila').textContent = 'Asetukset tallennettu — tilaussivulla voimassa heti.';
     setTimeout(() => { $('asetusTila').textContent = ''; }, 4000);
