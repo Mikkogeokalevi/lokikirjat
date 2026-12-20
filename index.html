@@ -176,6 +176,7 @@
   </table>
   <p class="vinkki" id="postitiedotHinnasto"></p>
   <p class="vinkki" id="paperitiedotHinnasto"></p>
+  <p class="vinkki" id="lokipaperitiedotHinnasto"></p>
   <p class="huomio-pieni">Harrastelijan tekemää — myynti on arvonlisäverotonta vähäistä toimintaa (liikevaihto alle 20&nbsp;000&nbsp;€/vuosi), joten hintoihin ei lisätä arvonlisäveroa.</p>
 </section>
 
@@ -183,12 +184,18 @@
   <h2>Tee tilaus</h2>
   <form id="tilauslomake" novalidate>
 
+    <label>Tuote *</label>
+    <div class="radio-ryhma" id="tuoteValinnat">
+      <label><input type="radio" name="tuote" value="vihko" checked> Lokivihko — nitottu pikkuvihko kansineen</label>
+      <label><input type="radio" name="tuote" value="lokipaperi"> Lokipaperi — pitkä kaksipuoleinen lokilehti (puolet A4:stä) <span style="font-weight:400;font-size:.8rem;color:var(--harmaa)">(tilattava parillisina määrinä — 2, 4, 6… — koska yksi tuloste tekee aina kaksi lehteä)</span></label>
+    </div>
+
     <label>Nimimerkit kansiin ja määrät *</label>
     <div id="nimirivit"></div>
     <button type="button" class="lisaa-rivi" id="lisaaRivi">+ lisää toinen nimimerkki</button>
-    <div class="vinkki">Kirjoita nimimerkki täsmälleen oikealla kirjainkoolla — esim. <em>mikkokalevi</em> tulostuu pienillä. Nimimerkki tarvitaan aina: se tulostuu jokaisen lokisivun alalaitaan myös silloin kun kannessa on logo. Voit tilata samalla kertaa useita eri nimimerkkejä — postikulut maksat vain kerran koko tilaukselle.</div>
+    <div class="vinkki" id="nimiVinkki"></div>
 
-    <label>Kannen tyyppi *</label>
+    <label id="kansiLabel">Kannen tyyppi *</label>
     <div class="radio-ryhma">
       <label><input type="radio" name="kansityyppi" value="teksti" checked> Tekstikansi — nimimerkki isona tekstinä</label>
       <label><input type="radio" name="kansityyppi" value="logo"> Logokansi — oma kuva / logo<span id="logoLisaTeksti"></span> <span style="font-weight:400;font-size:.8rem;color:var(--harmaa)">(värillinen erillistulostus — toimitus voi kestää hieman pidempään)</span></label>
@@ -360,6 +367,7 @@ const ASETUKSET = {
   alennuskoodit: [],
   paperit: [],
   logoLisahinta: 0,
+  lokipaperiHinta: 1.0,
 };
 
 // Suomalainen viitenumero — pohja aikaleimasta + virallinen tarkiste (painot 7,3,1)
@@ -479,8 +487,10 @@ function laskeJaNaytaHinta() {
   const rivit = typeof haeRivit === 'function' && document.querySelector('.nimirivi') ? haeRivit() : [{ maara: 1 }];
   const maara = rivit.reduce((a, r) => a + r.maara, 0);
   const posti = document.querySelector('input[name=toimitustapa]:checked').value === 'postitus';
-  const kpl = kplHinta(maara);
-  const vihkot = kpl * maara;
+  const tuote = document.querySelector('input[name=tuote]:checked') ? document.querySelector('input[name=tuote]:checked').value : 'vihko';
+  const onLokipaperi = tuote === 'lokipaperi';
+  const kpl = onLokipaperi ? (Number(ASETUKSET.lokipaperiHinta) || 0) : kplHinta(maara);
+  const vihkot = Math.round(kpl * maara * 100) / 100;
   const paperi = aktiivinenPaperi();
   const paperiLisa = Math.round(paperi.lisahinta * maara * 100) / 100;
   const logoValittu = document.querySelector('input[name=kansityyppi]:checked').value === 'logo';
@@ -509,14 +519,15 @@ function laskeJaNaytaHinta() {
   }
   $('hintalaskuri').innerHTML = `
     <table>
-      <tr><td>${maara} × vihko (${EUR.format(kpl)}/kpl)</td><td>${EUR.format(vihkot)}</td></tr>
+      <tr><td>${maara} × ${onLokipaperi ? 'lokipaperi' : 'vihko'} (${EUR.format(kpl)}/kpl)</td><td>${EUR.format(vihkot)}</td></tr>
+      ${onLokipaperi && maara % 2 ? '<tr><td colspan="2" style="color:#b0392e;font-weight:700;font-size:.85rem">⚠ Lokipaperi tilataan parillisina määrinä (2, 4, 6…) — lisää tai vähennä yksi</td></tr>' : ''}
       ${paperiLisa ? `<tr><td>Paperilisä — ${paperi.nimi} (+${EUR.format(paperi.lisahinta)}/vihko)</td><td>${EUR.format(paperiLisa)}</td></tr>` : ''}
       ${logoLisa ? `<tr><td>Logokansi (+${EUR.format(logoLisaVihko)}/vihko)</td><td>${EUR.format(logoLisa)}</td></tr>` : ''}
       ${posti ? `<tr><td>Postikulut</td><td>${EUR.format(postit)}</td></tr>` : ''}
       ${aleEuro ? `<tr class="ale-rivi"><td>Alennus ${ale.koodi} (−${ale.prosentti} %)</td><td>−${EUR.format(aleEuro)}</td></tr>` : ''}
       <tr><td><span class="summa">Yhteensä</span></td><td><span class="summa">${EUR.format(summa)}</span></td></tr>
     </table>`;
-  return { maara, kpl, vihkot, postit, summa, aleKoodi: ale && ale.ok ? ale.koodi : '', aleProsentti: ale && ale.ok ? ale.prosentti : 0, aleEuro, paperiNimi: paperi.nimi, paperiLisaVihko: paperi.lisahinta, paperiLisa, logoLisaVihko, logoLisa };
+  return { maara, kpl, vihkot, postit, summa, tuote, aleKoodi: ale && ale.ok ? ale.koodi : '', aleProsentti: ale && ale.ok ? ale.prosentti : 0, aleEuro, paperiNimi: paperi.nimi, paperiLisaVihko: paperi.lisahinta, paperiLisa, logoLisaVihko, logoLisa };
 }
 
 /* --- Ehdolliset kentät --- */
@@ -539,6 +550,15 @@ function paivitaNakyvyydet() {
 
 document.querySelectorAll('input[name=kansityyppi], input[name=toimitustapa]').forEach(el =>
   el.addEventListener('change', () => { paivitaNakyvyydet(); laskeJaNaytaHinta(); }));
+$('tuoteValinnat').addEventListener('change', () => { paivitaTuoteTekstit(); laskeJaNaytaHinta(); });
+
+function paivitaTuoteTekstit() {
+  const lp = document.querySelector('input[name=tuote]:checked').value === 'lokipaperi';
+  $('kansiLabel').textContent = lp ? 'Nimimerkin esitys lehdessä *' : 'Kannen tyyppi *';
+  $('nimiVinkki').innerHTML = lp
+    ? 'Kirjoita nimimerkki täsmälleen oikealla kirjainkoolla — esim. <em>mikkokalevi</em> tulostuu pienillä. Nimimerkki (tai logosi) tulostuu lehden yläosaan. Eri nimimerkit voidaan yhdistää samalle tulostearkille — siksi myös parittomat nimikohtaiset määrät käyvät, kunhan <strong>yhteismäärä on parillinen</strong>.'
+    : 'Kirjoita nimimerkki täsmälleen oikealla kirjainkoolla — esim. <em>mikkokalevi</em> tulostuu pienillä. Nimimerkki tarvitaan aina: se tulostuu jokaisen lokisivun alalaitaan myös silloin kun kannessa on logo. Voit tilata samalla kertaa useita eri nimimerkkejä — postikulut maksat vain kerran koko tilaukselle.';
+}
 $('paperiValinnat').addEventListener('change', () => laskeJaNaytaHinta());
 
 /* --- Firebase (valinnainen — ohitetaan jos ei konfiguroitu) --- */
@@ -570,6 +590,7 @@ async function lataaAsetukset() {
     if (Array.isArray(d.alennuskoodit)) ASETUKSET.alennuskoodit = d.alennuskoodit.filter(k => k.koodi && k.prosentti > 0);
     if (Array.isArray(d.paperit)) ASETUKSET.paperit = d.paperit.filter(p => p && p.nimi);
     if (typeof d.logoLisahinta === 'number') ASETUKSET.logoLisahinta = d.logoLisahinta;
+    if (typeof d.lokipaperiHinta === 'number') ASETUKSET.lokipaperiHinta = d.lokipaperiHinta;
     if (d.mobilepayNumero) ASETUKSET.mobilepayNumero = d.mobilepayNumero;
     if (Array.isArray(d.hintaPorras) && d.hintaPorras.length && d.hintaPorras.every(p => p.min >= 1 && p.kplHinta >= 0)) {
       ASETUKSET.hintaPorras = [...d.hintaPorras].sort((a, b) => a.min - b.min);
@@ -624,6 +645,9 @@ function paivitaAsetuksetNakyviin() {
   piirraPaperiValinnat();
   paivitaPaperitiedotHinnastoon();
   paivitaLogoLisaTeksti();
+  paivitaTuoteTekstit();
+  const lpEl = $('lokipaperitiedotHinnasto');
+  if (lpEl) lpEl.textContent = 'Lokipaperi (pitkä kaksipuoleinen lokilehti): ' + EUR.format(Number(ASETUKSET.lokipaperiHinta) || 0) + '/kpl — tilattavissa parillisina määrinä, vähintään 2 kpl.';
   laskeJaNaytaHinta();
 }
 
@@ -684,6 +708,7 @@ function rakennaKuitti(tilaus, hinta) {
     `TILAUS`,
     `Nimimerkit:`,
     nimimerkit,
+    `Tuote: ${tilaus.tuote === 'lokipaperi' ? 'lokipaperi (pitkä lokilehti)' : 'lokivihko'}`,
     `Kansi: ${tilaus.kansityyppi === 'logo' ? 'omalla logolla' + (tilaus.logoLisa > 0 ? ` (+${EUR.format(tilaus.logoLisa)}/vihko)` : '') : 'tekstikansi'}`,
     tilaus.paperi ? `Paperi: ${tilaus.paperi}` : ``,
     `Yhteensä: ${tilaus.maara} kpl`,
@@ -696,7 +721,7 @@ function rakennaKuitti(tilaus, hinta) {
     `Tilaaja: ${tilaus.nimi} (${tilaus.email})`,
     ``,
     `Arvonlisäverotonta myyntiä (vähäinen toiminta — ei alv-velvollisuutta).`,
-    `Säilytä tämä kuitti kunnes vihkot ovat sinulla.`,
+    `Säilytä tämä kuitti kunnes tilauksesi on luovutettu sinulle.`,
     `Kysymykset: mikkogeokalevi@gmail.com`,
   ].join('\n');
 }
@@ -713,6 +738,7 @@ async function lahetaEmail(tilaus, hinta) {
     `VIITENUMERO: ${viiteNakyvin(tilaus.viite)}`,
     `Nimimerkit:`,
     ...(tilaus.rivit ? tilaus.rivit.map(r => `  ${r.nimimerkki} — ${r.maara} kpl`) : [`  ${tilaus.nimimerkki} — ${tilaus.maara} kpl`]),
+    `Tuote: ${tilaus.tuote === 'lokipaperi' ? 'LOKIPAPERI' : 'lokivihko'}`,
     `Kansi: ${tilaus.kansityyppi === 'logo' ? 'LOGO (' + (tilaus.logoTiedot || 'kuva tulossa') + ')' : 'teksti, väri ' + tilaus.vari}`,
     tilaus.paperi ? `Paperi: ${tilaus.paperi}` : '',
     `Määrä: ${tilaus.maara} kpl`,
@@ -768,6 +794,11 @@ $('tilauslomake').addEventListener('submit', async ev => {
     if (!r.nimimerkki) { virhe(r.elementti.id || (r.elementti.id = 'rv' + Math.random().toString(36).slice(2)), ''); nimivirhe = true; }
   }
   if (nimivirhe) virheet.push('Nimimerkki puuttuu joltain riviltä');
+  const tuoteValittu = document.querySelector('input[name=tuote]:checked').value;
+  const maaraYht = rivit.reduce((a, r) => a + (r.maara || 0), 0);
+  if (tuoteValittu === 'lokipaperi' && maaraYht % 2) {
+    virheet.push('Lokipaperi tilataan parillisina määrinä (2, 4, 6…) — yksi tuloste tekee aina kaksi lehteä');
+  }
   const nimimerkki = rivit.map(r => r.nimimerkki).filter(Boolean).join(' + ');
   const nimi = $('nimi').value.trim();
   if (!nimi) virheet.push(virhe('nimi', 'Nimi puuttuu'));
@@ -811,6 +842,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
     viite: luoViite(),
     nimimerkki,
     rivit: rivit.filter(r => r.nimimerkki).map(r => ({ nimimerkki: r.nimimerkki, maara: r.maara })),
+    tuote: hinta.tuote || 'vihko',
     kansityyppi: document.querySelector('input[name=kansityyppi]:checked').value,
     vari: '#000000',
     logoTiedot: $('logoTiedot').value.trim(),
@@ -868,7 +900,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
       Numero: <span class="tilinumero">${ASETUKSET.mobilepayNumero}</span><br>
       Summa: <strong>${EUR.format(hinta.summa)}</strong><br>
       Viesti: <em>${viiteNakyvin(tilaus.viite)}</em><br><br>
-      Vihkot valmistuvat ja ${tilaus.toimitustapa === 'postitus' ? 'postitetaan' : 'luovutetaan sovitusti'}, kun maksu on saapunut.`;
+      ${tilaus.tuote === 'lokipaperi' ? 'Lokipaperit' : 'Vihkot'} valmistuvat ja ${tilaus.toimitustapa === 'postitus' ? 'postitetaan' : 'luovutetaan sovitusti'}, kun maksu on saapunut.`;
   } else {
     $('maksuohje').innerHTML = `
       <strong>Maksa tilisiirtona</strong><br>
@@ -877,7 +909,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
       Summa: <strong>${EUR.format(hinta.summa)}</strong><br>
       Viitenumero: <span class="tilinumero"><strong>${viiteNakyvin(tilaus.viite)}</strong></span><br><br>
       Kirjoita viitenumero huolellisesti — sen perusteella yhdistän maksun tilaukseesi.<br>
-      Vihkot valmistuvat ja ${tilaus.toimitustapa === 'postitus' ? 'postitetaan' : 'luovutetaan sovitusti'}, kun maksu on saapunut.`;
+      ${tilaus.tuote === 'lokipaperi' ? 'Lokipaperit' : 'Vihkot'} valmistuvat ja ${tilaus.toimitustapa === 'postitus' ? 'postitetaan' : 'luovutetaan sovitusti'}, kun maksu on saapunut.`;
   }
   if (!emailOk) {
     $('vahvistusTeksti').textContent = 'Tilaus tallentui, mutta sähköposti-ilmoitus epäonnistui — näen tilauksesi silti.';
@@ -893,6 +925,7 @@ $('ehdotEmail').href = 'mailto:' + ASETUKSET.email;
 $('logoEmailTeksti').textContent = ASETUKSET.email;
 lisaaNimirivi();
 piirraHinnasto();
+paivitaTuoteTekstit();
 piirraPaperiValinnat();
 paivitaPaperitiedotHinnastoon();
 paivitaNakyvyydet();

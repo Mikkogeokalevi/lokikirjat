@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.18",
+    "pvm": "20.12.2025",
+    "kuvaus": "Uusi tuote: Lokipaperi — pitkä kaksipuoleinen lokilehti (puolet A4:stä) tilattavissa parillisina määrinä, oma hinta asetuksissa, tulostuspohjat ja vihkotiedostot-automaatio arkkiparien jaottelulla"
+  },
+  {
     "versio": "1.17",
     "pvm": "20.12.2025",
     "kuvaus": "Tilaus- ja toimitusehdot asiakassivulle (myyjä, maksu, toimitus, yksilöityjen tuotteiden palautusoikeus, virhetilanteet, tietosuoja) — hinnasto siistiytyy yhdellä portaalla ja postikuluvinkki muistuttaa pakkausmateriaaleista"

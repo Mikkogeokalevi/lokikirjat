@@ -295,7 +295,12 @@
             <label for="asetusLogoLisa">Logokannen lisähinta (€/vihko)</label>
             <input type="number" id="asetusLogoLisa" step="0.01" min="0">
           </div>
+          <div>
+            <label for="asetusLokipaperiHinta">Lokipaperin hinta (€/kpl)</label>
+            <input type="number" id="asetusLokipaperiHinta" step="0.01" min="0">
+          </div>
         </div>
+        <div class="huom">Lokipaperi on pitkä kaksipuoleinen lokilehti (puolet A4:stä) — oma kiinteä kappalehintansa, ei määräalennusportaita. Asiakas tilaa sitä parillisina määrinä.</div>
         <div class="huom">Logokansi on työläämpi — kuvan käsittely ja värillinen tulostus erikseen. Lisähinta lasketaan per vihko ja näkyy asiakkaalle lomakkeella ja hintalaskurissa. Arvo 0 = ei lisähintaa.</div>
         <label style="margin-top:14px">Kpl-hinnasto (määräalennukset)</label>
         <div id="hintaRivit"></div>
@@ -747,6 +752,27 @@ function vtTaytaPohja(pohja, o) {
   return x;
 }
 
+function vtTaytaLokipaperi(pohja, o) {
+  let x = pohja;
+  x = x.replace('id="brandVasen" value="Nimimerkki"', 'id="brandVasen" value="' + vtEscAttr(o.vasen) + '"');
+  x = x.replace('id="brandOikea" value="Nimimerkki"', 'id="brandOikea" value="' + vtEscAttr(o.oikea) + '"');
+  x = x.replace('<option value="teksti" selected>', '<option value="teksti">');
+  x = x.replace('<option value="' + o.coverMode + '">', '<option value="' + o.coverMode + '" selected>');
+  if (o.coverImage) x = x.replace('id="coverImage" value=""', 'id="coverImage" value="' + vtEscAttr(o.coverImage) + '"');
+  x = x.split('src="kuvat/geocaching_qr.png"').join('src="' + QR_GEO_U + '"');
+  x = x.split('src="kuvat/tilaa_qr.png"').join('src="' + QR_TILAA_U + '"');
+  x = x.replace('restoreState();', '');
+  return x;
+}
+
+// lokipaperitilauksessa arkki tulostetaan vain kerran — maarat on leivottu paritukseen
+function vtTulostusOhje(t, rivit) {
+  if (t.tuote === 'lokipaperi') {
+    return '<div class="vt-kpl-rivi"><strong>Tulostusmäärät:</strong> jokainen tiedosto tulostetaan <strong>täsmälleen 1 kappale</strong> — lehtien määrät on jo laskettu arkkiparien jaotukseen.</div>';
+  }
+  return vtKplRivit(rivit);
+}
+
 async function vtKirjoita(kansioHandle, nimi, sisalto) {
   const fh = await kansioHandle.getFileHandle(nimi, { create: true });
   const w = await fh.createWritable();
@@ -807,7 +833,7 @@ async function vtAvaa(t) {
       '<button class="viesti-nappi vt-avaa" data-nimi="' + esc(n) + '">avaa</button></div>').join('');
     vtNaytaModaali(
       '<div class="vt-ohje vt-ok"><strong>PDF:t ovat valmiina.</strong> Avaa tulostaaksesi — tulostus tapahtuu selaimen PDF-katselimesta.</div>' +
-      vtKplRivit(rivit) + rivitHtml + kansioRivi +
+      vtTulostusOhje(t, rivit) + rivitHtml + kansioRivi +
       '<div style="margin-top:12px"><button class="viesti-nappi" id="vtUudelleen">luo pohjat uudelleen</button> ' +
       '<span style="font-size:.78rem;color:var(--harmaa)">jos tilauksen tiedot muuttuivat — vanhat PDF:t korvautuvat bat-ajon jälkeen</span></div>');
     document.querySelectorAll('.vt-avaa').forEach(b => b.addEventListener('click', async () => {
@@ -822,7 +848,7 @@ async function vtAvaa(t) {
     '<div class="vt-ohje"><strong>Pohjat on kirjoitettu, mutta PDF:t puuttuvat vielä.</strong><br>' +
     'Tuplaklikkaa tilaukset-kansiossa olevaa <code>tee_pdf.bat</code>-tiedostoa — muunnos kestää muutamia sekunteja per tiedosto. ' +
     'Palaa sen jälkeen tänne ja avaa valmiit PDF:t.</div>' +
-    vtKplRivit(rivit) + kansioRivi +
+    vtTulostusOhje(t, rivit) + kansioRivi +
     '<div style="margin-top:12px"><button class="viesti-nappi" id="vtPaivita">tarkista uudelleen</button> ' +
     '<button class="viesti-nappi" id="vtUudelleen">luo pohjat uudelleen</button></div>');
   $('vtPaivita').addEventListener('click', () => vtAvaa(t));
@@ -832,7 +858,8 @@ async function vtAvaa(t) {
 async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
   vtNaytaModaali('<div class="vt-ohje">Kirjoitetaan tiedostoja…</div>');
   try {
-    const pohjaVastaus = await fetch('geocache_log_tilaus.html');
+    const onLokipaperi = t.tuote === 'lokipaperi';
+    const pohjaVastaus = await fetch(onLokipaperi ? 'geocache_lokipaperi.html' : 'geocache_log_tilaus.html');
     if (!pohjaVastaus.ok) throw new Error('pohjan haku epäonnistui');
     const pohja = await pohjaVastaus.text();
     const alakansio = await juuri.getDirectoryHandle(kansioNimi, { create: true });
@@ -842,20 +869,42 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
       const m = (t.logoTiedot || '').match(/[\w.\-]+\.(?:jpe?g|png|gif|webp)/i);
       coverImage = m ? m[0] : 'logo.jpg';
     }
-    const uniikit = [];
-    rivit.forEach(r => { if (!uniikit.includes(r.nimimerkki)) uniikit.push(r.nimimerkki); });
     let maara = 0;
-    for (const nimi of uniikit) {
-      const tn = vtSiistiNimi(nimi);
-      for (const [sheetType, paate] of [['normaali', 'lokikirja'], ['kannet', 'kannet'], ['takakannet', 'takakannet']]) {
-        const html = vtTaytaPohja(pohja, {
-          nimimerkki: nimi, coverStyle: 'nimiteksti',
+    let paritRaportti = '';
+    if (onLokipaperi) {
+      // levitetään lehdet listaksi ja paritetaan peräkkäin — saman nimimerkin lehdet ryhmittyvät luontevasti
+      const lehdet = [];
+      rivit.forEach(r => { for (let i = 0; i < r.maara; i++) lehdet.push(r.nimimerkki); });
+      const parit = [];
+      for (let i = 0; i + 1 < lehdet.length; i += 2) parit.push([lehdet[i], lehdet[i + 1]]);
+      paritRaportti = '<div class="vt-kpl-rivi"><strong>Arkkit jaoteltu näin:</strong> ' +
+        parit.map(p => esc(p[0]) + ' + ' + esc(p[1])).join(' · ') + '</div>';
+      for (const [vasen, oikea] of parit) {
+        const html = vtTaytaLokipaperi(pohja, {
+          vasen, oikea,
           coverMode: logoTilaus ? 'kuva' : 'teksti',
-          coverImage, sheetType
+          coverImage
         });
-        await vtKirjoita(alakansio, tn + '_' + paate + '.html', html);
-        try { await alakansio.removeEntry(tn + '_' + paate + '.pdf'); } catch (e) {}
+        const tn = String(maara + 1).padStart(2, '0') + '_lokipaperi_' + vtSiistiNimi(vasen) + '+' + vtSiistiNimi(oikea) + '.html';
+        await vtKirjoita(alakansio, tn, html);
+        try { await alakansio.removeEntry(tn.replace(/\.html$/, '.pdf')); } catch (e) {}
         maara++;
+      }
+    } else {
+      const uniikit = [];
+      rivit.forEach(r => { if (!uniikit.includes(r.nimimerkki)) uniikit.push(r.nimimerkki); });
+      for (const nimi of uniikit) {
+        const tn = vtSiistiNimi(nimi);
+        for (const [sheetType, paate] of [['normaali', 'lokikirja'], ['kannet', 'kannet'], ['takakannet', 'takakannet']]) {
+          const html = vtTaytaPohja(pohja, {
+            nimimerkki: nimi, coverStyle: 'nimiteksti',
+            coverMode: logoTilaus ? 'kuva' : 'teksti',
+            coverImage, sheetType
+          });
+          await vtKirjoita(alakansio, tn + '_' + paate + '.html', html);
+          try { await alakansio.removeEntry(tn + '_' + paate + '.pdf'); } catch (e) {}
+          maara++;
+        }
       }
     }
     if (logoTilaus) {
@@ -871,7 +920,7 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
       '2. Palaa tänne — avaa-napit ilmestyvät kun PDF:t ovat valmiina</div>' +
       (logoTilaus ? '<div class="vt-varo"><strong>Logotilaus:</strong> talleta asiakkaan kuva kansioon ' + esc(kansioNimi) +
         '\\kuvat\\ nimellä <strong>' + esc(coverImage) + '</strong> ennen bat-ajoa — ohje on kirjoitettu kansioon valmiiksi.</div>' : '') +
-      vtKplRivit(rivit) + kansioRivi +
+      (typeof paritRaportti !== 'undefined' ? paritRaportti : '') + vtTulostusOhje(t, rivit) + kansioRivi +
       '<div style="margin-top:12px"><button class="viesti-nappi" id="vtPaivita">tarkista uudelleen</button></div>');
     $('vtPaivita').addEventListener('click', () => vtAvaa(t));
   } catch (e) {
@@ -940,6 +989,7 @@ function avaaKuittiIkkuna(t) {
       <h2>Tilaus</h2>
       <table>
         ${rivit}
+        <tr><td>Tuote</td><td class="oikea">${t.tuote === 'lokipaperi' ? 'lokipaperi (pitkä lokilehti)' : 'lokivihko'}</td></tr>
         <tr><td>Kansi</td><td class="oikea">${t.kansityyppi === 'logo' ? 'omalla logolla' + (t.logoLisa > 0 ? ` (+${EUR.format(t.logoLisa)}/vihko)` : '') : 'tekstikansi'}</td></tr>
         <tr><td>Paperi</td><td class="oikea">${esc(t.paperi || 'normaali paperi')}${t.paperiLisa ? ' (+' + EUR.format(t.paperiLisa) + '/vihko)' : ''}</td></tr>
         <tr><td><strong>Yhteensä</strong></td><td class="oikea"><strong>${t.maara} kpl</strong></td></tr>
@@ -1130,6 +1180,7 @@ function piirraTilaukset() {
     const vihkoRivit = t.rivit && t.rivit.length
       ? t.rivit.map(r => `<div class="tv-rivi"><span>${esc(r.nimimerkki)}</span><span>${r.maara} kpl</span></div>`).join('')
       : `<div class="tv-rivi"><span>${esc(t.nimimerkki)}</span><span>${t.maara} kpl</span></div>`;
+    const tuoteTeksti = t.tuote === 'lokipaperi' ? 'LOKIPAPERI' : 'lokivihko';
     const kansiTeksti = t.kansityyppi === 'logo' ? 'LOGO — ' + (t.logoTiedot || 'kuva tulossa') : 'teksti (mustavalkoinen)';
     // postitusosoite kopioitavaksi — kentittain tai vanha pilkkumuoto
     let osRivit = [];
@@ -1208,7 +1259,7 @@ function piirraTilaukset() {
       <div class="tv-lohko">
         <div class="tv-otsikko">Tulostettavat vihkot — nimimerkit tarkalla kirjainkoolla</div>
         ${vihkoRivit}
-        <div class="tv-yht">yhteensä ${t.maara} kpl · kansi: ${esc(kansiTeksti)} · paperi: ${esc(t.paperi || 'normaali paperi')}</div>
+        <div class="tv-yht">${tuoteTeksti} · yhteensä ${t.maara} kpl · kansi: ${esc(kansiTeksti)} · paperi: ${esc(t.paperi || 'normaali paperi')}</div>
       </div>
       ${osoiteLohko}
       <div class="tilaus-tiedot">${esc(muutTiedot)}</div>
@@ -1309,6 +1360,7 @@ async function lataaAsetuksetNakyviin() {
       { nimi: 'normaali toimistopaperi', lisahinta: 0 },
     ],
     logoLisahinta: 0.5,
+    lokipaperiHinta: 1.0,
   };
   asetuksetData = { ...d0 };
   $('asetusEmail').value = d0.email;
@@ -1319,6 +1371,7 @@ async function lataaAsetuksetNakyviin() {
   $('asetusPostitusKaytossa').checked = d0.postitusKaytossa !== false;
   $('asetusMpNumero').value = d0.mobilepayNumero;
   $('asetusLogoLisa').value = d0.logoLisahinta;
+  $('asetusLokipaperiHinta').value = d0.lokipaperiHinta;
   $('hintaRivit').innerHTML = '';
   const oletusPorras = [
     { min: 1, kplHinta: 2 },
@@ -1340,6 +1393,7 @@ async function lataaAsetuksetNakyviin() {
     $('asetusPostitusKaytossa').checked = d.postitusKaytossa !== false;
     $('asetusMpNumero').value = d.mobilepayNumero || '';
     $('asetusLogoLisa').value = d.logoLisahinta ?? 0.5;
+    $('asetusLokipaperiHinta').value = d.lokipaperiHinta ?? 1.0;
     if (Array.isArray(d.hintaPorras) && d.hintaPorras.length) {
       $('hintaRivit').innerHTML = '';
       [...d.hintaPorras].sort((x, y) => x.min - y.min).forEach(p => lisaaHintaRivi(p.min, p.kplHinta));
@@ -1445,6 +1499,7 @@ $('asetusTallenna').addEventListener('click', async () => {
       alennuskoodit: haeAleKoodit(),
       paperit: haePaperit(),
       logoLisahinta: (() => { const v = parseFloat(String($('asetusLogoLisa').value).replace(',', '.')); return isNaN(v) ? 0 : v; })(),
+      lokipaperiHinta: (() => { const v = parseFloat(String($('asetusLokipaperiHinta').value).replace(',', '.')); return isNaN(v) ? 0 : v; })(),
     }, { merge: true });
     asetuksetData = {
       ...asetuksetData,
@@ -1458,6 +1513,7 @@ $('asetusTallenna').addEventListener('click', async () => {
       alennuskoodit: haeAleKoodit(),
       paperit: haePaperit(),
       logoLisahinta: (() => { const v = parseFloat(String($('asetusLogoLisa').value).replace(',', '.')); return isNaN(v) ? 0 : v; })(),
+      lokipaperiHinta: (() => { const v = parseFloat(String($('asetusLokipaperiHinta').value).replace(',', '.')); return isNaN(v) ? 0 : v; })(),
     };
     $('asetusTila').textContent = 'Asetukset tallennettu — tilaussivulla voimassa heti.';
     setTimeout(() => { $('asetusTila').textContent = ''; }, 4000);
