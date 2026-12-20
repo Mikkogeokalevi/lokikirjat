@@ -300,7 +300,7 @@
             <input type="number" id="asetusLokipaperiHinta" step="0.01" min="0">
           </div>
         </div>
-        <div class="huom">Lokipaperi on pitkä kaksipuoleinen lokilehti (puolet A4:stä) — oma kiinteä kappalehintansa, ei määräalennusportaita. Asiakas tilaa sitä parillisina määrinä.</div>
+        <div class="huom">Lokipaperi on pitkä kaksipuoleinen lokilehti (A4 leikataan pystyyn kahtia) — oma kiinteä kappalehintansa. Yksi kappale on tuloste josta tulee kaksi lehteä samalla nimimerkillä.</div>
         <div class="huom">Logokansi on työläämpi — kuvan käsittely ja värillinen tulostus erikseen. Lisähinta lasketaan per vihko ja näkyy asiakkaalle lomakkeella ja hintalaskurissa. Arvo 0 = ei lisähintaa.</div>
         <label style="margin-top:14px">Kpl-hinnasto (määräalennukset)</label>
         <div id="hintaRivit"></div>
@@ -768,7 +768,9 @@ function vtTaytaLokipaperi(pohja, o) {
 // lokipaperitilauksessa arkki tulostetaan vain kerran — maarat on leivottu paritukseen
 function vtTulostusOhje(t, rivit) {
   if (t.tuote === 'lokipaperi') {
-    return '<div class="vt-kpl-rivi"><strong>Tulostusmäärät:</strong> jokainen tiedosto tulostetaan <strong>täsmälleen 1 kappale</strong> — lehtien määrät on jo laskettu arkkiparien jaotukseen.</div>';
+    return '<div class="vt-kpl-rivi"><strong>Tulostusmäärät:</strong> ' +
+      rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' kpl').join(' · ') +
+      ' — jokainen tuloste sisältää kaksi lehteä samalla nimimerkillä.</div>';
   }
   return vtKplRivit(rivit);
 }
@@ -872,20 +874,16 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
     let maara = 0;
     let paritRaportti = '';
     if (onLokipaperi) {
-      // levitetään lehdet listaksi ja paritetaan peräkkäin — saman nimimerkin lehdet ryhmittyvät luontevasti
-      const lehdet = [];
-      rivit.forEach(r => { for (let i = 0; i < r.maara; i++) lehdet.push(r.nimimerkki); });
-      const parit = [];
-      for (let i = 0; i + 1 < lehdet.length; i += 2) parit.push([lehdet[i], lehdet[i + 1]]);
-      paritRaportti = '<div class="vt-kpl-rivi"><strong>Arkkit jaoteltu näin:</strong> ' +
-        parit.map(p => esc(p[0]) + ' + ' + esc(p[1])).join(' · ') + '</div>';
-      for (const [vasen, oikea] of parit) {
+      // yksi tiedosto per nimimerkki — molemmat puoliskot samalla nimella, tulostetaan maara kpl kuten vihkon kanssa
+      const uniikitLp = [];
+      rivit.forEach(r => { if (!uniikitLp.includes(r.nimimerkki)) uniikitLp.push(r.nimimerkki); });
+      for (const nimi of uniikitLp) {
         const html = vtTaytaLokipaperi(pohja, {
-          vasen, oikea,
+          vasen: nimi, oikea: nimi,
           coverMode: logoTilaus ? 'kuva' : 'teksti',
           coverImage
         });
-        const tn = String(maara + 1).padStart(2, '0') + '_lokipaperi_' + vtSiistiNimi(vasen) + '+' + vtSiistiNimi(oikea) + '.html';
+        const tn = vtSiistiNimi(nimi) + '_lokipaperi.html';
         await vtKirjoita(alakansio, tn, html);
         try { await alakansio.removeEntry(tn.replace(/\.html$/, '.pdf')); } catch (e) {}
         maara++;
@@ -920,7 +918,7 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
       '2. Palaa tänne — avaa-napit ilmestyvät kun PDF:t ovat valmiina</div>' +
       (logoTilaus ? '<div class="vt-varo"><strong>Logotilaus:</strong> talleta asiakkaan kuva kansioon ' + esc(kansioNimi) +
         '\\kuvat\\ nimellä <strong>' + esc(coverImage) + '</strong> ennen bat-ajoa — ohje on kirjoitettu kansioon valmiiksi.</div>' : '') +
-      (typeof paritRaportti !== 'undefined' ? paritRaportti : '') + vtTulostusOhje(t, rivit) + kansioRivi +
+      vtTulostusOhje(t, rivit) + kansioRivi +
       '<div style="margin-top:12px"><button class="viesti-nappi" id="vtPaivita">tarkista uudelleen</button></div>');
     $('vtPaivita').addEventListener('click', () => vtAvaa(t));
   } catch (e) {

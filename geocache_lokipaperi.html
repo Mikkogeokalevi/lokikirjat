@@ -267,7 +267,6 @@ function render() {
   // ETUSIVU — vasen ja oikea puolisko omilla nimimerkeillaan
   const etu = document.getElementById('printarea');
   etu.innerHTML =
-    '<div class="page-header">Leikkaa katkoviivaa pitkin kahteen pitkään liuskaan — molemmat puolet, pitkän reunan yli</div>' +
     '<div class="cutline"></div>' +
     '<div class="half vasen">' + etupuoliHTML(nimiV, coverMode, coverImage, vali, palstoja) + '</div>' +
     '<div class="half oikea">' + etupuoliHTML(nimiO, coverMode, coverImage, vali, palstoja) + '</div>';
@@ -279,7 +278,6 @@ function render() {
     const shiftX = parseFloat(document.getElementById('backShiftX').value) || 0;
     const shiftY = parseFloat(document.getElementById('backShiftY').value) || 0;
     taka.innerHTML =
-      '<div class="page-header">Takapuoli — tulosta molemmille puolille, pitkän reunan yli</div>' +
       '<div class="cutline"></div>' +
       '<div class="half oikea">' + takapuoliHTML(vali, palstoja, PAD_LEIK, PAD_ULKO) + '</div>' +
       '<div class="half vasen">' + takapuoliHTML(vali, palstoja, PAD_ULKO, PAD_LEIK) + '</div>';

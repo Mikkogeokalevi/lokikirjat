@@ -187,7 +187,7 @@
     <label>Tuote *</label>
     <div class="radio-ryhma" id="tuoteValinnat">
       <label><input type="radio" name="tuote" value="vihko" checked> Lokivihko — nitottu pikkuvihko kansineen</label>
-      <label><input type="radio" name="tuote" value="lokipaperi"> Lokipaperi — pitkä kaksipuoleinen lokilehti (puolet A4:stä) <span style="font-weight:400;font-size:.8rem;color:var(--harmaa)">(tilattava parillisina määrinä — 2, 4, 6… — koska yksi tuloste tekee aina kaksi lehteä)</span></label>
+      <label><input type="radio" name="tuote" value="lokipaperi"> Lokipaperi — pitkä kaksipuoleinen lokilehti <span style="font-weight:400;font-size:.8rem;color:var(--harmaa)">(yksi kappale = tuloste josta leikkaat itse kaksi lehteä samalla nimimerkilläsi — leikkuuviiva valmiina)</span></label>
     </div>
 
     <label>Nimimerkit kansiin ja määrät *</label>
@@ -520,7 +520,6 @@ function laskeJaNaytaHinta() {
   $('hintalaskuri').innerHTML = `
     <table>
       <tr><td>${maara} × ${onLokipaperi ? 'lokipaperi' : 'vihko'} (${EUR.format(kpl)}/kpl)</td><td>${EUR.format(vihkot)}</td></tr>
-      ${onLokipaperi && maara % 2 ? '<tr><td colspan="2" style="color:#b0392e;font-weight:700;font-size:.85rem">⚠ Lokipaperi tilataan parillisina määrinä (2, 4, 6…) — lisää tai vähennä yksi</td></tr>' : ''}
       ${paperiLisa ? `<tr><td>Paperilisä — ${paperi.nimi} (+${EUR.format(paperi.lisahinta)}/vihko)</td><td>${EUR.format(paperiLisa)}</td></tr>` : ''}
       ${logoLisa ? `<tr><td>Logokansi (+${EUR.format(logoLisaVihko)}/vihko)</td><td>${EUR.format(logoLisa)}</td></tr>` : ''}
       ${posti ? `<tr><td>Postikulut</td><td>${EUR.format(postit)}</td></tr>` : ''}
@@ -556,7 +555,7 @@ function paivitaTuoteTekstit() {
   const lp = document.querySelector('input[name=tuote]:checked').value === 'lokipaperi';
   $('kansiLabel').textContent = lp ? 'Nimimerkin esitys lehdessä *' : 'Kannen tyyppi *';
   $('nimiVinkki').innerHTML = lp
-    ? 'Kirjoita nimimerkki täsmälleen oikealla kirjainkoolla — esim. <em>mikkokalevi</em> tulostuu pienillä. Nimimerkki (tai logosi) tulostuu lehden yläosaan. Eri nimimerkit voidaan yhdistää samalle tulostearkille — siksi myös parittomat nimikohtaiset määrät käyvät, kunhan <strong>yhteismäärä on parillinen</strong>.'
+    ? 'Kirjoita nimimerkki täsmälleen oikealla kirjainkoolla — esim. <em>mikkokalevi</em> tulostuu pienillä. Nimimerkki (tai logosi) tulostuu lehden yläosaan. Yksi kappale on tuloste, josta leikkaat itse kaksi pitkää lehteä — molemmat samalla nimimerkilläsi.'
     : 'Kirjoita nimimerkki täsmälleen oikealla kirjainkoolla — esim. <em>mikkokalevi</em> tulostuu pienillä. Nimimerkki tarvitaan aina: se tulostuu jokaisen lokisivun alalaitaan myös silloin kun kannessa on logo. Voit tilata samalla kertaa useita eri nimimerkkejä — postikulut maksat vain kerran koko tilaukselle.';
 }
 $('paperiValinnat').addEventListener('change', () => laskeJaNaytaHinta());
@@ -647,7 +646,7 @@ function paivitaAsetuksetNakyviin() {
   paivitaLogoLisaTeksti();
   paivitaTuoteTekstit();
   const lpEl = $('lokipaperitiedotHinnasto');
-  if (lpEl) lpEl.textContent = 'Lokipaperi (pitkä kaksipuoleinen lokilehti): ' + EUR.format(Number(ASETUKSET.lokipaperiHinta) || 0) + '/kpl — tilattavissa parillisina määrinä, vähintään 2 kpl.';
+  if (lpEl) lpEl.textContent = 'Lokipaperi (pitkä kaksipuoleinen lokilehti): ' + EUR.format(Number(ASETUKSET.lokipaperiHinta) || 0) + '/kpl — yksi kappale on tuloste josta leikkaat itse kaksi lehteä samalla nimimerkilläsi.';
   laskeJaNaytaHinta();
 }
 
@@ -794,11 +793,6 @@ $('tilauslomake').addEventListener('submit', async ev => {
     if (!r.nimimerkki) { virhe(r.elementti.id || (r.elementti.id = 'rv' + Math.random().toString(36).slice(2)), ''); nimivirhe = true; }
   }
   if (nimivirhe) virheet.push('Nimimerkki puuttuu joltain riviltä');
-  const tuoteValittu = document.querySelector('input[name=tuote]:checked').value;
-  const maaraYht = rivit.reduce((a, r) => a + (r.maara || 0), 0);
-  if (tuoteValittu === 'lokipaperi' && maaraYht % 2) {
-    virheet.push('Lokipaperi tilataan parillisina määrinä (2, 4, 6…) — yksi tuloste tekee aina kaksi lehteä');
-  }
   const nimimerkki = rivit.map(r => r.nimimerkki).filter(Boolean).join(' + ');
   const nimi = $('nimi').value.trim();
   if (!nimi) virheet.push(virhe('nimi', 'Nimi puuttuu'));
