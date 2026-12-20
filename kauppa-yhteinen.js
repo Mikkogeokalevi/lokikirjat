@@ -55,6 +55,48 @@ export const TUOTETYYPIT = {
   lokipaperi: 'lokipaperi',
 };
 
+/* --- Viitenumerot — virallinen suomalainen pankkiviite ---
+   Pohjan numerot kerrotaan oikealta vasemmalle painoilla 7,3,1,7,3,1...
+   Tarkiste = summa vähennettynä seuraavasta täydestä kymmenestä (10 -> 0).
+   Viite on mahdollisimman lyhyt: 3-numeroinen pohja + tarkiste = 4 numeroa (minimipituus).
+   Törmäysriski hallitaan adminin duplikaattivarotuksella — avoimet tilaukset ovat harvassa. */
+export function laskeViitteenTarkiste(pohja) {
+  const painot = [7, 3, 1];
+  const numerot = String(pohja).replace(/\D/g, '');
+  let summa = 0;
+  for (let i = 0; i < numerot.length; i++) {
+    summa += Number(numerot[numerot.length - 1 - i]) * painot[i % 3];
+  }
+  return (10 - (summa % 10)) % 10;
+}
+
+export function luoViite() {
+  const pohja = 100 + Math.floor(Math.random() * 900);
+  return String(pohja) + laskeViitteenTarkiste(pohja);
+}
+
+/* näyttömuoto: ryhmitellään neljän numeron ryhmiin oikealta lukien (suomalainen konventio).
+   Käytännössä viitteemme ovat 4-numeroisia eli ryhmittely ei koskaan näy — turvallisuusverkko.
+   Vanhat kirjainmuotoiset viitteet (ennen v1.20) näytetään sellaisenaan. */
+export function viiteNakyvin(v) {
+  const s = String(v || '');
+  if (/[^\d]/.test(s)) return s;
+  if (s.length <= 4) return s;
+  const ryhmat = [];
+  for (let i = s.length; i > 0; i -= 4) {
+    ryhmat.unshift(s.slice(Math.max(0, i - 4), i));
+  }
+  return ryhmat.join(' ');
+}
+
+/* --- Ostoskori-linkin lukumäärä yläpalkkiin — kutsutaan joka sivulla --- */
+export function paivitaKoriLinkki() {
+  const el = document.getElementById('koriMaara');
+  if (!el) return;
+  const maara = lueKori().reduce((yht, era) => yht + (Number(era.maara) || 0), 0);
+  el.textContent = maara;
+}
+
 /* --- Oletustuoteluettelo — fallback jos Firestore ei lataudu.
    Adminissa tallennettu luettelo (asetukset/yleiset.tuotteet) korvaa taman. --- */
 export const OLETUS_TUOTTEET = [

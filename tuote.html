@@ -114,7 +114,7 @@
 <header>
   <div class="paanav">
     <a href="index.html">← kaikki tuotteet</a>
-    <a href="index.html#lomakeOsio" class="kori-linkki">ostoskori<span class="kori-maara" id="koriMaara">0</span></a>
+    <a href="kori.html" class="kori-linkki">ostoskori<span class="kori-maara" id="koriMaara">0</span></a>
   </div>
   <h1 id="tuoteOtsikko">Tuote</h1>
 </header>
@@ -160,7 +160,7 @@
     <div id="koriinPalaute" class="koriin-palaute piilotettu">
       <div class="ok-teksti">✓ Lisätty ostoskoriin!</div>
       <div class="palaute-napit">
-        <a href="index.html#lomakeOsio" class="nappi-koriin">Siirry ostoskoriin</a>
+        <a href="kori.html" class="nappi-koriin">Siirry ostoskoriin</a>
         <a href="index.html" class="nappi-jatka">Jatka ostoksia</a>
       </div>
     </div>
@@ -180,7 +180,7 @@
 
 <script type="module">
 import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, eraHinta,
-         KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb } from './kauppa-yhteinen.js';
+         KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb, paivitaKoriLinkki } from './kauppa-yhteinen.js';
 
 const ASETUKSET = {
   email: 'mikkogeokalevi@gmail.com',
@@ -198,7 +198,7 @@ let tuote = haeTuote(ASETUKSET.tuotteet, tunnus);
 let kori = lueKori();
 
 function paivitaKoriMaara() {
-  $('koriMaara').textContent = String(kori.reduce((a, e) => a + (e.maara || 0), 0));
+  paivitaKoriLinkki();
 }
 
 /* --- Nimimerkkirivit --- */
