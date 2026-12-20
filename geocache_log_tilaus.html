@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<title>Geocache Log - Tilaus</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: Helvetica, Arial, sans-serif; background: #f0f0f0; }
+
+  #controls {
+    background: #fff; padding: 10px 16px;
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start;
+    border-bottom: 2px solid #ddd; position: sticky; top: 0; z-index: 10;
+  }
+  .ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl-group-title {
+    font-size: 10px; font-weight: bold; color: #888;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    padding-bottom: 2px; border-bottom: 1px solid #eee; margin-bottom: 2px;
+  }
+  .ctrl-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; }
+  .ctrl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; }
+  .ctrl-cell { display: flex; flex-direction: column; gap: 2px; background: #f8f8f8; border: 1px solid #eee; border-radius: 4px; padding: 4px 6px; }
+  .ctrl-cell-label { font-size: 9px; color: #aaa; font-weight: bold; }
+  #controls label { font-size: 11px; color: #444; display: flex; flex-direction: column; gap: 2px; }
+  #controls input[type=number] { width: 54px; padding: 3px 5px; border: 1px solid #ccc; border-radius: 4px; font-size: 12px; }
+  #controls input[type=text]   { width: 100%; padding: 3px 5px; border: 1px solid #ccc; border-radius: 4px; font-size: 12px; }
+  .cell-row { display: flex; gap: 4px; align-items: center; margin-top: 2px; }
+  .cell-row label { font-size: 10px; color: #888; flex-direction: row; align-items: center; gap: 3px; }
+  .cell-row input[type=number] { width: 42px; font-size: 11px; }
+  .cell-row input[type=checkbox] { width: 13px; height: 13px; }
+  #controls input[type=checkbox] { width: 15px; height: 15px; margin-top: 4px; }
+  .btn { background: #2a7a2a; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-size: 12px; cursor: pointer; }
+  .btn:hover { background: #1f5e1f; }
+  .btn-print { background: #444; }
+  .btn-print:hover { background: #222; }
+  .info { font-size: 11px; color: #666; }
+  .divider { width: 1px; background: #ddd; align-self: stretch; margin: 0 2px; }
+  .hint { font-size: 10px; color: #999; margin-top: 2px; }
+
+  /* Print area */
+  .printarea { background: white; width: 210mm; margin: 10px auto; padding: 8mm 0 0 10mm; box-shadow: 0 2px 8px rgba(0,0,0,0.15); position: relative; }
+  .printarea.back-page { page-break-before: always; break-before: page; }
+  .page-header { font-size: 6pt; line-height: 1; color: #666; padding: 1mm 0 0 0; height: 4mm; overflow: hidden; }
+  .grid { display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: flex-start; padding: 0; }
+  .strip { border: 1.5px dashed #444; position: relative; overflow: hidden; flex-shrink: 0; }
+
+  /* Lokisivu */
+  .log-strip .lines {
+    position: absolute; top: 5mm; left: 1.5mm; right: 1.5mm; bottom: 6mm;
+    display: flex; flex-direction: column; justify-content: flex-start;
+  }
+  .entry + .entry { border-top: 1pt solid #222; }
+  .thin-line { border-bottom: 0.4pt solid #aaa; flex-shrink: 0; }
+  .owner { position: absolute; bottom: 1mm; left: 0; right: 0; text-align: center; color: #222; font-weight: bold; }
+  .tilaa-block { position: absolute; bottom: 6mm; left: 0; right: 0; text-align: center; }
+  .tilaa-block img { width: 12mm; height: 12mm; display: block; margin: 0 auto; }
+  .tilaa-text { font-size: 4.8pt; font-weight: bold; color: #222; margin-top: 0.8mm; line-height: 1.1; }
+
+  /* FTF-sivu (kannen takapuoli, poikittain) */
+  .ftf-wrap { position: absolute; }
+  .ftf-inner { display: flex; align-items: center; height: 100%; box-sizing: border-box; padding: 0.5mm; gap: 2mm; }
+  .ftf-title { font-size: 16pt; font-weight: bold; line-height: 1; }
+  .ftf-fields { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 2.5mm; }
+  .ftf-row { display: flex; align-items: flex-end; gap: 1mm; }
+  .ftf-label { font-size: 5.5pt; color: #222; white-space: nowrap; }
+  .ftf-line { flex: 1; border-bottom: 0.5pt solid #222; height: 4.5mm; }
+
+  /* Kansi */
+  .cover-strip .banner { position: absolute; top: 42%; left: 50%; transform: translate(-50%,-50%) rotate(90deg); }
+  .cover-img-wrap { position: absolute; top: 10mm; bottom: 2mm; left: 1mm; right: 1mm; display: flex; align-items: center; justify-content: center; }
+  .cover-img-wrap img { max-width: 14mm; max-height: 76mm; transform: rotate(90deg); display: block; }
+  .cover-name-wrap { position: absolute; top: 10mm; bottom: 2mm; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.5mm; }
+  .cover-name { writing-mode: vertical-rl; white-space: nowrap; font-family: 'Arial Black', Arial, sans-serif; line-height: 1; }
+  .cover-sub { writing-mode: vertical-rl; white-space: nowrap; font-family: Arial, sans-serif; font-weight: bold; line-height: 1; }
+  .ftf-copy { font-size: 5.5pt; font-weight: bold; color: #111; white-space: nowrap; margin-left: 1.5mm; }
+
+  /* Takakannen infoteksti (poikittain) */
+  .info-wrap { position: absolute; }
+  .info-inner { display: flex; flex-direction: row; align-items: center; height: 100%; box-sizing: border-box; padding: 0.3mm; gap: 1mm; }
+  .info-main { flex: 1; display: flex; flex-direction: column; gap: 0.6mm; min-width: 0; }
+  .info-qr { width: 9mm; height: 9mm; flex-shrink: 0; }
+  .info-head { display: flex; align-items: flex-end; gap: 3mm; }
+  .info-title { font-size: 7pt; font-weight: bold; white-space: nowrap; }
+  .info-gc { display: flex; align-items: flex-end; gap: 1mm; flex: 1; }
+  .info-gc-label { font-size: 5.5pt; font-weight: bold; white-space: nowrap; }
+  .info-gc-line { flex: 1; border-bottom: 0.5pt solid #222; height: 3.5mm; }
+  .info-body { font-size: 5.2pt; line-height: 1.1; text-align: left; font-weight: bold; }
+
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  @media print {
+    body { background: white; margin: 0; padding: 0; }
+    #controls { display: none; }
+    .printarea { margin: 0; box-shadow: none; width: 210mm; height: 296mm; overflow: hidden; }
+    .page-header { box-sizing: border-box; }
+  }
+</style>
+</head>
+<body>
+
+<div id="controls">
+
+  <!-- Tilaus -->
+  <div class="ctrl-group">
+    <div class="ctrl-group-title">📦 Tilaus</div>
+    <div class="ctrl-row">
+      <label>Nimimerkki<input type="text" id="brandName" value="Nimimerkki" style="width:130px"></label>
+      <label>Kansi
+        <select id="coverMode" style="font-size:11px;padding:2px">
+          <option value="teksti" selected>Teksti</option>
+          <option value="kuva">Kuva (kuvat/)</option>
+        </select>
+      </label>
+      <label>Tyyli
+        <select id="coverStyle" style="font-size:11px;padding:2px">
+          <option value="nimiteksti" selected>Nimi + geokätkön lokivihko</option>
+          <option value="keskitetty">Pelkkä nimi</option>
+          <option value="toistuva">Toistuva</option>
+        </select>
+      </label>
+    </div>
+    <div class="ctrl-row">
+      <label>Kuvatiedosto<input type="text" id="coverImage" value="" placeholder="esim. logo.jpeg" style="width:110px"></label>
+      <label>Väri<input type="color" id="coverColor" value="#000000" style="width:38px;height:24px;padding:1px;border:1px solid #ccc;border-radius:4px"></label>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Liuskan koko -->
+  <div class="ctrl-group">
+    <div class="ctrl-group-title">Liuskan koko</div>
+    <div class="ctrl-row">
+      <label>Leveys (mm)<input type="number" id="stripW" value="16" min="8" max="80" step="1"></label>
+      <label>Korkeus (mm)<input type="number" id="stripH" value="90" min="30" max="270" step="1"></label>
+    </div>
+    <div class="ctrl-row" style="margin-top:4px;">
+      <label>Määrä<input type="number" id="stripCount" value="" min="1" max="200" step="1" placeholder="auto" disabled></label>
+      <label style="flex-direction:row;align-items:center;gap:5px;padding-bottom:1px;">
+        <input type="checkbox" id="autoCount" checked> Auto
+      </label>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="ctrl-group">
+    <div class="ctrl-group-title">🖨 Tulostus</div>
+    <label style="flex-direction:row;align-items:center;gap:5px;font-size:11px;">
+      <input type="checkbox" id="duplex"> Kaksipuolinen
+    </label>
+    <label>Arkkityyppi
+      <select id="sheetType" style="font-size:11px;padding:2px;width:130px">
+        <option value="normaali" selected>Normaali</option>
+        <option value="kannet">Vain kannet + FTF</option>
+        <option value="takakannet">Vain takakannet</option>
+      </select>
+    </label>
+    <div class="ctrl-row">
+      <label style="flex-direction:row;align-items:center;gap:3px;">X mm<input type="number" id="backShiftX" value="0" min="-5" max="5" step="0.5" style="width:42px"></label>
+      <label style="flex-direction:row;align-items:center;gap:3px;">Y mm<input type="number" id="backShiftY" value="0" min="-5" max="5" step="0.5" style="width:42px"></label>
+    </div>
+    <div class="hint">molemmat puolet, pitkän reunan yli<br>X/Y = takapuolen hienosäätö kohdistukseen</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="ctrl-group" style="justify-content:flex-end; gap:6px;">
+    <div class="ctrl-row">
+      <button class="btn" onclick="render()">⟳ Päivitä</button>
+      <button class="btn btn-print" onclick="window.print()">🖨 Tulosta</button>
+    </div>
+    <span class="info" id="infotext"></span>
+  </div>
+
+</div>
+
+<div id="printarea" class="printarea">
+  <div class="page-header" id="pageheader"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div id="printareaBack" class="printarea back-page" style="display:none"></div>
+
+<script>
+// Sivureunukset mm — laser tulostaa ~4-5mm sisään reunoista, vasemmalle varataan myös niittitilaa
+const PAD_LEFT = 10;
+const PAD_TOP = 8;
+const PAD_RIGHT = 6;
+const PAD_BOTTOM = 6;
+const HEADER_H = 4; // ohjetekstin korkeus ylälaidassa
+const A4_W = 210 - PAD_LEFT - PAD_RIGHT;
+const A4_H = 297 - PAD_TOP - PAD_BOTTOM - HEADER_H;
+
+// Takakannen tiivistetty infoteksti (viimeinen liuska, poikittain)
+const INFO_TEXT = "Tämä rasia ei ole roska — älä siirrä tai tuhoa sitä. Geokätköily on maailmanlaajuinen harrastus, jossa rasioita etsitään satelliittipaikannuksella. Kirjoita vierailustasi vihkoon (nimi, pvm), sulje rasia huolella ja piilota ennalleen. Kiinnostuitko? Skannaa QR-koodi — harrastus on ilmainen!";
+
+document.getElementById('autoCount').addEventListener('change', function() {
+  document.getElementById('stripCount').disabled = this.checked;
+  if (this.checked) document.getElementById('stripCount').value = '';
+});
+
+function render() {
+  const w = parseFloat(document.getElementById('stripW').value) || 16;
+  const h = parseFloat(document.getElementById('stripH').value) || 90;
+  const auto = document.getElementById('autoCount').checked;
+  const cols = Math.floor(A4_W / w);
+  const rowsN = Math.floor(A4_H / h);
+  const maxStrips = cols * rowsN;
+  const count = auto
+    ? maxStrips
+    : Math.min(parseInt(document.getElementById('stripCount').value) || maxStrips, maxStrips);
+
+  document.getElementById('infotext').textContent = `${cols}×${rowsN} = max ${maxStrips} • näytetään ${count}`;
+  document.getElementById('pageheader').textContent =
+    `Leikkaa katkoviivoja pitkin  •  ${count} liuskaa per arkki  •  Nitoo vasemmasta reunasta`;
+
+  const lineH        = Math.max(3, Math.min(4.3, h / 20));
+  const entryCount   = Math.floor((h - 6 - 5) / (lineH * 2)); // 5mm niittivara ylhäällä, 6mm alatunnisteelle
+
+  // Nimimerkki ja fonttisovitus — mitataan tekstin leveys jotta se mahtuu liuskaan
+  const brand = document.getElementById('brandName').value.trim() || 'Nimimerkki';
+  const coverMode = document.getElementById('coverMode').value;
+  const coverImage = document.getElementById('coverImage').value.trim();
+  const coverColor = document.getElementById('coverColor').value;
+  const mc = document.createElement('canvas').getContext('2d');
+  const pxPerMm = 96 / 25.4;
+  mc.font = 'bold 100px Arial';
+  const ownerRatio = mc.measureText(brand).width / 100; // leveys px per fonttipikseli
+  const ownerFitPx = ((w - 2.5) * pxPerMm) / ownerRatio;
+  const baseFontSize = Math.max(2.5, Math.min(8, w * 0.55, ownerFitPx * 0.75));
+  // Kannen iso teksti — sovitetaan liuskan pituuteen, korkeus max 34pt — kirjainkoko säilyy nimimerkin mukaisena
+  const brandCover = brand;
+  const coverStyle = document.getElementById('coverStyle').value;
+  mc.font = '100px "Arial Black", Arial';
+  const nameRatio = mc.measureText(brandCover).width / 100;
+  const coverFitPx = ((h - 15) * pxPerMm) / nameRatio;
+  const coverFontPt = Math.max(6, Math.min(34, coverFitPx * 0.75));
+  // Toistuva tyyli — nimi useammin pienempänä, täyttää kannen luontevasti
+  const repFontPt = Math.max(6, Math.min(17, coverFitPx * 0.75));
+  const singleMm = (nameRatio * repFontPt / 0.75) / pxPerMm;
+  const repCount = Math.max(1, Math.min(4, Math.floor((h - 16) / (singleMm + 5))));
+  const repText = Array(repCount).fill(brandCover).join('\u00A0\u00A0\u00A0\u00A0\u00A0');
+  // Kannen HTML tyypin mukaan — alateksti "kätkön lokivihko" sovitetaan myös liuskaan
+  const subText = 'geokätkön lokivihko';
+  mc.font = 'bold 100px Arial';
+  const subRatio = mc.measureText(subText).width / 100;
+  const subFitPx = ((h - 18) * pxPerMm) / subRatio;
+  const subFontPt = Math.max(4.5, Math.min(coverFontPt * 0.42, subFitPx * 0.75));
+  function tekstiKansiHTML() {
+    if (coverStyle === 'toistuva') {
+      return `<div class="cover-name-wrap"><span class="cover-name" style="font-size:${repFontPt}pt;color:${coverColor}">${repText}</span></div>`;
+    }
+    if (coverStyle === 'nimiteksti') {
+      // kaksi riviä rinnakkain — luettuna: nimi ylimpänä, "kätkön lokivihko" sen alla
+      const name2 = Math.min(coverFontPt, 22);
+      const sub2 = Math.max(4.5, Math.min(subFontPt, name2 * 0.45));
+      return `<div class="cover-name-wrap" style="flex-direction:row;gap:1.5mm">` +
+        `<span class="cover-sub" style="font-size:${sub2}pt;color:${coverColor}">${subText}</span>` +
+        `<span class="cover-name" style="font-size:${name2}pt;color:${coverColor}">${brandCover}</span></div>`;
+    }
+    return `<div class="cover-name-wrap"><span class="cover-name" style="font-size:${coverFontPt}pt;color:${coverColor}">${brandCover}</span></div>`;
+  }
+
+  // Lokisivun HTML (viivasto + alatunniste) — käytetään etu- ja takasivulla
+  let logLinesHTML = '<div class="lines">';
+  for (let e = 0; e < entryCount; e++) {
+    logLinesHTML += `<div class="entry">
+      <div class="thin-line" style="height:${lineH}mm"></div>
+      <div class="thin-line" style="height:${lineH}mm"></div>
+    </div>`;
+  }
+  logLinesHTML += '</div>';
+  const ownerHTML = `<div class="owner" style="font-size:${baseFontSize}pt">${brand}</div>`;
+  const ownerHTMLBack = `<div class="owner" style="font-size:${baseFontSize}pt;transform:rotate(180deg)">${brand}</div>`;
+
+  // Takakannen takasivun "viimeinen kirjaus" — QR tilaussivulle + teksti, korvaa 2 kirjausta
+  let logLinesShortHTML = '<div class="lines">';
+  for (let e = 0; e < Math.max(1, entryCount - 2); e++) {
+    logLinesShortHTML += `<div class="entry">
+      <div class="thin-line" style="height:${lineH}mm"></div>
+      <div class="thin-line" style="height:${lineH}mm"></div>
+    </div>`;
+  }
+  logLinesShortHTML += '</div>';
+  const tilaaHTML = '<div class="tilaa-block"><img src="kuvat/tilaa_qr.png"><div class="tilaa-text">tilaa<br>oma lokivihko</div></div>';
+
+  // Poikittaisen sisällön mitat liuskan pituussuunnassa — ylhäällä 10mm niittitila, alla 2mm
+  const sideLen = h - 12;
+  const sideCenter = 10 + sideLen / 2;
+  // Takakannen infoteksti — rotate(90) kuten logo, luetaan paikallaan
+  const infoHTML = `<div class="info-wrap" style="left:50%;top:${sideCenter}mm;width:${sideLen}mm;height:${w - 2}mm;transform:translate(-50%,-50%) rotate(90deg);">` +
+    '<div class="info-inner"><div class="info-main"><div class="info-head"><span class="info-title">LÖYSIT GEOKÄTKÖN!</span>' +
+    '<span class="info-gc"><span class="info-gc-label">GC</span><span class="info-gc-line"></span></span></div>' +
+    `<div class="info-body">${INFO_TEXT}</div></div>` +
+    '<img class="info-qr" src="kuvat/geocaching_qr.png">' +
+    '</div></div>';
+
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  const sheetType = document.getElementById('sheetType').value;
+
+  for (let i = 0; i < count; i++) {
+    const strip = document.createElement('div');
+    strip.style.width  = w + 'mm';
+    strip.style.height = h + 'mm';
+
+    const isCover = sheetType === 'kannet' || (sheetType === 'normaali' && i === 0);
+    const isInfo  = sheetType === 'takakannet' || (sheetType === 'normaali' && i === count - 1 && count > 1);
+
+    if (isCover) {
+      // KANSISIVU — tekstikansi nimimerkillä tai kuvakansi
+      strip.className = 'strip cover-strip';
+      if (coverMode === 'kuva' && coverImage) {
+        strip.innerHTML = `<div class="cover-img-wrap"><img src="kuvat/${coverImage}"></div>`;
+      } else {
+        strip.innerHTML = tekstiKansiHTML();
+      }
+
+    } else if (isInfo) {
+      // TAKAKANSI — infoteksti poikittain
+      strip.className = 'strip';
+      strip.innerHTML = infoHTML;
+
+    } else {
+      // LOKISIVU
+      strip.className = 'strip log-strip';
+      strip.innerHTML = logLinesHTML + ownerHTML;
+    }
+
+    grid.appendChild(strip);
+  }
+
+  // Kaksipuolinen: takapuolelle peilattuna vain alasivun ruudukko kannen ja viimeisen sivun kohdalle
+  const backArea = document.getElementById('printareaBack');
+  backArea.innerHTML = '';
+  if (document.getElementById('duplex').checked) {
+    backArea.style.display = '';
+    const hdr = document.createElement('div');
+    hdr.className = 'page-header';
+    hdr.textContent = 'Takapuoli — tulosta molemmille puolille, pitkän reunan yli';
+    backArea.appendChild(hdr);
+    // Lokiviivasto jokaisen liuskan taakse, peilattuna vaakasuunnassa
+    const shiftX = parseFloat(document.getElementById('backShiftX').value) || 0;
+    const shiftY = parseFloat(document.getElementById('backShiftY').value) || 0;
+    // FTF-kirjaus kannen taakse, poikittain samoin päin kuin logo — rotate(270) koska kansi kääntyy ylös
+    const ftfHTML = `<div class="ftf-wrap" style="left:50%;top:${sideCenter}mm;width:${sideLen}mm;height:${w - 2}mm;transform:translate(-50%,-50%) rotate(270deg);">` +
+      '<div class="ftf-inner"><div class="ftf-title">FTF</div><div class="ftf-fields">' +
+      '<div class="ftf-row"><span class="ftf-label">pvm</span><span class="ftf-line"></span><span class="ftf-label">klo</span><span class="ftf-line"></span></div>' +
+      '<div class="ftf-row"><span class="ftf-label">nimi</span><span class="ftf-line"></span><span class="ftf-copy">&copy; mikkokalevi</span></div>' +
+      '</div></div></div>';
+    for (let idx = 0; idx < count; idx++) {
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const backX = 210 - (PAD_LEFT + col * w) - w + shiftX;
+      const backY = PAD_TOP + HEADER_H + row * h + shiftY;
+      const bs = document.createElement('div');
+      bs.className = 'strip log-strip';
+      bs.style.cssText = `position:absolute;left:${backX}mm;top:${backY}mm;width:${w}mm;height:${h}mm;border:none;`;
+      const isFtf     = sheetType === 'kannet' || (sheetType === 'normaali' && idx === 0);
+      const isUpright = sheetType === 'takakannet' || (sheetType === 'normaali' && idx === count - 1);
+      if (isFtf) {
+        bs.innerHTML = ftfHTML; // kannen takana FTF-kirjaus
+      } else if (isUpright) {
+        bs.innerHTML = logLinesShortHTML + tilaaHTML + ownerHTML; // takakannen takainen: teksti suoraan + QR viimeisenä
+      } else {
+        bs.innerHTML = logLinesHTML + ownerHTMLBack; // teksti ylösalaisin kun sivu kääntää ylös
+      }
+      backArea.appendChild(bs);
+    }
+  } else {
+    backArea.style.display = 'none';
+  }
+}
+
+// Tallennus localStorageen — asetukset säilyvät uudelleenavauksessa
+const STORE_KEY = 'geocache_log_tilaus_v1';
+
+function saveState() {
+  const s = { fields: {} };
+  document.querySelectorAll('#controls input, #controls select').forEach(el => {
+    if (el.type === 'file' || el.id === 'sheetType') return; // arkkityyppi ei tallennu — unohtuisi päälle
+    s.fields[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+  });
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch (e) {}
+}
+
+function restoreState() {
+  let s;
+  try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { return; }
+  if (!s || !s.fields) return;
+  for (const id in s.fields) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    if (el.type === 'checkbox') el.checked = !!s.fields[id];
+    else el.value = s.fields[id];
+  }
+  document.getElementById('stripCount').disabled = document.getElementById('autoCount').checked;
+}
+
+document.getElementById('controls').addEventListener('input', saveState);
+document.getElementById('controls').addEventListener('change', saveState);
+
+restoreState();
+render();
+</script>
+</body>
+</html>

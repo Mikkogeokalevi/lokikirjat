@@ -98,6 +98,15 @@
   .ajanjana .aj-rivi .aj-eiaika { color: #b39ddb; font-size: .78rem; font-style: italic; }
   .ajanjana .aj-piste { color: var(--vihrea); font-weight: 700; }
   .maksu-varoitus { color: var(--punainen); font-size: .8rem; font-weight: 700; margin-left: 8px; }
+  #vtTausta { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50; display: none; align-items: flex-start; justify-content: center; padding: 24px 14px; overflow-y: auto; }
+  .vt-tiedosto-rivi { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--raja); font-size: .85rem; }
+  .vt-tiedosto-rivi .vt-nimi { flex: 1; font-family: monospace; font-size: .8rem; word-break: break-all; }
+  .vt-ohje { background: #fdf6e3; border: 1px solid #e8d9a0; border-radius: 8px; padding: 10px 12px; font-size: .85rem; margin: 10px 0; line-height: 1.55; }
+  .vt-ohje.vt-ok { background: #e8f5e9; border-color: #a5d6a7; }
+  .vt-kansio-rivi { font-size: .78rem; color: var(--harmaa); margin-top: 4px; }
+  .vt-kpl-rivi { font-size: .85rem; margin: 8px 0; }
+  .vt-varo { background: #fdecea; border: 1px solid #f5c6c0; border-radius: 8px; padding: 10px 12px; font-size: .85rem; margin: 10px 0; line-height: 1.55; }
+  .vt-varo code, .vt-ohje code { background: rgba(0,0,0,.07); padding: 1px 5px; border-radius: 4px; font-size: .82rem; }
   .kulu-muokkaus td { padding: 3px 4px; }
   .kulu-muokkaus input, .kulu-muokkaus select { padding: 4px 6px; font-size: .82rem; }
   .muokkaa-pieni { color: var(--harmaa); background: none; border: none; cursor: pointer; font-size: .8rem; margin-right: 4px; }
@@ -298,6 +307,16 @@
     </div>
   </div>
 </main>
+
+<div id="vtTausta">
+  <div class="muokkaus-laatikko">
+    <h3 style="margin-top:0">Vihkotiedostot tulostusta varten</h3>
+    <div id="vtSisalto"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button type="button" class="viesti-nappi" id="vtSulje">sulje</button>
+    </div>
+  </div>
+</div>
 
 <div id="muokkausTausta">
   <div class="muokkaus-laatikko">
@@ -629,6 +648,218 @@ function maksuohjeTekstitAdmin(t) {
 
 
 /* ---------- Kuittinaytto omassa ikkunassa + tulostus/PDF ---------- */
+
+// ============ Vihkotiedostot — tulostuspohjat suoraan tilaukset-kansioon ============
+// Kayttaa File System Access API:a — Brave: brave://flags/#file-system-access-api -> Enabled
+const QR_GEO_U = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAhwAAAIcAQAAAACVhUrRAAAC6ElEQVR4nO2dYY6rIBRGL+T9tzt4+1/W24GugIkIgn4085pWh9FzfrQW6U05GGJuAV2wt5n8+zHMCKLgRMGJgpOenVgIY7ssrC+pLNKs3E9zPEEEnCg4UXByqJNQMaYzzj3mt2Etm5x7UpneUXCi4ETByeWd/EnvUxxQzUrqIMxly6g6U460cj/N8QQRcKLgRMHJuU6GEOqjcjN7+i95DYIoOFFwouDkXCdTyguko/Lx9F/yGgRRcKLgRMHJwbmCYTu/YAjm0st6+1qq7CrTOw24YhWcKDi5yRjr9sXTY87HuvXlkV9alTtqjieIgBMFJwpOjhtjh8YU2WG+hc3Eo3hb265M7zTgilVwouDk8k4sTYMN659cmVJW/92V//2qJ84yP7brLvYEEXCi4OS4MTYy1nMIbH/C5GwpY4xtwhWr4ETByeWdWNhiC08G2t1YnO9o+2mOJ4iAEwUnCk5OW0s7bAfdkhfIJ3Y3s4yxTbhiFZwoOLm8E2vtTdDK1tb19iNwP83xBBFwouBEwcnBc7eGNCG2TCSIk7US+ShVKbO4lm/QOwpOFJwoOLm8E3t692pV1qBkYfUb3Md23sWeIAJOFJwcvO/WWCcCnPvbmMqVB9pyln23nsMVq+BEwclt1tJuVh4EK8Q0QVmSMM3vee0XuYLf0MWeIAJOFJwcvM5rSONqWN5yxrU+UcpKovaDv8QTRMCJghMFJ507mdweW4gndsNp2YErZmv/xY9dNed9/AdiGEEUnCg4uUmuIFQl025UjdMHxpwr0P25umqOJ4iAEwUnCk5Ofw6CLVnYmHvNPNlFlt5RcKLgRMHJrZ1McyIgTiSI+YOyeDavuc2Jhd/RnP+GIApOFJwoOPlmXkFrj+5I3qi7rEHYgFgFJwpOFJzc9TkIZps9uktZaxVYR83xBBFwouBEwckPPAfBGk+jHcbNMtploKV3FJwoOFFwcnknrvVcgxeZ+mmOJ4iAEwUnCk6Ujzj5AihziOdtgKQiAAAAAElFTkSuQmCC';
+const QR_TILAA_U = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAewAAAHsAQAAAAA4UaPNAAAECUlEQVR4nO1dUXLrIAwUmv7jG/T+x+oNzAn0RkgISL8q+qbBaCfTYsyObbJRhBAkESyg4AobIOhuoJ/KCLob6Kcygu4G+qmM0+nJcAGU+rdC6qRg9VNj+PubXwCukCHoW/d8JgFL+gL6UqnTzS/7CGh5aAzvcPN+4AIXgr57zye12wqWdGHZs8JvPkxXtfavjfFXru4FupkVQXcDn0bPrHDIpIUKUT7d///qPwD+pHHQRyAsAZ9GL2nUtjjzov/xu+BNb/4HwJ80Dvpjuu5D/vWIZb5T7kdcyncCSEMbesizB/3grisaibFaMendsI9+ztQYf+HqfuACF4J+sp2n4ZhK4pd4OPVUL9dRLT3n2THoR3YdaOCxxmcYNRQpg1YLS2oDqzfivfWzY9CP7DowJetr1L/VD5+CXsih+WNlg9v7NkXDMSkTj1UlStPcGB7A5hty/RjwKR7SgkTv9352DPq5cZvMCle1N+UrmvjpJXRTLtr+2THo53Zd0YC8TkW1GSiZe5WC5R5wckKP3r/BzfuBC1wI+tb+PEnyTEsz0PKLn19fRoHw5yE+Mjtr/m56zr3cC6LwZvylDKF5CM3v7M+biy6R+apqHc+an8/D2D6wpRjDQmh+YzsP1WjzwRCQH827nrJYpXw1RHx+CRj0v/VtwNTeFK41cqp5O6Z5CN8GQrQ7+zZZg5Py15IN+qlMHKJvKWdDBgKuXR2D7gW6mXA6Hb4PUW2atde35Hkb8JJ+KWz97Bj0I7sOuksz++rmyU/5NurSQGge9n7f8XR6aatfiTRJuM1S2XpYPpRKmau9pP4Nbt4PXOBC0Le28zAMV/uJZtj7RJW0H4L2FL6NH7jAhaCvgIbgzPccy672IW6p01U5NL8CXGJD0JfiNkmWirS4TY3S8EuOuL7mUsp0lbUBRvS8G+inMoK+1HU0Z8tzXtlX39ZD3HjZ9KZv93SFP4/rPb8AXCHD0XSwpDI7NH+m+/Njmpnt6ZTDtzlWNviE9bAlSUq8uTE8CaVJ8ozR2xkS6XHt6hh0L9DNhNPpoOPWOWFySjyY18N2Vg47f6xs8Bn7HtCQRakJli2jUg17uSTxID3k2YN+btelaathBR9+UvpsIcq6SFbXUrW/73DzC8AVMgR9ZzsPsr5bDLhMszYnv/r50yJZs//09zePQfcC3czH0FMz8tNerNWHZ1NvE1J1E7NhuhZ/5epeoJtZEfTT10l1sN9OHLSpcRsya29xG9kMhL8dtn52DPqRXffxcqw+jKq6bfRRrjQl1d+xvw3s/b7jwXToOWZjQHL6MZF5/WCrYUSO2aGywaftS5xJcw/aT43YT+2MUfoUucS7v++H0lP8VuaR7zsG3Qt0MyuC7gb6qXA4/R9Ep9X9uEeEpAAAAABJRU5ErkJggg==';
+const VT_BAT_SISALTO = '@echo off\r\ncd /d "%~dp0"\r\necho.\r\necho === Lokivihkojen PDF-konvertointi ===\r\necho.\r\nset LOYTYI=0\r\nfor /d %%d in (*) do (\r\n  for %%f in (%%d\\*.html) do (\r\n    if not exist "%%d\\%%~nf.pdf" (\r\n      set LOYTYI=1\r\n      echo   konvertoidaan %%d\\%%~nxf ...\r\n      "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe" --headless=new --disable-gpu --user-data-dir="%TEMP%\\edgepdf_%%~nf" --no-pdf-header-footer "--print-to-pdf=%CD%\\%%d\\%%~nf.pdf" "file:///%CD:\\=/%/%%d/%%~nxf"\r\n    )\r\n  )\r\n)\r\necho.\r\nif "%LOYTYI%"=="1" (\r\n  echo Valmista - PDF:t ovat nyt kansioissaan.\r\n  echo Jos joku PDF puuttuu, sulje tama ikkuna ja aja tama uudelleen.\r\n) else (\r\n  echo Ei uusia muunnettavia - kaikki PDF:t ovat jo valmiina.\r\n)\r\necho.\r\npause\r\n';
+
+function vtIdb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('lokivihkot-fs', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('kahvat');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function vtHaeTallennettuKahva() {
+  try {
+    const db = await vtIdb();
+    return await new Promise(resolve => {
+      const req = db.transaction('kahvat', 'readonly').objectStore('kahvat').get('tilaukset');
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (e) { return null; }
+}
+async function vtTallennaKahva(h) {
+  try {
+    const db = await vtIdb();
+    await new Promise(resolve => {
+      const tx = db.transaction('kahvat', 'readwrite');
+      tx.objectStore('kahvat').put(h, 'tilaukset');
+      tx.oncomplete = resolve;
+      tx.onerror = resolve;
+    });
+  } catch (e) {}
+}
+async function vtHaeKahva() {
+  const tallennettu = await vtHaeTallennettuKahva();
+  if (tallennettu) {
+    try {
+      if (await tallennettu.queryPermission({ mode: 'readwrite' }) === 'granted') return tallennettu;
+      if (await tallennettu.requestPermission({ mode: 'readwrite' }) === 'granted') return tallennettu;
+    } catch (e) {}
+  }
+  const h = await window.showDirectoryPicker({ mode: 'readwrite', id: 'lokivihkot-tilaukset' });
+  await vtTallennaKahva(h);
+  return h;
+}
+
+function vtSiistiNimi(x) {
+  const tulos = String(x || 'tilaus')
+    .replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/å/g, 'a')
+    .replace(/Ä/g, 'A').replace(/Ö/g, 'O').replace(/Å/g, 'A')
+    .replace(/[^a-zA-Z0-9._-]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return tulos || 'tilaus';
+}
+function vtEscAttr(x) {
+  return String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// Sama täyttö kuin tee_tilaus_pdf.py:ssä — lisäksi QR-kuvat upotetaan data-URI:ina
+// ja localStorage-palautus poistetaan, ettei esikatselu yliajaisi tilauksen tietoja
+function vtTaytaPohja(pohja, o) {
+  let x = pohja;
+  x = x.replace('<input type="checkbox" id="duplex">', '<input type="checkbox" id="duplex" checked>');
+  x = x.replace('id="brandName" value="Nimimerkki"', 'id="brandName" value="' + vtEscAttr(o.nimimerkki) + '"');
+  x = x.replace('<option value="nimiteksti" selected>', '<option value="nimiteksti">');
+  x = x.replace('<option value="' + o.coverStyle + '">', '<option value="' + o.coverStyle + '" selected>');
+  x = x.replace('<option value="teksti" selected>', '<option value="teksti">');
+  x = x.replace('<option value="' + o.coverMode + '">', '<option value="' + o.coverMode + '" selected>');
+  if (o.coverImage) x = x.replace('id="coverImage" value=""', 'id="coverImage" value="' + vtEscAttr(o.coverImage) + '"');
+  x = x.replace('<option value="normaali" selected>', '<option value="normaali">');
+  x = x.replace('<option value="' + o.sheetType + '">', '<option value="' + o.sheetType + '" selected>');
+  x = x.split('src="kuvat/geocaching_qr.png"').join('src="' + QR_GEO_U + '"');
+  x = x.split('src="kuvat/tilaa_qr.png"').join('src="' + QR_TILAA_U + '"');
+  x = x.replace('restoreState();', '');
+  return x;
+}
+
+async function vtKirjoita(kansioHandle, nimi, sisalto) {
+  const fh = await kansioHandle.getFileHandle(nimi, { create: true });
+  const w = await fh.createWritable();
+  await w.write(sisalto);
+  await w.close();
+}
+
+function vtNaytaModaali(html) {
+  $('vtSisalto').innerHTML = html;
+  $('vtTausta').style.display = 'flex';
+}
+$('vtSulje').addEventListener('click', () => { $('vtTausta').style.display = 'none'; });
+$('vtTausta').addEventListener('click', e => {
+  if (e.target.id === 'vtTausta') $('vtTausta').style.display = 'none';
+});
+
+function vtKplRivit(rivit) {
+  return '<div class="vt-kpl-rivi"><strong>Tulostusmäärät:</strong> ' +
+    rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' kpl jokaista tiedostoa').join(' · ') + '</div>';
+}
+
+async function vtAvaa(t) {
+  if (!window.showDirectoryPicker) {
+    vtNaytaModaali('<div class="vt-varo"><strong>Selaimesi ei salli tiedostojen kirjoitusta suoraan kansioon.</strong><br><br>' +
+      'Jos käytät Bravea: avaa <code>brave://flags/#file-system-access-api</code>, valitse <strong>Enabled</strong> ' +
+      'ja käynnistä Brave uudelleen.<br><br>Tai avaa admin-sivu <strong>Edge</strong>-selaimella — siinä tämä toimii suoraan ilman säätöjä.</div>');
+    return;
+  }
+  vtNaytaModaali('<div class="vt-ohje">Haetaan kansiota…</div>');
+  const rivit = (t.rivit && t.rivit.length ? t.rivit : [{ nimimerkki: t.nimimerkki, maara: t.maara }]);
+  let juuri;
+  try {
+    juuri = await vtHaeKahva();
+  } catch (e) {
+    $('vtTausta').style.display = 'none';
+    return; // käyttäjä perui kansiovalinnan
+  }
+  const kansioNimi = vtSiistiNimi(rivit[0].nimimerkki);
+  let alakansio = null;
+  try { alakansio = await juuri.getDirectoryHandle(kansioNimi, { create: false }); } catch (e) {}
+  const pdft = [], htmlt = [];
+  if (alakansio) {
+    for await (const entry of alakansio.values()) {
+      if (entry.kind === 'file' && /\.pdf$/i.test(entry.name)) pdft.push(entry.name);
+      if (entry.kind === 'file' && /\.html$/i.test(entry.name)) htmlt.push(entry.name);
+    }
+  }
+  pdft.sort(); htmlt.sort();
+  const kansioRivi = '<div class="vt-kansio-rivi">kansio: ' + esc(juuri.name) + ' \\ ' + esc(kansioNimi) + '</div>';
+
+  if (!alakansio || (!pdft.length && !htmlt.length)) {
+    await vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi);
+    return;
+  }
+  if (pdft.length) {
+    const rivitHtml = pdft.map(n =>
+      '<div class="vt-tiedosto-rivi"><span class="vt-nimi">' + esc(n) + '</span>' +
+      '<button class="viesti-nappi vt-avaa" data-nimi="' + esc(n) + '">avaa</button></div>').join('');
+    vtNaytaModaali(
+      '<div class="vt-ohje vt-ok"><strong>PDF:t ovat valmiina.</strong> Avaa tulostaaksesi — tulostus tapahtuu selaimen PDF-katselimesta.</div>' +
+      vtKplRivit(rivit) + rivitHtml + kansioRivi +
+      '<div style="margin-top:12px"><button class="viesti-nappi" id="vtUudelleen">luo pohjat uudelleen</button> ' +
+      '<span style="font-size:.78rem;color:var(--harmaa)">jos tilauksen tiedot muuttuivat — vanhat PDF:t korvautuvat bat-ajon jälkeen</span></div>');
+    document.querySelectorAll('.vt-avaa').forEach(b => b.addEventListener('click', async () => {
+      const fh = await alakansio.getFileHandle(b.dataset.nimi);
+      const tiedosto = await fh.getFile();
+      window.open(URL.createObjectURL(tiedosto), '_blank');
+    }));
+    $('vtUudelleen').addEventListener('click', () => vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi));
+    return;
+  }
+  vtNaytaModaali(
+    '<div class="vt-ohje"><strong>Pohjat on kirjoitettu, mutta PDF:t puuttuvat vielä.</strong><br>' +
+    'Tuplaklikkaa tilaukset-kansiossa olevaa <code>tee_pdf.bat</code>-tiedostoa — muunnos kestää muutamia sekunteja per tiedosto. ' +
+    'Palaa sen jälkeen tänne ja avaa valmiit PDF:t.</div>' +
+    vtKplRivit(rivit) + kansioRivi +
+    '<div style="margin-top:12px"><button class="viesti-nappi" id="vtPaivita">tarkista uudelleen</button> ' +
+    '<button class="viesti-nappi" id="vtUudelleen">luo pohjat uudelleen</button></div>');
+  $('vtPaivita').addEventListener('click', () => vtAvaa(t));
+  $('vtUudelleen').addEventListener('click', () => vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi));
+}
+
+async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
+  vtNaytaModaali('<div class="vt-ohje">Kirjoitetaan tiedostoja…</div>');
+  try {
+    const pohjaVastaus = await fetch('geocache_log_tilaus.html');
+    if (!pohjaVastaus.ok) throw new Error('pohjan haku epäonnistui');
+    const pohja = await pohjaVastaus.text();
+    const alakansio = await juuri.getDirectoryHandle(kansioNimi, { create: true });
+    const logoTilaus = t.kansityyppi === 'logo';
+    let coverImage = '';
+    if (logoTilaus) {
+      const m = (t.logoTiedot || '').match(/[\w.\-]+\.(?:jpe?g|png|gif|webp)/i);
+      coverImage = m ? m[0] : 'logo.jpg';
+    }
+    const uniikit = [];
+    rivit.forEach(r => { if (!uniikit.includes(r.nimimerkki)) uniikit.push(r.nimimerkki); });
+    let maara = 0;
+    for (const nimi of uniikit) {
+      const tn = vtSiistiNimi(nimi);
+      for (const [sheetType, paate] of [['normaali', 'lokikirja'], ['kannet', 'kannet'], ['takakannet', 'takakannet']]) {
+        const html = vtTaytaPohja(pohja, {
+          nimimerkki: nimi, coverStyle: 'nimiteksti',
+          coverMode: logoTilaus ? 'kuva' : 'teksti',
+          coverImage, sheetType
+        });
+        await vtKirjoita(alakansio, tn + '_' + paate + '.html', html);
+        try { await alakansio.removeEntry(tn + '_' + paate + '.pdf'); } catch (e) {}
+        maara++;
+      }
+    }
+    if (logoTilaus) {
+      const kuvatKansio = await alakansio.getDirectoryHandle('kuvat', { create: true });
+      await vtKirjoita(kuvatKansio, 'LUE_TAMA.txt',
+        'Talleta asiakkaan lahettama kuva tahan kansioon nimella ' + coverImage + ' ENNEN kuin ajat tee_pdf.bat-tiedoston.\r\n' +
+        'Jos kuva on jo tallennettu toisella nimella, nimea se uudelleen — tai muokkaa html-tiedostoissa coverImage-kenttaa.\r\n');
+    }
+    await vtKirjoita(juuri, 'tee_pdf.bat', VT_BAT_SISALTO);
+    vtNaytaModaali(
+      '<div class="vt-ohje vt-ok"><strong>Valmista — ' + maara + ' pohjatiedostoa kirjoitettu.</strong></div>' +
+      '<div class="vt-ohje"><strong>Seuraavaksi:</strong><br>1. Tuplaklikkaa tilaukset-kansiosta tiedostoa <code>tee_pdf.bat</code> (muuntaa kaikki uudet pohjat PDF:ksi kerralla)<br>' +
+      '2. Palaa tänne — avaa-napit ilmestyvät kun PDF:t ovat valmiina</div>' +
+      (logoTilaus ? '<div class="vt-varo"><strong>Logotilaus:</strong> talleta asiakkaan kuva kansioon ' + esc(kansioNimi) +
+        '\\kuvat\\ nimellä <strong>' + esc(coverImage) + '</strong> ennen bat-ajoa — ohje on kirjoitettu kansioon valmiiksi.</div>' : '') +
+      vtKplRivit(rivit) + kansioRivi +
+      '<div style="margin-top:12px"><button class="viesti-nappi" id="vtPaivita">tarkista uudelleen</button></div>');
+    $('vtPaivita').addEventListener('click', () => vtAvaa(t));
+  } catch (e) {
+    vtNaytaModaali('<div class="vt-varo"><strong>Tiedostojen kirjoitus epäonnistui:</strong> ' + esc(e.message || String(e)) + '</div>');
+  }
+}
+
 function avaaKuittiIkkuna(t) {
   const pvm = t.luotu && t.luotu.toDate
     ? t.luotu.toDate().toLocaleString('fi-FI', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -957,6 +1188,7 @@ function piirraTilaukset() {
       ${ajanjanaLohko}
       <div class="viesti-lohko">Viesti asiakkaalle: ${viestiNapit.join('')}
         <button class="viesti-nappi kuitti-lataa" data-id="${t.id}">kuitti / PDF</button>
+        <button class="viesti-nappi vt-nappi" data-id="${t.id}">vihkotiedostot</button>
       </div>
       ${tunnusRivi}
       <div class="tilaus-summa">${EUR.format(t.summa || 0)}${maksuVaroitus}</div>
@@ -994,6 +1226,10 @@ function piirraTilaukset() {
     const t = tilaukset.find(x => x.id === b.dataset.id);
     if (!t) return;
     avaaKuittiIkkuna(t);
+  }));
+  document.querySelectorAll('.vt-nappi').forEach(b => b.addEventListener('click', () => {
+    const t = tilaukset.find(x => x.id === b.dataset.id);
+    if (t) vtAvaa(t);
   }));
   document.querySelectorAll('.tunnus-tallenna').forEach(b => b.addEventListener('click', async () => {
     const input = document.querySelector(`.tunnus-input[data-id="${b.dataset.id}"]`);
