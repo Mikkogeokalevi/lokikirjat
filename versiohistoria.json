@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.17",
+    "pvm": "20.12.2025",
+    "kuvaus": "Tilaus- ja toimitusehdot asiakassivulle (myyjä, maksu, toimitus, yksilöityjen tuotteiden palautusoikeus, virhetilanteet, tietosuoja) — hinnasto siistiytyy yhdellä portaalla ja postikuluvinkki muistuttaa pakkausmateriaaleista"
+  },
+  {
     "versio": "1.16",
     "pvm": "20.12.2025",
     "kuvaus": "Logokannelle oma lisähinta: admin asettaa €/vihko-lisän asetuksissa, asiakas näkee hinnan valinnassa, hintalaskurissa ja hinnastossa — tallentuu tilaukseen ja näkyy kuitissa"

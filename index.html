@@ -89,6 +89,9 @@
   .hp-kentta { position: absolute; left: -9999px; opacity: 0; height: 0; overflow: hidden; }
 
   .vahvistus { text-align: center; }
+  .ehdot-teksti h3 { font-size: .92rem; margin: 14px 0 2px; color: var(--vihrea-tumma); }
+  .ehdot-teksti p { font-size: .87rem; color: #444; margin: 2px 0; line-height: 1.55; }
+  .ehdot-teksti a { color: var(--vihrea); }
   .vahvistus .iso-ok { font-size: 2.6rem; }
   .kuitti-nappi { padding: 10px 18px; font-size: .95rem; font-weight: 700; color: #fff; background: #00652e; border: none; border-radius: 8px; cursor: pointer; }
   .kuitti-nappi:hover { background: #004a22; }
@@ -183,7 +186,7 @@
     <label>Nimimerkit kansiin ja määrät *</label>
     <div id="nimirivit"></div>
     <button type="button" class="lisaa-rivi" id="lisaaRivi">+ lisää toinen nimimerkki</button>
-    <div class="vinkki">Kirjoita nimimerkki täsmälleen oikealla kirjainkoolla — esim. <em>mikkokalevi</em> tulostuu pienillä. Nimimerkki tarvitaan aina: se tulostuu jokaisen lokisivun alalaitaan myös silloin kun kannessa on logo. Voit tilata samalla kertaa useita eri nimimerkkejä — hinta lasketaan yhteismäärästä ja postikulut vain kerran.</div>
+    <div class="vinkki">Kirjoita nimimerkki täsmälleen oikealla kirjainkoolla — esim. <em>mikkokalevi</em> tulostuu pienillä. Nimimerkki tarvitaan aina: se tulostuu jokaisen lokisivun alalaitaan myös silloin kun kannessa on logo. Voit tilata samalla kertaa useita eri nimimerkkejä — postikulut maksat vain kerran koko tilaukselle.</div>
 
     <label>Kannen tyyppi *</label>
     <div class="radio-ryhma">
@@ -289,8 +292,26 @@
 
 </main>
 
+<section id="ehdot">
+  <h2>Tilaus- ja toimitusehdot</h2>
+  <div class="ehdot-teksti">
+    <h3>Myyjä ja tuotteet</h3>
+    <p>Lokivihkoja myy harrastelijana <strong>mikkokalevi</strong> (Toni Kauppinen) — yhteys: <a id="ehdotEmail" href="#">sähköposti</a>. Jokainen vihko valmistetaan käsin tilauksesta asiakkaan antamalla nimimerkillä. Myynti on arvonlisäverotonta vähäistä toimintaa.</p>
+    <h3>Tilaaminen ja maksu</h3>
+    <p>Tilaus tehdään tällä sivulla olevalla lomakkeella. Maksu tapahtuu etukäteen tilisiirtona tai MobilePaylla — noudettaessa tai tavattaessa voi maksaa myös käteisellä. Vihkot valmistetaan kun maksu on näkynyt. Käytä maksussa aina tilausvahvistuksen viitenumeroa, jotta maksu osataan yhdistää tilaukseesi.</p>
+    <h3>Toimitus</h3>
+    <p>Postitettavat tilaukset lähetetään suoraan postilaatikkoon sopivana pikkupakettina. Postikulut lisätään tilauksen hintaan ja näkyvät hintalaskurissa jo ennen tilauksen lähettämistä — sama maksu kattaa koko tilauksen riippumatta vihkojen määrästä. Nouto ja tapaaminen sovitaan erikseen, eikä niissä ole postikuluja. Koska vihkot tehdään käsin tilauksesta, toimitus kestää yleensä noin 1–2 viikkoa maksun näkymisestä — logokansi voi pidentää aikaa hieman. Tarkemmasta aikataulusta tiedotetaan sähköpostitse.</p>
+    <h3>Peruutus ja palautus</h3>
+    <p>Koska jokainen vihko valmistetaan yksilöllisesti asiakkaan omalla nimimerkillä, tuotteilla ei ole kuluttajansuojalain tarkoittamaa 14 päivän peruuttamis- tai palautusoikeutta — yksilöityjä tuotteita ei voida ottaa palautuksena takaisin myyntiin. Tilaus voidaan kuitenkin peruuttaa maksutta ennen valmistuksen aloittamista — ota tällöin yhteyttä sähköpostitse mahdollisimman pian.</p>
+    <h3>Virhetilanteet</h3>
+    <p>Jos vihkossa on virhe — esimerkiksi väärä nimimerkki minun syystäni tai kuljetusvaurio — ota yhteyttä sähköpostitse viimeistään 14 päivän kuluessa tuotteen saapumisesta. Virhe korjataan uudella vihkolla tai summa hyvitetään. Liitä mukaan kuva virheestä, niin korjaus hoituu nopeimmin.</p>
+    <h3>Tietosuoja</h3>
+    <p>Tilaustietoja (nimi, yhteystiedot ja toimitusosoite) käytetään vain tilauksen käsittelyyn ja lain edellyttämään kirjanpitoon. Tietoja ei luovuteta kolmansille osapuolille.</p>
+  </div>
+</section>
+
 <footer>
-  Lokivihkot tekee <strong>mikkokalevi</strong> · kysymykset: <a id="footerEmail" href="#">sahkoposti</a>
+  Lokivihkot tekee <strong>mikkokalevi</strong> · kysymykset: <a id="footerEmail" href="#">sahkoposti</a> · <a href="#ehdot">Tilaus- ja toimitusehdot</a>
 </footer>
 
 <script type="module">
@@ -308,9 +329,7 @@ const CONFIG = {
 
   // Hinnasto — postikulut TARKISTETTAVA Postin hinnastosta!
   hintaPorras: [
-    { min: 1,  kplHinta: 3.00 },
-    { min: 5,  kplHinta: 2.50 },
-    { min: 10, kplHinta: 2.00 },
+    { min: 1, kplHinta: 2.00 },
   ],
   postikulut: 3.00,                    // ← TARKISTA Postin hinnasto! (kirje, n. 50–100 g)
 
@@ -409,7 +428,8 @@ function piirraHinnasto() {
   for (let i = 0; i < ASETUKSET.hintaPorras.length; i++) {
     const p = ASETUKSET.hintaPorras[i];
     const seuraava = ASETUKSET.hintaPorras[i + 1];
-    const vali = seuraava ? `${p.min}–${seuraava.min - 1} kpl` : `${p.min}+ kpl`;
+    const yksiPorras = ASETUKSET.hintaPorras.length === 1;
+    const vali = yksiPorras ? 'jokainen vihko' : (seuraava ? `${p.min}–${seuraava.min - 1} kpl` : `${p.min}+ kpl`);
     rivit.push(`<tr><td>${vali}</td><td>${EUR.format(p.kplHinta)}</td></tr>`);
     edellinen = p;
   }
@@ -584,6 +604,8 @@ function paivitaPaperitiedotHinnastoon() {
 function paivitaAsetuksetNakyviin() {
   $('footerEmail').textContent = ASETUKSET.email;
   $('footerEmail').href = 'mailto:' + ASETUKSET.email;
+  $('ehdotEmail').textContent = ASETUKSET.email;
+  $('ehdotEmail').href = 'mailto:' + ASETUKSET.email;
   $('logoEmailTeksti').textContent = ASETUKSET.email;
   const mpNakyvissa = ASETUKSET.mobilepayKaytossa;
   $('mpValinta').classList.toggle('piilotettu', !mpNakyvissa);
@@ -866,6 +888,8 @@ $('tilauslomake').addEventListener('submit', async ev => {
 /* --- Alustus --- */
 $('footerEmail').textContent = ASETUKSET.email;
 $('footerEmail').href = 'mailto:' + ASETUKSET.email;
+$('ehdotEmail').textContent = ASETUKSET.email;
+$('ehdotEmail').href = 'mailto:' + ASETUKSET.email;
 $('logoEmailTeksti').textContent = ASETUKSET.email;
 lisaaNimirivi();
 piirraHinnasto();

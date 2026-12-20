@@ -264,6 +264,7 @@
           <div>
             <label for="asetusPostikulut">Postikulut (€)</label>
             <input type="number" id="asetusPostikulut" step="0.01" min="0">
+            <div class="huom" style="margin-top:2px">Sisällytä tähän myös pakkausmateriaalit — esim. pikkupaketti 5,90 € + kirjekuori ja teippi.</div>
           </div>
           <div>
             <label for="asetusSaaja">Tilisiirron saaja</label>
@@ -1320,9 +1321,7 @@ async function lataaAsetuksetNakyviin() {
   $('asetusLogoLisa').value = d0.logoLisahinta;
   $('hintaRivit').innerHTML = '';
   const oletusPorras = [
-    { min: 1, kplHinta: 3 },
-    { min: 5, kplHinta: 2.5 },
-    { min: 10, kplHinta: 2 },
+    { min: 1, kplHinta: 2 },
   ];
   oletusPorras.forEach(p => lisaaHintaRivi(p.min, p.kplHinta));
   $('aleRivit').innerHTML = '';
