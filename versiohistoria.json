@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.14",
+    "pvm": "20.12.2025",
+    "kuvaus": "Paperilaaduille näkyvyyskytkin — adminissa voi piilottaa laadun tilapäisesti lomakkeelta kun sitä ei ole varastossa, asetus säilyy myöhempää käyttöä varten"
+  },
+  {
     "versio": "1.13",
     "pvm": "20.12.2025",
     "kuvaus": "Paperilaadut: asiakas valitsee paperin tilauslomakkeella, admin hallinnoi laatuja ja lisähintoja (per vihko), hinta laskeutuu automaattisesti — paperitieto näkyy kortilla, kuitissa, mailissa ja hinnastossa"

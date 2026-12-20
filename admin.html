@@ -296,7 +296,7 @@
         <label style="margin-top:14px">Paperilaadut</label>
         <div id="paperiRivit"></div>
         <button type="button" id="lisaaPaperiRivi" style="background:none;border:1px dashed var(--vihrea);color:var(--vihrea-tumma);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:.88rem;font-weight:600">+ lisää paperilaatu</button>
-        <div class="huom">Ensimmäinen rivi on oletuspaperi (lisähinta 0 €). Asiakas valitsee paperin tilauslomakkeella — lisähinta lasketaan per vihko ja näkyy hintalaskurissa automaattisesti.</div>
+        <div class="huom">Ensimmäinen rivi on oletuspaperi (lisähinta 0 €). Asiakas valitsee paperin tilauslomakkeella — lisähinta lasketaan per vihko ja näkyy hintalaskurissa automaattisesti. Ota "näkyy"-rasti pois kun laatua ei ole varastossa — paperi piilotetaan lomakkeelta mutta säilyy asetuksissa myöhempää käyttöä varten.</div>
         <button class="paa" id="asetusTallenna">Tallenna asetukset</button>
         <div id="asetusTila" style="font-size:.85rem;color:var(--vihrea-tumma);margin-top:6px"></div>
       </div>
@@ -1315,7 +1315,7 @@ async function lataaAsetuksetNakyviin() {
   $('aleRivit').innerHTML = '';
   d0.alennuskoodit.forEach(k => lisaaAleRivi(k.koodi, k.prosentti));
   $('paperiRivit').innerHTML = '';
-  d0.paperit.forEach(p => lisaaPaperiRivi(p.nimi, p.lisahinta));
+  d0.paperit.forEach(p => lisaaPaperiRivi(p.nimi, p.lisahinta, !p.piilossa));
   try {
     const snap = await getDoc(doc(db, 'asetukset', 'yleiset'));
     if (!snap.exists()) return;
@@ -1338,7 +1338,7 @@ async function lataaAsetuksetNakyviin() {
     }
     if (Array.isArray(d.paperit)) {
       $('paperiRivit').innerHTML = '';
-      d.paperit.forEach(p => lisaaPaperiRivi(p.nimi, p.lisahinta));
+      d.paperit.forEach(p => lisaaPaperiRivi(p.nimi, p.lisahinta, !p.piilossa));
     }
   } catch (e) {
     console.warn('asetusten lataus epäonnistui', e);
@@ -1367,13 +1367,14 @@ function haeAleKoodit() {
   })).filter(k => k.koodi && k.prosentti > 0);
 }
 
-function lisaaPaperiRivi(nimi = '', lisahinta = '') {
+function lisaaPaperiRivi(nimi = '', lisahinta = '', nakyvissa = true) {
   const div = document.createElement('div');
   div.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:6px';
   div.innerHTML = `<input type="text" class="paperi-nimi" value="${String(nimi).replace(/"/g, '&quot;')}" placeholder="esim. paksumpi laserpaperi" style="width:260px">
     <span style="font-size:.85rem;white-space:nowrap">+</span>
     <input type="number" class="paperi-lisa" min="0" step="0.01" value="${lisahinta}" style="width:80px">
     <span style="font-size:.85rem">€/vihko</span>
+    <label style="font-size:.78rem;color:var(--harmaa);display:flex;align-items:center;gap:3px;margin:0;white-space:nowrap" title="Ota rasti pois kun laatua ei ole varastossa — se piilotetaan tilauslomakkeelta mutta pysyy asetuksissa"><input type="checkbox" class="paperi-nakyvissa"${nakyvissa ? ' checked' : ''} style="width:auto;margin:0"> näkyy</label>
     <button type="button" class="poista-pieni">poista</button>`;
   div.querySelector('.poista-pieni').addEventListener('click', () => div.remove());
   $('paperiRivit').appendChild(div);
@@ -1381,10 +1382,14 @@ function lisaaPaperiRivi(nimi = '', lisahinta = '') {
 $('lisaaPaperiRivi').addEventListener('click', () => lisaaPaperiRivi());
 
 function haePaperit() {
-  return [...document.querySelectorAll('#paperiRivit > div')].map(d => ({
-    nimi: d.querySelector('.paperi-nimi').value.trim(),
-    lisahinta: Math.max(0, parseFloat(String(d.querySelector('.paperi-lisa').value).replace(',', '.')) || 0),
-  })).filter(p => p.nimi);
+  return [...document.querySelectorAll('#paperiRivit > div')].map(d => {
+    const rivi = {
+      nimi: d.querySelector('.paperi-nimi').value.trim(),
+      lisahinta: Math.max(0, parseFloat(String(d.querySelector('.paperi-lisa').value).replace(',', '.')) || 0),
+    };
+    if (!d.querySelector('.paperi-nakyvissa').checked) rivi.piilossa = true;
+    return rivi;
+  }).filter(p => p.nimi);
 }
 
 function lisaaHintaRivi(min = '', hinta = '') {

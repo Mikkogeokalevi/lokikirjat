@@ -435,13 +435,13 @@ function aktiivinenAlennus() {
 function aktiivinenPaperi() {
   const valittu = document.querySelector('input[name=paperi]:checked');
   if (valittu) return { nimi: valittu.dataset.nimi, lisahinta: parseFloat(valittu.dataset.lisa) || 0 };
-  const eka = (ASETUKSET.paperit || [])[0];
+  const eka = (ASETUKSET.paperit || []).find(p => !p.piilossa);
   if (eka) return { nimi: String(eka.nimi), lisahinta: Number(eka.lisahinta) || 0 };
   return { nimi: '', lisahinta: 0 };
 }
 
 function piirraPaperiValinnat() {
-  const paperit = ASETUKSET.paperit || [];
+  const paperit = (ASETUKSET.paperit || []).filter(p => !p.piilossa);
   $('paperiOsio').classList.toggle('piilotettu', !paperit.length);
   if (!paperit.length) return;
   const aiemminValittu = document.querySelector('input[name=paperi]:checked');
@@ -555,7 +555,7 @@ async function lataaAsetukset() {
 }
 
 function paivitaPaperitiedotHinnastoon() {
-  const paperit = ASETUKSET.paperit || [];
+  const paperit = (ASETUKSET.paperit || []).filter(p => !p.piilossa);
   const el = $('paperitiedotHinnasto');
   if (!el) return;
   if (!paperit.length) { el.textContent = ''; return; }
