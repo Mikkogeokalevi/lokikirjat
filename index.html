@@ -30,6 +30,11 @@
   }
   .paanav a { color: #e8f5ec; text-decoration: none; font-weight: 600; }
   .paanav a:hover { text-decoration: underline; }
+  .kauppa-banneri { max-width: 640px; margin: 0 auto 8px; }
+  .kauppa-banneri img { width: 100%; display: block; border-radius: 10px; box-shadow: 0 1px 6px rgba(0,0,0,.22); }
+  .tk-kuvat { position: relative; width: 100%; height: 130px; background: #f4f6f5; border-radius: 8px; border: 1px solid var(--reunus); overflow: hidden; }
+  .tk-kuvat img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 1.1s ease; }
+  .tk-kuvat img.nakyvissa { opacity: 1; }
   .kori-maara {
     display: inline-block; background: #fff; color: var(--vihrea-tumma); border-radius: 999px;
     font-size: .75rem; font-weight: 800; padding: 1px 8px; margin-left: 4px;
@@ -180,6 +185,7 @@
 <body>
 
 <header>
+  <div class="kauppa-banneri"><img src="kauppa_banneri.jpg" alt="MIKKOKALEVIn geokätkön lokivihko"></div>
   <div class="paanav">
     <a href="index.html">kaikki tuotteet</a>
     <a href="kori.html">ostoskori<span class="kori-maara" id="koriMaara">0</span></a>
@@ -267,13 +273,32 @@ function esc(t) {
 /* --- Tuotegridi etusivulle --- */
 function piirraTuoteGridi() {
   const nakyvat = ASETUKSET.tuotteet.filter(t => !t.piilossa);
-  $('tuoteGridi').innerHTML = nakyvat.map(t => `
+  $('tuoteGridi').innerHTML = nakyvat.map(t => {
+    const kuvat = (t.kuvat && t.kuvat.length ? t.kuvat : (t.kuva ? [t.kuva] : []));
+    const kuvaHtml = kuvat.length
+      ? `<div class="tk-kuvat">${kuvat.map((k, i) => `<img src="${esc(k)}" alt="${esc(t.nimi)}"${i === 0 ? ' class="nakyvissa"' : ''}>`).join('')}</div>`
+      : '';
+    return `
     <a class="tuote-kortti" href="tuote.html?t=${encodeURIComponent(t.tunnus)}">
-      ${t.kuva ? `<img src="${esc(t.kuva)}" alt="${esc(t.nimi)}">` : ''}
+      ${kuvaHtml}
       <div class="tk-nimi">${esc(t.nimi)}</div>
       <div class="tk-hinta">${EUR.format(t.hinta)}/kpl</div>
       <div class="tk-kuvaus">${esc(t.lyhytKuvaus)}</div>
-    </a>`).join('');
+    </a>`;
+  }).join('');
+  // vuorottele korttien kuvat ristiinhäivytyksellä — porrastettu aloitus etteivät vaihdu yhtaikaa
+  document.querySelectorAll('.tk-kuvat').forEach((laatikko, korttiNro) => {
+    const kuvat = laatikko.querySelectorAll('img');
+    if (kuvat.length < 2) return;
+    let nakyva = 0;
+    setTimeout(() => {
+      setInterval(() => {
+        kuvat[nakyva].classList.remove('nakyvissa');
+        nakyva = (nakyva + 1) % kuvat.length;
+        kuvat[nakyva].classList.add('nakyvissa');
+      }, 4000);
+    }, 1400 * korttiNro);
+  });
 }
 
 /* oletuspaperi = ensimmainen nakyva laatu — perushinta sisaltaa sen */

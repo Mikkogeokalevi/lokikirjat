@@ -276,6 +276,9 @@
         <table class="kirjanpito"><thead><tr><th>Maksupvm</th><th>Tilaus</th><th>Tuote</th><th>Maksutapa</th><th>Viite</th><th style="text-align:right">Summa</th></tr></thead><tbody id="rapTulotLista"></tbody></table>
         <h3 style="font-size:.9rem;margin:14px 0 4px">Kulut</h3>
         <table class="kirjanpito"><thead><tr><th>Pvm</th><th>Kategoria</th><th>Selitys</th><th style="text-align:right">Summa</th></tr></thead><tbody id="rapKulutLista"></tbody></table>
+        <h3 style="font-size:.9rem;margin:14px 0 4px">Poistetut tilaukset (eivät sisälly tuloihin)</h3>
+        <p style="font-size:.78rem;color:#666;margin:0 0 4px">Poistetut tilaukset säilyvät numeroinnin selittämiseksi — tilausnumeroiden sarjassa voi olla aukkoja, koska poistettu numeroa ei käytetä uudelleen.</p>
+        <table class="kirjanpito"><thead><tr><th>Tilaus</th><th>Tilaaja</th><th>Poistopvm</th><th>Poiston syy</th></tr></thead><tbody id="rapPoistetutLista"></tbody></table>
       </div>
     </div>
 
@@ -662,7 +665,7 @@ document.querySelectorAll('.välilehdet button').forEach(b => {
   b.addEventListener('click', () => {
     document.querySelectorAll('.välilehdet button').forEach(x => x.classList.remove('aktiivinen'));
     b.classList.add('aktiivinen');
-    for (const v of ['tilaukset', 'kirjanpito', 'raportti', 'asetukset', 'versiot']) {
+    for (const v of ['tilaukset', 'poistetut', 'kirjanpito', 'raportti', 'asetukset', 'versiot']) {
       $('valilehti-' + v).classList.toggle('piilotettu', v !== b.dataset.valilehti);
     }
     if (b.dataset.valilehti === 'raportti') piirraRaportti();
@@ -1466,6 +1469,9 @@ function piirraTilaukset() {
   }));
   document.querySelectorAll('.poista').forEach(b => b.addEventListener('click', async () => {
     const t = tilaukset.find(x => x.id === b.dataset.id);
+    if (t && onMaksettu(t) && !hyvitysRiviData(t)) {
+      if (!confirm('HUOM: tilaus on merkitty maksetuksi eikä sille ole kirjattu hyvitystä!\n\nJos poistat sen, myyntitulo häviää kirjanpidosta vaikka raha on tililläsi.\nOikea tapa peruutukselle: kirjaa ensin hyvitys muokkaus-napista.\n\nPoistetaanko silti (esim. testitilaus)?')) return;
+    }
     const syy = prompt('Miksi tilaus poistetaan? (esim. testitilaus, asiakas pyysi poistoa)\nTilaus säilyy Poistetut-välilehdellä — numerointi ei katkea.');
     if (syy === null) return;
     if (!syy.trim()) { alert('Poisto keskeytetty — kirjoita syy.'); return; }
@@ -2006,6 +2012,14 @@ function piirraRaportti() {
     <td>${esc(k.pvm)}</td><td>${esc(k.kategoria)}</td><td>${esc(k.selitys)}</td><td class="summa kulu">${EUR.format(k.summa)}</td>
   </tr>`).join('') + `<tr class="yhteensa-rivi"><td colspan="3">Kulut yhteensä</td><td class="summa kulu">${EUR.format(kulusumma)}</td></tr>`
     : '<tr><td colspan=4>Ei kuluja tänä vuonna.</td></tr>';
+
+  // poistetut — numeroinnin auditointia varten: numeroa ei koskaan kayteta uudelleen
+  const rapPoistetut = tilaukset.filter(t => t.poistettu).sort((a, b) => (a.numero || 9999) - (b.numero || 9999));
+  $('rapPoistetutLista').innerHTML = rapPoistetut.length ? rapPoistetut.map(t => {
+    const poistoAika = Array.isArray(t.historia) ? t.historia.find(e => e.vaihe === 'poistettu') : null;
+    const pvm = poistoAika && poistoAika.aika && poistoAika.aika.toDate ? poistoAika.aika.toDate().toLocaleDateString('fi-FI') : '—';
+    return `<tr><td>${t.numero ? '#' + t.numero : '—'}</td><td>${esc(t.nimi || '—')}</td><td>${pvm}</td><td>${esc(t.poistoSelite || '—')}</td></tr>`;
+  }).join('') : '<tr><td colspan=4>Ei poistettuja tilauksia.</td></tr>';
 }
 $('raporttiVuosi').addEventListener('change', piirraRaportti);
 

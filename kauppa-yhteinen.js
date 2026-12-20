@@ -138,7 +138,10 @@ export const OLETUS_TUOTTEET = [
 <div class="esimerkit">
   <figure><img src="esimerkki_lokipaperi.png" alt="Esimerkki lokipaperin etupuolesta"><figcaption>Lokipaperin etupuoli — lehti on 105 × 297 mm</figcaption></figure>
 </div>
-<p><strong>Takapuoli:</strong> ohjeteksti löytäjälle, paikka kätkön GC-koodille, QR-koodi geocaching.comiin ja kolme palstaa lisää lokiviivoja — kapasiteettia riittää pitkäikäiseen kätköön.</p>
+<p><strong>Takapuoli:</strong> ohjeteksti löytäjälle, paikka kätkön GC-koodille, QR-koodi geocaching.comiin ja kolme palstaa lisää lokiviivoja — kapasiteettia riittää pitkäikäiseen kätköön:</p>
+<div class="esimerkit">
+  <figure><img src="esimerkki_lokipaperi_taka.png" alt="Esimerkki lokipaperin takapuolesta"><figcaption>Lokipaperin takapuoli — ohjeet ja lisää lokiviivoja</figcaption></figure>
+</div>
 <p><strong>Näin käytät:</strong> leikkaa tuloste leikkuuviivaa pitkin kahtia, taivuta tai rullaa lehti kätköpurkkiin sopivaksi — valmista. Sopii erityisen hyvin putkiloihin ja muihin pitkiin purkkeihin, joihin pikkuvihko ei mahdu.</p>`,
   },
 ];
@@ -146,7 +149,7 @@ export const OLETUS_TUOTTEET = [
 /* --- Tuoteluettelon normalisointi: varmistetaan kentat ja tyypit --- */
 export function normalisoiTuote(t) {
   if (!t || !t.tunnus || !t.nimi) return null;
-  return {
+  const tulos = {
     tunnus: String(t.tunnus).trim(),
     nimi: String(t.nimi).trim(),
     hinta: Number(t.hinta) || 0,
@@ -157,7 +160,23 @@ export function normalisoiTuote(t) {
     kansi: t.kansi !== false,
     piilossa: t.piilossa === true,
     sisaltoHtml: String(t.sisaltoHtml || ''),
+    kuvat: Array.isArray(t.kuvat) && t.kuvat.length ? t.kuvat.map(String) : null,
   };
+  // vuorottelevat esimerkkikuvat sisäänrakennetuille tuotetyypeille — etusivun kortti
+  // kierrättää niitä ristiinhäivytyksellä; kuva-kenttä pysyy ensimmäisenä yhteensopivuuden vuoksi
+  if (!tulos.kuvat) {
+    if (tulos.tyyppi === 'lokipaperi') tulos.kuvat = ['esimerkki_lokipaperi.png', 'esimerkki_lokipaperi_taka.png'];
+    else if (tulos.tyyppi === 'vihko') tulos.kuvat = ['esimerkki_tekstikansi.png', 'esimerkki_logokansi.jpg'];
+    else tulos.kuvat = tulos.kuva ? [tulos.kuva] : [];
+  }
+  // vanhoihin Firestore-tallenteisiin päivitysilssi: lokipaperin esittelystä puuttuu
+  // takapuolen esimerkkikuva — liitetään se takapuoli-kappaleen perään jos se puuttuu
+  if (tulos.tyyppi === 'lokipaperi' && tulos.sisaltoHtml && !tulos.sisaltoHtml.includes('esimerkki_lokipaperi_taka.png')) {
+    const ankkuri = 'kapasiteettia riittää pitkäikäiseen kätköön.</p>';
+    const lisays = ankkuri + '<div class="esimerkit"><figure><img src="esimerkki_lokipaperi_taka.png" alt="Esimerkki lokipaperin takapuolesta"><figcaption>Lokipaperin takapuoli — ohjeet ja lisää lokiviivoja</figcaption></figure></div>';
+    if (tulos.sisaltoHtml.includes(ankkuri)) tulos.sisaltoHtml = tulos.sisaltoHtml.replace(ankkuri, lisays);
+  }
+  return tulos;
 }
 
 export function normalisoiTuotteet(lista) {

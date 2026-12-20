@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.21",
+    "pvm": "20.12.2026",
+    "kuvaus": "Poistetut-välilehden korjaus ja visuaalinen viimeistely: Poistetut-välilehti ei avautunut lainkaan (puuttui välilehtien vaihtosilmukasta) — nyt poistetut tilaukset näkyvät numeroineen, syineen ja palautusnappeineen. Raporttiin lisätty poistettujen tilausten lista numeroinnin auditoimiseksi — tilausnumeroiden aukot selittyvät listalla. Maksetun tilauksen poisto varoittaa nyt jos hyvitystä ei ole kirjattu. Tuotekortit etusivulla vuorottelevat esimerkkikuvia ristiinhäivytyksellä (lokivihko: tekstikansi/logokansi — lokipaperi: etupuoli/takapuoli). Lokipaperin tuotesivulle lisätty takapuolen esimerkkikuva (päivittyy myös vanhoihin tallennettuihin asetuksiin automaattisesti). Kaupan ylätunnisteeksi lisätty mikkokalevi-banneri kaikille asiakassivuille."
+  },
+  {
     "versio": "1.20",
     "pvm": "20.12.2026",
     "kuvaus": "Oikeat pankkiviitteet ja tilausnumerointi: viitenumerot ovat nyt virallisia suomalaisia pankkiviitteitä (4-numeroinen, tarkistenumero painotettuna 7-3-1 — asiakas voi kirjoittaa verkkopankin viitekenttään, pankki tarkistaa automaattisesti). Tilaukset saavat automaattisen järjestysnumeron aikajärjestyksessä (migraatio adminin avauksessa — vanhin tilaus #1). Ostoskori ja kassa ovat nyt oma sivunsa kori.html — etusivulla ja tuotesivuilla yläpalkin ostoskori-linkki kpl-luvulla. Hinnastossa perushinnat sisältävät paperilaadun maininnan. Admin: pehmeä poisto — poistettu tilaus kysyy syyn ja säilyy uudella Poistetut-välilehdellä (numerointi ei katkea, palautus mahdollinen), peruutus kysyy syyn ja näyttää sen kortilla, hyvitys (koko tai osittainen) kirjataan muokkausmodaalissa määränä+päivänä+perusteena ja näkyy kortilla, kirjanpidossa ja raportissa omana rivinään. Kirjanpito ja raportti näyttävät tuotteet nimimerkkien sijaan, tilausnumeron ja viitteen — hyvitykset vähennetään nettotuloista ja peruutettu+maksettu-tilauksen tulo säilyy kirjassa palautuksen ohessa. CSV-vienti sisältää hyvitykset. Duplikaattiviitenumeroista varoitetaan kortilla jos kahdella maksamattomalla sattuu sama viite. Kuittiin tuli tilausnumero."

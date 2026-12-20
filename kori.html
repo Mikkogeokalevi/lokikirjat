@@ -29,6 +29,8 @@
   }
   .paanav a { color: #e8f5ec; text-decoration: none; font-weight: 600; }
   .paanav a:hover { text-decoration: underline; }
+  .kauppa-banneri { max-width: 640px; margin: 0 auto 8px; }
+  .kauppa-banneri img { width: 100%; display: block; border-radius: 10px; box-shadow: 0 1px 6px rgba(0,0,0,.22); }
   .kori-maara {
     display: inline-block; background: #fff; color: var(--vihrea-tumma); border-radius: 999px;
     font-size: .75rem; font-weight: 800; padding: 1px 8px; margin-left: 4px;
@@ -120,6 +122,7 @@
 <body>
 
 <header>
+  <div class="kauppa-banneri"><img src="kauppa_banneri.jpg" alt="MIKKOKALEVIn geokätkön lokivihko"></div>
   <div class="paanav">
     <a href="index.html">← jatka ostoksia</a>
     <a href="kori.html">ostoskori<span class="kori-maara" id="koriMaara">0</span></a>
