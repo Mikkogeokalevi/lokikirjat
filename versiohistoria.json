@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.22",
+    "pvm": "20.12.2026",
+    "kuvaus": "Sesonkibannerit: kaupan ylätunnisteen banneri vaihtuu automaattisesti vuodenajan ja juhlapäivien mukaan — 14 eri banneria (joulu 21.–27.12, uusivuosi 28.12–3.1, revontulet, talvi, kevät, kesä, syksy, halloween, sumu, myrsky, vesisade, yö...). Pääsiäinen ja juhannus lasketaan automaattisesti oikeille päiville joka vuosi — kalenteria ei tarvitse koskaan päivittää käsin."
+  },
+  {
     "versio": "1.21",
     "pvm": "20.12.2026",
     "kuvaus": "Poistetut-välilehden korjaus ja visuaalinen viimeistely: Poistetut-välilehti ei avautunut lainkaan (puuttui välilehtien vaihtosilmukasta) — nyt poistetut tilaukset näkyvät numeroineen, syineen ja palautusnappeineen. Raporttiin lisätty poistettujen tilausten lista numeroinnin auditoimiseksi — tilausnumeroiden aukot selittyvät listalla. Maksetun tilauksen poisto varoittaa nyt jos hyvitystä ei ole kirjattu. Tuotekortit etusivulla vuorottelevat esimerkkikuvia ristiinhäivytyksellä (lokivihko: tekstikansi/logokansi — lokipaperi: etupuoli/takapuoli). Lokipaperin tuotesivulle lisätty takapuolen esimerkkikuva (päivittyy myös vanhoihin tallennettuihin asetuksiin automaattisesti). Kaupan ylätunnisteeksi lisätty mikkokalevi-banneri kaikille asiakassivuille."

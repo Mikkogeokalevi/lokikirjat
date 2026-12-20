@@ -278,3 +278,79 @@ export function yhdistaAsetukset(d, ASETUKSET) {
   if (Array.isArray(d.tuotteet)) A.tuotteet = normalisoiTuotteet(d.tuotteet);
   return A;
 }
+
+/* ============ Sesonkibannerit ============
+   Vuosikalenteri: kiinteät ikkunat + laskennalliset pyhäpäivät.
+   Kuvat ovat bannerit/-kansiossa; oletus kauppa_banneri.jpg jos mikään ei osu. */
+
+// pääsiäissunnuntai — Anonymous Gregorian -algoritmi
+function paasiaissunnuntai(vuosi) {
+  const a = vuosi % 19, b = Math.floor(vuosi / 100), c = vuosi % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const kk = Math.floor((h + l - 7 * m + 114) / 31);
+  const pv = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(vuosi, kk - 1, pv);
+}
+
+// juhannuspäivä = lauantai välillä 20.–26.6.
+function juhannuspaiva(vuosi) {
+  for (let pv = 20; pv <= 26; pv++) {
+    const d = new Date(vuosi, 5, pv);
+    if (d.getDay() === 6) return d;
+  }
+  return new Date(vuosi, 5, 20);
+}
+
+// kiinteät ikkunat — muoto [alkuKkPv, loppuKkPv, tiedosto]; vuoden yli kiertävät tuetaan
+const KAUSI_KALENTERI = [
+  [1228,  103, 'mk_banneri_uusivuosi.jpg'],  // 28.12–3.1 (kiertää vuodenvaihteen)
+  [ 104,  131, 'mk_banneri_revontulet.jpg'], // 4.1–31.1 kaamoksen revontulet
+  [ 201,  315, 'mk_banneri_talvi.jpg'],      // 1.2–15.3 talvi
+  [ 316,  531, 'mk_banneri_kevat.jpg'],      // 16.3–31.5 kevät
+  [ 601,  815, 'mk_banneri_kesa.jpg'],       // 1.6–15.8 kesä
+  [ 816,  831, 'mk_banneri_vesisade.jpg'],   // 16.8–31.8 elokuun sateet
+  [ 901, 1015, 'mk_banneri_syksy.jpg'],      // 1.9–15.10 syksy
+  [1016, 1027, 'mk_banneri_myrsky.jpg'],     // 16.10–27.10 myrskyä
+  [1028, 1101, 'mk_banneri_halloween.jpg'],  // 28.10–1.11 halloween
+  [1102, 1115, 'mk_banneri_sumu.jpg'],       // 2.11–15.11 sumua
+  [1116, 1220, 'mk_banneri_yo.jpg'],         // 16.11–20.12 pimeää
+  [1221, 1227, 'mk_banneri_joulu.jpg'],      // 21.12–27.12 joulu
+];
+
+export function kausibanneri(pvm = new Date()) {
+  const vuosi = pvm.getFullYear();
+  const tanan = (pvm.getMonth() + 1) * 100 + pvm.getDate();
+
+  // laskennalliset pyhät ohittavat kiinteän kalenterin
+  const paas = paasiaissunnuntai(vuosi);
+  const paasAlku = new Date(paas); paasAlku.setDate(paas.getDate() - 7);   // viikko ennen
+  const paasLoppu = new Date(paas); paasLoppu.setDate(paas.getDate() + 4); // +4 pv jälkeen
+  if (pvm >= paasAlku && pvm <= paasLoppu) return 'bannerit/mk_banneri_paasiainen.jpg';
+
+  const juh = juhannuspaiva(vuosi);
+  const juhAlku = new Date(juh); juhAlku.setDate(juh.getDate() - 3);       // keskiviikosta
+  const juhLoppu = new Date(juh); juhLoppu.setDate(juh.getDate() + 1);     // sunnuntaihin
+  if (pvm >= juhAlku && pvm <= juhLoppu) return 'bannerit/mk_banneri_juhannus.jpg';
+
+  for (const [alku, loppu, tiedosto] of KAUSI_KALENTERI) {
+    const osuu = alku <= loppu
+      ? (tanan >= alku && tanan <= loppu)
+      : (tanan >= alku || tanan <= loppu);
+    if (osuu) return 'bannerit/' + tiedosto;
+  }
+  return 'kauppa_banneri.jpg';
+}
+
+// asetetaan automaattisesti kaikille sivuille joilla on .kauppa-banneri img
+if (typeof document !== 'undefined') {
+  const aseta = () => {
+    const img = document.querySelector('.kauppa-banneri img');
+    if (img) img.src = kausibanneri();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', aseta);
+  else aseta();
+}
+
