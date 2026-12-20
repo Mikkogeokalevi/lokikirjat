@@ -71,6 +71,10 @@
     border-radius: 8px; font-size: .95rem;
   }
   .hintalaskuri .summa { font-size: 1.25rem; font-weight: 700; color: var(--vihrea-tumma); }
+  .alennus-palaute { font-size: .85rem; margin: 4px 0 8px; font-weight: 600; }
+  .alennus-palaute.ok { color: var(--vihrea-tumma); }
+  .alennus-palaute.huono { color: #b0392e; }
+  .hintalaskuri .ale-rivi td { color: var(--vihrea-tumma); }
   .hintalaskuri table { width: 100%; border-collapse: collapse; }
   .hintalaskuri td { padding: 2px 0; }
   .hintalaskuri td:last-child { text-align: right; white-space: nowrap; }
@@ -102,7 +106,9 @@
   .huomio-pieni { font-size: .8rem; color: var(--harmaa); margin-top: 12px; }
   footer { text-align: center; color: var(--harmaa); font-size: .85rem; padding: 18px 16px 30px; }
   footer a { color: var(--vihrea); }
-  ol.vaiheet { margin: 8px 0 8px 20px; }
+  .mita-saat .osa { margin: 14px 0 18px; }
+  .mita-saat .osa-teksti { margin-bottom: 6px; }
+  .mita-saat .esimerkit { margin: 4px 0 0; }
   ol.vaiheet li { margin-bottom: 4px; }
 </style>
 </head>
@@ -118,33 +124,44 @@
 <section>
   <h2>Mitä saat</h2>
   <p>Jokainen vihko on leikattu ja nitottu käsin. Vihkossa on:</p>
-  <ol class="vaiheet">
-    <li><strong>Kansi</strong> nimimerkilläsi tai omalla logollasi — kirjainkoko säilyy täsmälleen kuten sen kirjoitat (esim. <em>mikkokalevi</em> pienillä)</li>
-    <li><strong>FTF-sivu</strong> kannen takana ensimmäisen löytäjän juhlistamiseksi</li>
-    <li><strong>Lokisivut</strong> — 9 kirjausta per sivu, yhteensä 69 kirjattavaa sivua, ja nimimerkkisi tulostuu jokaisen sivun alalaitaan</li>
-    <li><strong>Infosivu</strong> takakannessa: löytäjäopas, paikka kätkön GC-koodille ja QR-koodi geocaching.comiin</li>
-  </ol>
-  <div class="esimerkit">
-    <figure>
-      <img src="esimerkki_tekstikansi.png" alt="Esimerkki tekstikannesta">
-      <figcaption>Tekstikansi: nimimerkki isona tekstinä</figcaption>
-    </figure>
-    <figure>
-      <img src="esimerkki_logokansi.jpg" alt="Esimerkki logokannesta">
-      <figcaption>Logokansi: oma kuvasi / logosi kannessa</figcaption>
-    </figure>
-    <figure>
-      <img src="esimerkki_ftf.png" alt="Esimerkki FTF-sivusta">
-      <figcaption>FTF-sivu kannen sisäpuolella — ensimmäinen löytäjä saa juhlistaa löydönsä</figcaption>
-    </figure>
-    <figure>
-      <img src="esimerkki_lokisivu.png" alt="Esimerkki lokisivusta">
-      <figcaption>Lokisivuja — 9 kirjausta per sivu ja nimimerkkisi jokaisen alalaidassa</figcaption>
-    </figure>
-    <figure>
-      <img src="esimerkki_infosivu.png" alt="Esimerkki infosivusta">
-      <figcaption>Infosivu takakannen sisäpuolella — löytäjäopas, paikka GC-koodille ja QR-koodi</figcaption>
-    </figure>
+  <div class="mita-saat">
+    <div class="osa">
+      <p class="osa-teksti"><strong>1. Kansi</strong> nimimerkilläsi tai omalla logollasi — kirjainkoko säilyy täsmälleen kuten sen kirjoitat (esim. <em>mikkokalevi</em> pienillä):</p>
+      <div class="esimerkit">
+        <figure>
+          <img src="esimerkki_tekstikansi.png" alt="Esimerkki tekstikannesta">
+          <figcaption>Tekstikansi: nimimerkki isona tekstinä</figcaption>
+        </figure>
+        <figure>
+          <img src="esimerkki_logokansi.jpg" alt="Esimerkki logokannesta">
+          <figcaption>Logokansi: oma kuvasi tai logosi</figcaption>
+        </figure>
+      </div>
+    </div>
+    <div class="osa">
+      <p class="osa-teksti"><strong>2. FTF-sivu</strong> kannen takana — ensimmäinen löytäjä saa juhlistaa löydönsä:</p>
+      <div class="esimerkit">
+        <figure>
+          <img src="esimerkki_ftf.png" alt="Esimerkki FTF-sivusta">
+        </figure>
+      </div>
+    </div>
+    <div class="osa">
+      <p class="osa-teksti"><strong>3. Lokisivut</strong> — 9 kirjausta per sivu, yhteensä 69 kirjattavaa sivua, ja nimimerkkisi tulostuu jokaisen sivun alalaitaan:</p>
+      <div class="esimerkit">
+        <figure>
+          <img src="esimerkki_lokisivu.png" alt="Esimerkki lokisivusta">
+        </figure>
+      </div>
+    </div>
+    <div class="osa">
+      <p class="osa-teksti"><strong>4. Infosivu</strong> takakannessa — löytäjäopas, paikka kätkön GC-koodille ja QR-koodi geocaching.comiin:</p>
+      <div class="esimerkit">
+        <figure>
+          <img src="esimerkki_infosivu.png" alt="Esimerkki infosivusta">
+        </figure>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -155,6 +172,7 @@
     <tbody id="hintaRivit"></tbody>
   </table>
   <p class="vinkki" id="postitiedotHinnasto"></p>
+  <p class="huomio-pieni">Harrastelijan tekemää — myynti on arvonlisäverotonta vähäistä toimintaa (liikevaihto alle 20&nbsp;000&nbsp;€/vuosi), joten hintoihin ei lisätä arvonlisäveroa.</p>
 </section>
 
 <section id="lomakeOsio">
@@ -238,6 +256,10 @@
       <label>Älä täytä tätä <input type="text" name="botcheck" tabindex="-1" autocomplete="off"></label>
     </div>
 
+    <label for="alennuskoodi">Alennuskoodi <span class="vapaaehtoinen">(vapaaehtoinen)</span></label>
+    <input type="text" id="alennuskoodi" placeholder="jos sinulla on koodi" autocomplete="off" style="max-width:220px;text-transform:uppercase">
+    <div id="alennusPalaute" class="alennus-palaute piilotettu"></div>
+
     <div class="hintalaskuri" id="hintalaskuri"></div>
 
     <button type="submit" class="laheta" id="lahetaNappi">Lähetä tilaus</button>
@@ -309,6 +331,7 @@ const ASETUKSET = {
   mobilepayKaytossa: false,
   mobilepayNumero: CONFIG.mobilepayNumero,
   hintaPorras: CONFIG.hintaPorras,
+  alennuskoodit: [],
 };
 
 // Suomalainen viitenumero — pohja aikaleimasta + virallinen tarkiste (painot 7,3,1)
@@ -391,6 +414,15 @@ function piirraHinnasto() {
   }
 }
 
+// palauttaa null jos kentta tyhja, {ok:true,...} jos kelvollinen koodi, {ok:false} jos tuntematon
+function aktiivinenAlennus() {
+  const syote = ($('alennuskoodi') ? $('alennuskoodi').value : '').trim().toUpperCase();
+  if (!syote) return null;
+  const loytyi = (ASETUKSET.alennuskoodit || []).find(k => String(k.koodi).toUpperCase() === syote);
+  if (!loytyi) return { ok: false };
+  return { ok: true, koodi: String(loytyi.koodi).toUpperCase(), prosentti: Number(loytyi.prosentti) || 0 };
+}
+
 function laskeJaNaytaHinta() {
   const rivit = typeof haeRivit === 'function' && document.querySelector('.nimirivi') ? haeRivit() : [{ maara: 1 }];
   const maara = rivit.reduce((a, r) => a + r.maara, 0);
@@ -398,14 +430,34 @@ function laskeJaNaytaHinta() {
   const kpl = kplHinta(maara);
   const vihkot = kpl * maara;
   const postit = posti ? ASETUKSET.postikulut : 0;
-  const summa = vihkot + postit;
+  const valisumma = vihkot + postit;
+  const ale = aktiivinenAlennus();
+  let aleEuro = 0;
+  if (ale && ale.ok) aleEuro = Math.round(valisumma * ale.prosentti) / 100;
+  const summa = Math.round((valisumma - aleEuro) * 100) / 100;
+  // palaute koodin tilasta
+  const palaute = $('alennusPalaute');
+  if (palaute) {
+    if (!ale) {
+      palaute.classList.add('piilotettu');
+    } else if (ale.ok) {
+      palaute.classList.remove('piilotettu', 'huono');
+      palaute.classList.add('ok');
+      palaute.textContent = `Koodi ${ale.koodi} käytössä — alennus ${ale.prosentti} %`;
+    } else {
+      palaute.classList.remove('piilotettu', 'ok');
+      palaute.classList.add('huono');
+      palaute.textContent = 'Tuntematon koodi — tarkista kirjoitusasu';
+    }
+  }
   $('hintalaskuri').innerHTML = `
     <table>
       <tr><td>${maara} × vihko (${EUR.format(kpl)}/kpl)</td><td>${EUR.format(vihkot)}</td></tr>
       ${posti ? `<tr><td>Postikulut</td><td>${EUR.format(postit)}</td></tr>` : ''}
+      ${aleEuro ? `<tr class="ale-rivi"><td>Alennus ${ale.koodi} (−${ale.prosentti} %)</td><td>−${EUR.format(aleEuro)}</td></tr>` : ''}
       <tr><td><span class="summa">Yhteensä</span></td><td><span class="summa">${EUR.format(summa)}</span></td></tr>
     </table>`;
-  return { maara, kpl, vihkot, postit, summa };
+  return { maara, kpl, vihkot, postit, summa, aleKoodi: ale && ale.ok ? ale.koodi : '', aleProsentti: ale && ale.ok ? ale.prosentti : 0, aleEuro };
 }
 
 /* --- Ehdolliset kentät --- */
@@ -455,6 +507,7 @@ async function lataaAsetukset() {
     if (d.maksunsaaja) ASETUKSET.maksunsaaja = d.maksunsaaja;
     if (typeof d.mobilepayKaytossa === 'boolean') ASETUKSET.mobilepayKaytossa = d.mobilepayKaytossa;
     if (typeof d.postitusKaytossa === 'boolean') ASETUKSET.postitusKaytossa = d.postitusKaytossa;
+    if (Array.isArray(d.alennuskoodit)) ASETUKSET.alennuskoodit = d.alennuskoodit.filter(k => k.koodi && k.prosentti > 0);
     if (d.mobilepayNumero) ASETUKSET.mobilepayNumero = d.mobilepayNumero;
     if (Array.isArray(d.hintaPorras) && d.hintaPorras.length && d.hintaPorras.every(p => p.min >= 1 && p.kplHinta >= 0)) {
       ASETUKSET.hintaPorras = [...d.hintaPorras].sort((a, b) => a.min - b.min);
@@ -546,12 +599,14 @@ function rakennaKuitti(tilaus, hinta) {
     `Kansi: ${tilaus.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstikansi'}`,
     `Yhteensä: ${tilaus.maara} kpl`,
     `Toimitus: ${tilaus.toimitustapa}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
+    tilaus.alennuskoodi ? `Alennuskoodi: ${tilaus.alennuskoodi} (−${tilaus.alennusProsentti} %)` : ``,
     ``,
     `MAKSUOHJEET`,
     ...maksuohjeTekstit(tilaus, hinta.summa),
     ``,
     `Tilaaja: ${tilaus.nimi} (${tilaus.email})`,
     ``,
+    `Arvonlisäverotonta myyntiä (vähäinen toiminta — ei alv-velvollisuutta).`,
     `Säilytä tämä kuitti kunnes vihkot ovat sinulla.`,
     `Kysymykset: mikkogeokalevi@gmail.com`,
   ].join('\n');
@@ -574,6 +629,7 @@ async function lahetaEmail(tilaus, hinta) {
     `Toimitus: ${tilaus.toimitustapa}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
     `Maksu: ${tilaus.maksutapa}`,
     `Summa: ${EUR.format(hinta.summa)}`,
+    tilaus.alennuskoodi ? `Alennuskoodi: ${tilaus.alennuskoodi} (−${tilaus.alennusProsentti} %)` : ``,
     ``,
     `Tilaaja: ${tilaus.nimi}`,
     `Email: ${tilaus.email}`,
@@ -675,6 +731,8 @@ $('tilauslomake').addEventListener('submit', async ev => {
     maksutapa: document.querySelector('input[name=maksutapa]:checked').value,
     lisatiedot: $('lisatiedot').value.trim(),
     summa: hinta.summa,
+    alennuskoodi: hinta.aleKoodi || null,
+    alennusProsentti: hinta.aleProsentti || 0,
   };
 
   const nappi = $('lahetaNappi');
@@ -739,6 +797,7 @@ lisaaNimirivi();
 piirraHinnasto();
 paivitaNakyvyydet();
 laskeJaNaytaHinta();
+$('alennuskoodi').addEventListener('input', laskeJaNaytaHinta);
 $('kuittiNappi').addEventListener('click', () => {
   if (!viimeisinKuitti) return;
   const blob = new Blob(['\ufeff' + viimeisinKuitti.teksti], { type: 'text/plain;charset=utf-8' });

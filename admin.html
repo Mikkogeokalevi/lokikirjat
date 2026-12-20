@@ -280,6 +280,10 @@
         <div id="hintaRivit"></div>
         <button type="button" class="lisaa-rivi" id="lisaaHintaRivi" style="background:none;border:1px dashed var(--vihrea);color:var(--vihrea-tumma);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:.88rem;font-weight:600">+ lisää porras</button>
         <div class="huom">Esimerkiksi: alkaen 1 kpl → 3 €/kpl, alkaen 5 kpl → 2,50 €/kpl. Tilaaja saa aina sen portaan hinnan, mihin yhteismäärä riittää.</div>
+        <label style="margin-top:14px">Alennuskoodit</label>
+        <div id="aleRivit"></div>
+        <button type="button" id="lisaaAleRivi" style="background:none;border:1px dashed var(--vihrea);color:var(--vihrea-tumma);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:.88rem;font-weight:600">+ lisää koodi</button>
+        <div class="huom">Asiakas syöttää koodin tilauslomakkeella ja saa prosenttialennuksen loppusummasta. Koodi ei ole kirjainkokoherkkä.</div>
         <button class="paa" id="asetusTallenna">Tallenna asetukset</button>
         <div id="asetusTila" style="font-size:.85rem;color:var(--vihrea-tumma);margin-top:6px"></div>
       </div>
@@ -594,6 +598,66 @@ Toni Kauppinen / mikkokalevi`;
   return `mailto:${encodeURIComponent(t.email)}?subject=${encodeURIComponent(aihe)}&body=${encodeURIComponent(teksti)}`;
 }
 
+/* ---------- Kuitti adminissa — sama muoto kuin asiakkaan vahvistuksessa ---------- */
+function maksuohjeTekstitAdmin(t) {
+  const viite = viiteNakyvin(t.viite);
+  const summa = EUR.format(t.summa || 0);
+  if (t.maksutapa === 'käteinen') {
+    return [
+      `Maksu käteisellä luovutuksen yhteydessä`,
+      `Summa: ${summa}`,
+      `Ei ennakkomaksua.`,
+    ];
+  }
+  if (t.maksutapa === 'mobilepay') {
+    return [
+      `Maksa MobilePaylla`,
+      `Numero: ${asetuksetData.mobilepayNumero || ''}`,
+      `Summa: ${summa}`,
+      `Viesti: ${viite}`,
+    ];
+  }
+  return [
+    `Maksa tilisiirtona`,
+    `Saaja: ${asetuksetData.maksunsaaja || 'Toni Kauppinen'}`,
+    `Tilinumero: ${asetuksetData.tilinumeroIban || ''}`,
+    `Summa: ${summa}`,
+    `Viitenumero: ${viite}`,
+    `Kirjoita viitenumero huolellisesti — sen perusteella maksu yhdistetään tilaukseen.`,
+  ];
+}
+
+function rakennaKuittiAdmin(t) {
+  const pvm = t.luotu && t.luotu.toDate
+    ? t.luotu.toDate().toLocaleString('fi-FI', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : '—';
+  const nimimerkit = (t.rivit && t.rivit.length ? t.rivit : [{ nimimerkki: t.nimimerkki, maara: t.maara }])
+    .map(r => `  ${r.nimimerkki} — ${r.maara} kpl`).join('\n');
+  return [
+    `LOKIVIHKOTILAUKSEN KUITTI`,
+    `mikkokalevi — mikkogeokalevi.github.io/lokikirjat`,
+    `Tilaus tehty: ${pvm}`,
+    ``,
+    `VIITENUMERO: ${viiteNakyvin(t.viite)}`,
+    ``,
+    `TILAUS`,
+    `Nimimerkit:`,
+    nimimerkit,
+    `Kansi: ${t.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstikansi'}`,
+    `Yhteensä: ${t.maara} kpl`,
+    `Toimitus: ${t.toimitustapa}` + (t.osoite ? ` — ${t.osoite}` : '') + (t.tapaaminenTiedot ? ` — ${t.tapaaminenTiedot}` : ''),
+    t.alennuskoodi ? `Alennuskoodi: ${t.alennuskoodi} (−${t.alennusProsentti || 0} %)` : ``,
+    ``,
+    `MAKSUOHJEET`,
+    ...maksuohjeTekstitAdmin(t),
+    ``,
+    `Tilaaja: ${t.nimi} (${t.email})`,
+    ``,
+    `Arvonlisäverotonta myyntiä (vähäinen toiminta — ei alv-velvollisuutta).`,
+    `Kysymykset: ${asetuksetData.email || 'mikkogeokalevi@gmail.com'}`,
+  ].join('\n');
+}
+
 /* ---------- Tilauksen muokkaus ---------- */
 let muokattavaId = null;
 
@@ -769,6 +833,7 @@ function piirraTilaukset() {
       `Maksu: ${t.maksutapa}`,
       `Yhteys: ${t.email}${t.puhelin ? ' · ' + t.puhelin : ''}`,
       t.lisatiedot ? `Lisätiedot: ${t.lisatiedot}` : '',
+      t.alennuskoodi ? `Alennuskoodi: ${t.alennuskoodi} (−${t.alennusProsentti || 0} %)` : '',
     ].filter(Boolean).join('\n');
 
     // aikajana — kaikki merkatut vaiheet aikaleimoineen
@@ -831,7 +896,9 @@ function piirraTilaukset() {
       ${osoiteLohko}
       <div class="tilaus-tiedot">${esc(muutTiedot)}</div>
       ${ajanjanaLohko}
-      <div class="viesti-lohko">Viesti asiakkaalle: ${viestiNapit.join('')}</div>
+      <div class="viesti-lohko">Viesti asiakkaalle: ${viestiNapit.join('')}
+        <button class="viesti-nappi kuitti-lataa" data-id="${t.id}">⬇ kuitti</button>
+      </div>
       ${tunnusRivi}
       <div class="tilaus-summa">${EUR.format(t.summa || 0)}${maksuVaroitus}</div>
       <div class="tilanapit">
@@ -863,6 +930,16 @@ function piirraTilaukset() {
   document.querySelectorAll('.viesti-nappi[data-viesti]').forEach(b => b.addEventListener('click', () => {
     const t = tilaukset.find(x => x.id === b.dataset.id);
     if (t) window.location.href = rakennaViesti(t, b.dataset.viesti);
+  }));
+  document.querySelectorAll('.kuitti-lataa').forEach(b => b.addEventListener('click', () => {
+    const t = tilaukset.find(x => x.id === b.dataset.id);
+    if (!t) return;
+    const blob = new Blob(['\ufeff' + rakennaKuittiAdmin(t)], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `lokivihkokuitti-${t.viite || 'tilaus'}.txt`;
+    a.click();
+    URL.revokeObjectURL(a.href);
   }));
   document.querySelectorAll('.tunnus-tallenna').forEach(b => b.addEventListener('click', async () => {
     const input = document.querySelector(`.tunnus-input[data-id="${b.dataset.id}"]`);
@@ -906,7 +983,13 @@ async function lataaAsetuksetNakyviin() {
     maksunsaaja: 'Toni Kauppinen',
     mobilepayKaytossa: false,
     mobilepayNumero: '',
+    alennuskoodit: [
+      { koodi: 'ALE5', prosentti: 5 },
+      { koodi: 'ALE10', prosentti: 10 },
+      { koodi: 'ALE15', prosentti: 15 },
+    ],
   };
+  asetuksetData = { ...d0 };
   $('asetusEmail').value = d0.email;
   $('asetusPostikulut').value = d0.postikulut;
   $('asetusIban').value = d0.tilinumeroIban;
@@ -921,6 +1004,8 @@ async function lataaAsetuksetNakyviin() {
     { min: 10, kplHinta: 2 },
   ];
   oletusPorras.forEach(p => lisaaHintaRivi(p.min, p.kplHinta));
+  $('aleRivit').innerHTML = '';
+  d0.alennuskoodit.forEach(k => lisaaAleRivi(k.koodi, k.prosentti));
   try {
     const snap = await getDoc(doc(db, 'asetukset', 'yleiset'));
     if (!snap.exists()) return;
@@ -936,9 +1021,36 @@ async function lataaAsetuksetNakyviin() {
       $('hintaRivit').innerHTML = '';
       [...d.hintaPorras].sort((x, y) => x.min - y.min).forEach(p => lisaaHintaRivi(p.min, p.kplHinta));
     }
+    asetuksetData = { ...asetuksetData, ...d };
+    if (Array.isArray(d.alennuskoodit)) {
+      $('aleRivit').innerHTML = '';
+      d.alennuskoodit.forEach(k => lisaaAleRivi(k.koodi, k.prosentti));
+    }
   } catch (e) {
     console.warn('asetusten lataus epäonnistui', e);
   }
+}
+
+// asetukset muistiin kuittien muodostusta varten
+let asetuksetData = {};
+
+function lisaaAleRivi(koodi = '', prosentti = '') {
+  const div = document.createElement('div');
+  div.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:6px';
+  div.innerHTML = `<input type="text" class="ale-koodi" value="${koodi}" placeholder="esim. ALE10" style="width:130px;text-transform:uppercase">
+    <input type="number" class="ale-prosentti" min="1" max="100" step="1" value="${prosentti}" style="width:70px">
+    <span style="font-size:.85rem">%</span>
+    <button type="button" class="poista-pieni">poista</button>`;
+  div.querySelector('.poista-pieni').addEventListener('click', () => div.remove());
+  $('aleRivit').appendChild(div);
+}
+$('lisaaAleRivi').addEventListener('click', () => lisaaAleRivi());
+
+function haeAleKoodit() {
+  return [...document.querySelectorAll('#aleRivit > div')].map(d => ({
+    koodi: d.querySelector('.ale-koodi').value.trim().toUpperCase(),
+    prosentti: Math.min(100, Math.max(1, parseInt(d.querySelector('.ale-prosentti').value) || 0)),
+  })).filter(k => k.koodi && k.prosentti > 0);
 }
 
 function lisaaHintaRivi(min = '', hinta = '') {
@@ -978,7 +1090,17 @@ $('asetusTallenna').addEventListener('click', async () => {
       postitusKaytossa: $('asetusPostitusKaytossa').checked,
       mobilepayNumero: $('asetusMpNumero').value.trim(),
       hintaPorras: haeHintaPorras(),
+      alennuskoodit: haeAleKoodit(),
     }, { merge: true });
+    asetuksetData = {
+      ...asetuksetData,
+      email: $('asetusEmail').value.trim(),
+      postikulut: isNaN(postikulut) ? 0 : postikulut,
+      tilinumeroIban: $('asetusIban').value.trim(),
+      maksunsaaja: $('asetusSaaja').value.trim(),
+      mobilepayNumero: $('asetusMpNumero').value.trim(),
+      alennuskoodit: haeAleKoodit(),
+    };
     $('asetusTila').textContent = 'Asetukset tallennettu — tilaussivulla voimassa heti.';
     setTimeout(() => { $('asetusTila').textContent = ''; }, 4000);
   } catch (e) {
