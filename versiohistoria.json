@@ -2,7 +2,7 @@
   {
     "versio": "1.11",
     "pvm": "20.12.2026",
-    "kuvaus": "Tilausvaiheet uusittu aikajanaksi: jokainen vaihe (valmistus aloitettu, vihkot valmiit, ilmoitettu asiakkaalle, maksu saapunut, luovutettu/postitettu) kirjautuu tarkalla ajankohdalla ja näkyy tilauskortilla; vain toimitustavalle sopivat vaiheet tarjolla; kaikkia vaiheita ja aikoja voi muokata; maksu puuttuu -varoitus; kirjanpitoon tulot-listaus ja kulujen muokkaus; postituksen piilotusasetuksen lukuvika korjattu"
+    "kuvaus": "Tilausvaiheet uusittu aikajanaksi: jokainen vaihe (valmistus aloitettu, vihkot valmiit, ilmoitettu asiakkaalle, maksu saapunut, luovutettu/postitettu) kirjautuu tarkalla ajankohdalla ja näkyy tilauskortilla; vain toimitustavalle sopivat vaiheet tarjolla; kaikkia vaiheita ja aikoja voi muokata; maksu puuttuu -varoitus; kirjanpitoon tulot-listaus ja kulujen muokkaus; postituksen piilotusasetuksen lukuvika korjattu; tilausvahvistus scrollautuu nakyviin; kuitti-nappi vahvistukseen (maksuohjeet talteen tiedostona); tilausmailiin selkea suomalainen tunnistus ja maksuohjeet kopioitavaksi"
   },
   {
     "versio": "1.10",

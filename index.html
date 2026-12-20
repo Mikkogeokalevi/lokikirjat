@@ -86,6 +86,8 @@
 
   .vahvistus { text-align: center; }
   .vahvistus .iso-ok { font-size: 2.6rem; }
+  .kuitti-nappi { padding: 10px 18px; font-size: .95rem; font-weight: 700; color: #fff; background: #00652e; border: none; border-radius: 8px; cursor: pointer; }
+  .kuitti-nappi:hover { background: #004a22; }
   .maksuohje {
     text-align: left; background: #fff8e6; border: 1px solid #ecd9a0; border-radius: 8px;
     padding: 14px 16px; margin: 14px 0; font-size: .95rem;
@@ -251,7 +253,8 @@
 
   <div class="maksuohje" id="maksuohje"></div>
 
-  <p class="huomio-pieni">Suositus: ota kuvakaappaus maksuohjeista talteen.<br>
+  <p style="margin-top:12px"><button type="button" id="kuittiNappi" class="kuitti-nappi">⬇ Tallenna kuitti tiedostona</button></p>
+  <p class="huomio-pieni">Kuitti sisältää maksuohjeet ja tilauksen tiedot — säilytä se kunnes vihkot ovat sinulla.<br>
   Vahvistan tilauksesi sähköpostitse pian — jos kuva kannen logoksi on tulossa erikseen, lähetä se vastaamalla vahvistusviestiin.</p>
 </section>
 
@@ -496,10 +499,73 @@ async function tallennaFirebasen(tilaus) {
   }
 }
 
+/* --- Maksuohjeet yhtena muotona kaikkialle --- */
+function maksuohjeTekstit(tilaus, summa) {
+  const viite = viiteNakyvin(tilaus.viite);
+  if (tilaus.maksutapa === 'käteinen') {
+    return [
+      `Maksu käteisellä luovutuksen yhteydessä`,
+      `Summa: ${EUR.format(summa)}`,
+      `Ei ennakkomaksua.`,
+    ];
+  }
+  if (tilaus.maksutapa === 'mobilepay') {
+    return [
+      `Maksa MobilePaylla`,
+      `Numero: ${ASETUKSET.mobilepayNumero}`,
+      `Summa: ${EUR.format(summa)}`,
+      `Viesti: ${viite}`,
+    ];
+  }
+  return [
+    `Maksa tilisiirtona`,
+    `Saaja: ${ASETUKSET.maksunsaaja}`,
+    `Tilinumero: ${ASETUKSET.tilinumeroIban}`,
+    `Summa: ${EUR.format(summa)}`,
+    `Viitenumero: ${viite}`,
+    `Kirjoita viitenumero huolellisesti — sen perusteella maksu yhdistetään tilaukseen.`,
+  ];
+}
+
+/* --- Kuitti tekstitiedostona --- */
+let viimeisinKuitti = null;
+function rakennaKuitti(tilaus, hinta) {
+  const nyt = new Date().toLocaleString('fi-FI', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const nimimerkit = (tilaus.rivit && tilaus.rivit.length ? tilaus.rivit : [{ nimimerkki: tilaus.nimimerkki, maara: tilaus.maara }])
+    .map(r => `  ${r.nimimerkki} — ${r.maara} kpl`).join('\n');
+  return [
+    `LOKIVIHKOTILAUKSEN KUITTI`,
+    `mikkokalevi — mikkogeokalevi.github.io/lokikirjat`,
+    `Tilaus tehty: ${nyt}`,
+    ``,
+    `VIITENUMERO: ${viiteNakyvin(tilaus.viite)}`,
+    ``,
+    `TILAUS`,
+    `Nimimerkit:`,
+    nimimerkit,
+    `Kansi: ${tilaus.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstikansi'}`,
+    `Yhteensä: ${tilaus.maara} kpl`,
+    `Toimitus: ${tilaus.toimitustapa}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
+    ``,
+    `MAKSUOHJEET`,
+    ...maksuohjeTekstit(tilaus, hinta.summa),
+    ``,
+    `Tilaaja: ${tilaus.nimi} (${tilaus.email})`,
+    ``,
+    `Säilytä tämä kuitti kunnes vihkot ovat sinulla.`,
+    `Kysymykset: mikkogeokalevi@gmail.com`,
+  ].join('\n');
+}
+
 /* --- Web3Forms-sähköposti (valinnainen) --- */
 async function lahetaEmail(tilaus, hinta) {
   if (!CONFIG.web3formsKey) return false;
+  const maksuohjeRivit = maksuohjeTekstit(tilaus, hinta.summa);
   const rivit = [
+    `UUSI LOKIVIHKOTILAUS`,
+    `Lokivihkot / mikkokalevi — mikkogeokalevi.github.io/lokikirjat`,
+    `(Tama on automaattinen ilmoitus verkkokaupan tilauksesta — vastaa tahan viestiin niin vastauksesi menee suoraan asiakkaalle.)`,
+    ``,
     `VIITENUMERO: ${viiteNakyvin(tilaus.viite)}`,
     `Nimimerkit:`,
     ...(tilaus.rivit ? tilaus.rivit.map(r => `  ${r.nimimerkki} — ${r.maara} kpl`) : [`  ${tilaus.nimimerkki} — ${tilaus.maara} kpl`]),
@@ -513,6 +579,10 @@ async function lahetaEmail(tilaus, hinta) {
     `Email: ${tilaus.email}`,
     `Puhelin: ${tilaus.puhelin || '—'}`,
     tilaus.lisatiedot ? `\nLisätiedot: ${tilaus.lisatiedot}` : '',
+    ``,
+    `---`,
+    `MAKSUOHJEET ASIAKKAALLE (kopioitavaksi vahvistusviestiin):`,
+    ...maksuohjeRivit,
   ].filter(Boolean).join('\n');
   try {
     const res = await fetch('https://api.web3forms.com/submit', {
@@ -632,6 +702,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
   // Onnistui — näytä vahvistus ja maksuohjeet
   $('lomakeOsio').classList.add('piilotettu');
   $('vahvistusOsio').classList.remove('piilotettu');
+  viimeisinKuitti = { teksti: rakennaKuitti(tilaus, hinta), viite: tilaus.viite };
   if (tilaus.maksutapa === 'käteinen') {
     $('maksuohje').innerHTML = `
       <strong>Maksu käteisellä luovutuksen yhteydessä</strong><br>
@@ -657,7 +728,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
   if (!emailOk) {
     $('vahvistusTeksti').textContent = 'Tilaus tallentui, mutta sähköposti-ilmoitus epäonnistui — näen tilauksesi silti.';
   }
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  $('vahvistusOsio').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
 /* --- Alustus --- */
@@ -668,6 +739,15 @@ lisaaNimirivi();
 piirraHinnasto();
 paivitaNakyvyydet();
 laskeJaNaytaHinta();
+$('kuittiNappi').addEventListener('click', () => {
+  if (!viimeisinKuitti) return;
+  const blob = new Blob(['\ufeff' + viimeisinKuitti.teksti], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `lokivihkokuitti-${viimeisinKuitti.viite}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
 initFirebase().then(lataaAsetukset);
 </script>
 
