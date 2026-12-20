@@ -113,6 +113,58 @@
   .mita-saat .osa-teksti { margin-bottom: 6px; }
   .mita-saat .esimerkit { margin: 4px 0 0; }
   ol.vaiheet li { margin-bottom: 4px; }
+
+  /* Tuotekortit */
+  .tuote-kortit { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 4px 0 16px; }
+  a.tuote-kortti {
+    display: block; text-align: left; background: #fff; border: 2px solid var(--reunus); border-radius: 12px;
+    padding: 12px; cursor: pointer; font-family: inherit; transition: border-color .15s, box-shadow .15s;
+    color: inherit; text-decoration: none;
+  }
+  a.tuote-kortti:hover { border-color: var(--vihrea); box-shadow: 0 2px 10px rgba(0,101,46,.12); }
+  .tuote-kortti img { width: 100%; height: 130px; object-fit: contain; background: #f4f6f5; border-radius: 8px; border: 1px solid var(--reunus); }
+  .tuote-kortti .tk-nimi { font-weight: 800; font-size: 1.08rem; margin-top: 8px; }
+  .tuote-kortti .tk-hinta { color: var(--vihrea); font-weight: 700; font-size: .95rem; }
+  .tuote-kortti .tk-kuvaus { font-size: .82rem; color: var(--harmaa); margin-top: 2px; }
+  .tuote-tiedot { border-top: 1px solid var(--reunus); padding-top: 6px; }
+  @media (max-width: 560px) {
+    .tuote-kortit { grid-template-columns: 1fr; }
+  }
+
+  /* Konfiguraattori */
+  .konfiguraattori {
+    background: #f2f7f4; border: 1px solid #cfe3d8; border-radius: 12px;
+    padding: 16px 18px; margin-top: 18px;
+  }
+  .konfiguraattori h3 { margin: 0 0 4px; }
+  .konf-tuote-ilmoitus { font-size: .9rem; margin-bottom: 10px; }
+  .konf-tuote-ilmoitus strong { color: var(--vihrea); }
+  .era-hinta {
+    background: #fff; border: 1px dashed #b9d4c5; border-radius: 8px;
+    padding: 10px 14px; margin: 12px 0; font-size: .92rem; color: #335;
+  }
+  .lisaa-koriin {
+    width: 100%; padding: 12px; font-size: 1.02rem; font-weight: 700;
+    color: #fff; background: #00652e; border: none; border-radius: 8px; cursor: pointer;
+  }
+  .lisaa-koriin:hover { background: #004a22; }
+
+  /* Ostoskori */
+  .kori-tyhja { color: var(--harmaa); font-size: .92rem; padding: 10px 4px; }
+  .kori-rivi {
+    display: flex; align-items: flex-start; gap: 10px; background: #fff;
+    border: 1px solid var(--reunus); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px;
+  }
+  .kori-rivi .kr-tiedot { flex: 1; font-size: .92rem; }
+  .kori-rivi .kr-tuote { font-weight: 700; }
+  .kori-rivi .kr-nimet { color: #335; }
+  .kori-rivi .kr-lisat { font-size: .8rem; color: var(--harmaa); }
+  .kori-rivi .kr-hinta { font-weight: 700; white-space: nowrap; }
+  .kori-rivi .kr-poista {
+    background: none; border: none; color: #b03030; font-size: 1.2rem; cursor: pointer;
+    padding: 0 4px; line-height: 1;
+  }
+  .kori-rivi .kr-poista:hover { color: #801515; }
 </style>
 </head>
 <body>
@@ -124,59 +176,20 @@
 
 <main>
 
-<section>
-  <h2>Mitä saat</h2>
-  <p>Jokainen vihko on leikattu ja nitottu käsin. Vihkossa on:</p>
-  <div class="mita-saat">
-    <div class="osa">
-      <p class="osa-teksti"><strong>1. Kansi</strong> nimimerkilläsi tai omalla logollasi — kirjainkoko säilyy täsmälleen kuten sen kirjoitat (esim. <em>mikkokalevi</em> pienillä):</p>
-      <div class="esimerkit">
-        <figure>
-          <img src="esimerkki_tekstikansi.png" alt="Esimerkki tekstikannesta">
-          <figcaption>Tekstikansi: nimimerkki isona tekstinä</figcaption>
-        </figure>
-        <figure>
-          <img src="esimerkki_logokansi.jpg" alt="Esimerkki logokannesta">
-          <figcaption>Logokansi: oma kuvasi tai logosi</figcaption>
-        </figure>
-      </div>
-    </div>
-    <div class="osa">
-      <p class="osa-teksti"><strong>2. FTF-sivu</strong> kannen takana — ensimmäinen löytäjä saa juhlistaa löydönsä:</p>
-      <div class="esimerkit">
-        <figure>
-          <img src="esimerkki_ftf.png" alt="Esimerkki FTF-sivusta">
-        </figure>
-      </div>
-    </div>
-    <div class="osa">
-      <p class="osa-teksti"><strong>3. Lokisivut</strong> — 9 kirjausta per sivu, yhteensä 69 kirjattavaa sivua, ja nimimerkkisi tulostuu jokaisen sivun alalaitaan:</p>
-      <div class="esimerkit">
-        <figure>
-          <img src="esimerkki_lokisivu.png" alt="Esimerkki lokisivusta">
-        </figure>
-      </div>
-    </div>
-    <div class="osa">
-      <p class="osa-teksti"><strong>4. Infosivu</strong> takakannessa — löytäjäopas, paikka kätkön GC-koodille ja QR-koodi geocaching.comiin:</p>
-      <div class="esimerkit">
-        <figure>
-          <img src="esimerkki_infosivu.png" alt="Esimerkki infosivusta">
-        </figure>
-      </div>
-    </div>
-  </div>
+<section id="tuotteet">
+  <h2>Tuotteet</h2>
+  <div class="tuote-kortit" id="tuoteGridi"></div>
+  <p class="vinkki">Klikkaa tuotetta nähdäksesi tarkemmat tiedot ja lisätäksesi sen ostoskoriin. Voit koota tilaukseen useita tuotteita ja nimimerkkejä — postikulut maksat vain kerran.</p>
 </section>
 
 <section>
   <h2>Hinnasto</h2>
   <table class="hinnasto">
-    <tr><th>Määrä</th><th>Hinta / kpl</th></tr>
+    <tr><th>Tuote</th><th>Hinta / kpl</th></tr>
     <tbody id="hintaRivit"></tbody>
   </table>
   <p class="vinkki" id="postitiedotHinnasto"></p>
   <p class="vinkki" id="paperitiedotHinnasto"></p>
-  <p class="vinkki" id="lokipaperitiedotHinnasto"></p>
   <p class="huomio-pieni">Harrastelijan tekemää — myynti on arvonlisäverotonta vähäistä toimintaa (liikevaihto alle 20&nbsp;000&nbsp;€/vuosi), joten hintoihin ei lisätä arvonlisäveroa.</p>
 </section>
 
@@ -184,33 +197,19 @@
   <h2>Tee tilaus</h2>
   <form id="tilauslomake" novalidate>
 
-    <label>Tuote *</label>
-    <div class="radio-ryhma" id="tuoteValinnat">
-      <label><input type="radio" name="tuote" value="vihko" checked> Lokivihko — nitottu pikkuvihko kansineen</label>
-      <label><input type="radio" name="tuote" value="lokipaperi"> Lokipaperi — pitkä kaksipuoleinen lokilehti <span style="font-weight:400;font-size:.8rem;color:var(--harmaa)">(yksi kappale = tuloste josta leikkaat itse kaksi lehteä samalla nimimerkilläsi — leikkuuviiva valmiina)</span></label>
-    </div>
+    <h3>Ostoskori</h3>
+    <div id="koriLista"><p class="kori-tyhja">Ostoskori on tyhjä — valitse tuote ja lisää se koriin yllä olevalla lomakkeella.</p></div>
 
-    <label>Nimimerkit kansiin ja määrät *</label>
-    <div id="nimirivit"></div>
-    <button type="button" class="lisaa-rivi" id="lisaaRivi">+ lisää toinen nimimerkki</button>
-    <div class="vinkki" id="nimiVinkki"></div>
-
-    <label id="kansiLabel">Kannen tyyppi *</label>
-    <div class="radio-ryhma">
-      <label><input type="radio" name="kansityyppi" value="teksti" checked> Tekstikansi — nimimerkki isona tekstinä</label>
-      <label><input type="radio" name="kansityyppi" value="logo"> Logokansi — oma kuva / logo<span id="logoLisaTeksti"></span> <span style="font-weight:400;font-size:.8rem;color:var(--harmaa)">(värillinen erillistulostus — toimitus voi kestää hieman pidempään)</span></label>
+    <div id="paperiOsio" class="piilotettu">
+      <label>Paperilaatu kaikille tuotteille *</label>
+      <div class="radio-ryhma" id="paperiValinnat"></div>
+      <div class="vinkki">Kaikki paperit ovat laser- ja mustesuihkutulostukseen sopivia. Normaali toimistopaperi kestää hyvin tavallista käyttöä — paksumpi tai vedenpitävä paperi kannattaa jos kätkö on erittäin kosteassa paikassa tai loki kovassa käytössä. Jos haluat eri paperit eri tuotteille, tee kaksi tilausta.</div>
     </div>
 
     <div id="logoOsio" class="piilotettu">
       <label for="logoTiedot">Logokannen kuva</label>
       <input type="text" id="logoTiedot" placeholder="esim. logo tulossa sähköpostitse">
-      <div class="vinkki">Lähetä kuva tilauksen jälkeen sähköpostitse osoitteeseen <span id="logoEmailTeksti"></span> — kerro tässä esim. milloin lähetät tai jos kuva on jo lähetetty. Kuva tulostetaan kanteen noin 76 × 14 mm kokoisena — suositeltava kuvakoko on vähintään 900 × 165 pikseliä (mieluummin isompi), muoto vaakasuuntainen.</div>
-    </div>
-
-    <div id="paperiOsio" class="piilotettu">
-      <label>Paperilaatu *</label>
-      <div class="radio-ryhma" id="paperiValinnat"></div>
-      <div class="vinkki">Kaikki paperit ovat laser- ja mustesuihkutulostukseen sopivia. Normaali toimistopaperi kestää hyvin tavallista käyttöä — paksumpi tai vedenpitävä paperi kannattaa jos kätkö on erittäin kosteassa paikassa tai vihko kovassa käytössä.</div>
+      <div class="vinkki">Lähetä kuva tilauksen jälkeen sähköpostitse osoitteeseen <span id="logoEmailTeksti"></span> — kerro tässä esim. milloin lähetät tai jos kuva on jo lähetetty. Kuva tulostetaan kanteen noin 76 × 14 mm kokoisena — suositeltava kuvakoko on vähintään 900 × 165 pikseliä (mieluummin isompi), muoto vaakasuuntainen. Jos korissa on useita logolla varustettuja eriä, sama kuva käytetään kaikkiin — kerro lisätiedoissa jos haluat toisin.</div>
     </div>
 
     <label>Toimitustapa *</label>
@@ -264,7 +263,7 @@
       <label><input type="radio" name="maksutapa" value="tilisiirto" checked> Tilisiirto</label>
       <label id="kateinenValinta" class="piilotettu"><input type="radio" name="maksutapa" value="käteinen"> Käteinen — maksan noudettaessa / tavatessa</label>
     </div>
-    <div class="vinkki">Maksuohjeet näytetään tilauksen lähettämisen jälkeen. Vihkot postitetaan, kun maksu on saapunut.</div>
+    <div class="vinkki">Maksuohjeet näytetään tilauksen lähettämisen jälkeen. Tilaus valmistetaan ja toimitetaan, kun maksu on saapunut.</div>
 
     <label for="lisatiedot">Lisätiedot / toiveet <span class="vapaaehtoinen">(vapaaehtoinen)</span></label>
     <textarea id="lisatiedot" placeholder="esim. erityistoiveet kannen suhteen"></textarea>
@@ -293,7 +292,7 @@
   <div class="maksuohje" id="maksuohje"></div>
 
   <p style="margin-top:12px"><button type="button" id="kuittiNappi" class="kuitti-nappi">⬇ Tallenna kuitti tiedostona</button></p>
-  <p class="huomio-pieni">Kuitti sisältää maksuohjeet ja tilauksen tiedot — säilytä se kunnes vihkot ovat sinulla.<br>
+  <p class="huomio-pieni">Kuitti sisältää maksuohjeet ja tilauksen tiedot — säilytä se kunnes olet saanut tilauksesi.<br>
   Vahvistan tilauksesi sähköpostitse pian — jos kuva kannen logoksi on tulossa erikseen, lähetä se vastaamalla vahvistusviestiin.</p>
 </section>
 
@@ -303,15 +302,15 @@
   <h2>Tilaus- ja toimitusehdot</h2>
   <div class="ehdot-teksti">
     <h3>Myyjä ja tuotteet</h3>
-    <p>Lokivihkoja myy harrastelijana <strong>mikkokalevi</strong> (Toni Kauppinen) — yhteys: <a id="ehdotEmail" href="#">sähköposti</a>. Jokainen vihko valmistetaan käsin tilauksesta asiakkaan antamalla nimimerkillä. Myynti on arvonlisäverotonta vähäistä toimintaa.</p>
+    <p>Käsin tehtyjä kätköilytarvikkeita myy harrastelijana <strong>mikkokalevi</strong> (Toni Kauppinen) — yhteys: <a id="ehdotEmail" href="#">sähköposti</a>. Jokainen tuote valmistetaan tilauksesta asiakkaan antamalla nimimerkillä. Myynti on arvonlisäverotonta vähäistä toimintaa.</p>
     <h3>Tilaaminen ja maksu</h3>
-    <p>Tilaus tehdään tällä sivulla olevalla lomakkeella. Maksu tapahtuu etukäteen tilisiirtona tai MobilePaylla — noudettaessa tai tavattaessa voi maksaa myös käteisellä. Vihkot valmistetaan kun maksu on näkynyt. Käytä maksussa aina tilausvahvistuksen viitenumeroa, jotta maksu osataan yhdistää tilaukseesi.</p>
+    <p>Tilaus tehdään tällä sivulla olevalla lomakkeella. Maksu tapahtuu etukäteen tilisiirtona tai MobilePaylla — noudettaessa tai tavattaessa voi maksaa myös käteisellä. Tuotteet valmistetaan kun maksu on näkynyt. Käytä maksussa aina tilausvahvistuksen viitenumeroa, jotta maksu osataan yhdistää tilaukseesi.</p>
     <h3>Toimitus</h3>
-    <p>Postitettavat tilaukset lähetetään suoraan postilaatikkoon sopivana pikkupakettina. Postikulut lisätään tilauksen hintaan ja näkyvät hintalaskurissa jo ennen tilauksen lähettämistä — sama maksu kattaa koko tilauksen riippumatta vihkojen määrästä. Nouto ja tapaaminen sovitaan erikseen, eikä niissä ole postikuluja. Koska vihkot tehdään käsin tilauksesta, toimitus kestää yleensä noin 1–2 viikkoa maksun näkymisestä — logokansi voi pidentää aikaa hieman. Tarkemmasta aikataulusta tiedotetaan sähköpostitse.</p>
+    <p>Postitettavat tilaukset lähetetään suoraan postilaatikkoon sopivana pikkupakettina. Postikulut lisätään tilauksen hintaan ja näkyvät hintalaskurissa jo ennen tilauksen lähettämistä — sama maksu kattaa koko tilauksen riippumatta tuotteiden määrästä. Nouto ja tapaaminen sovitaan erikseen, eikä niissä ole postikuluja. Koska tuotteet valmistetaan käsin tilauksesta, toimitus kestää yleensä noin 1–2 viikkoa maksun näkymisestä — logokansi voi pidentää aikaa hieman. Tarkemmasta aikataulusta tiedotetaan sähköpostitse.</p>
     <h3>Peruutus ja palautus</h3>
-    <p>Koska jokainen vihko valmistetaan yksilöllisesti asiakkaan omalla nimimerkillä, tuotteilla ei ole kuluttajansuojalain tarkoittamaa 14 päivän peruuttamis- tai palautusoikeutta — yksilöityjä tuotteita ei voida ottaa palautuksena takaisin myyntiin. Tilaus voidaan kuitenkin peruuttaa maksutta ennen valmistuksen aloittamista — ota tällöin yhteyttä sähköpostitse mahdollisimman pian.</p>
+    <p>Koska jokainen tuote valmistetaan yksilöllisesti asiakkaan omalla nimimerkillä, tuotteilla ei ole kuluttajansuojalain tarkoittamaa 14 päivän peruuttamis- tai palautusoikeutta — yksilöityjä tuotteita ei voida ottaa palautuksena takaisin myyntiin. Tilaus voidaan kuitenkin peruuttaa maksutta ennen valmistuksen aloittamista — ota tällöin yhteyttä sähköpostitse mahdollisimman pian.</p>
     <h3>Virhetilanteet</h3>
-    <p>Jos vihkossa on virhe — esimerkiksi väärä nimimerkki minun syystäni tai kuljetusvaurio — ota yhteyttä sähköpostitse viimeistään 14 päivän kuluessa tuotteen saapumisesta. Virhe korjataan uudella vihkolla tai summa hyvitetään. Liitä mukaan kuva virheestä, niin korjaus hoituu nopeimmin.</p>
+    <p>Jos tuotteessa on virhe — esimerkiksi väärä nimimerkki minun syystäni tai kuljetusvaurio — ota yhteyttä sähköpostitse viimeistään 14 päivän kuluessa tuotteen saapumisesta. Virhe korjataan uudella tuotteella tai summa hyvitetään. Liitä mukaan kuva virheestä, niin korjaus hoituu nopeimmin.</p>
     <h3>Tietosuoja</h3>
     <p>Tilaustietoja (nimi, yhteystiedot ja toimitusosoite) käytetään vain tilauksen käsittelyyn ja lain edellyttämään kirjanpitoon. Tietoja ei luovuteta kolmansille osapuolille.</p>
   </div>
@@ -322,126 +321,66 @@
 </footer>
 
 <script type="module">
+import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, tyhjennaKori,
+         eraHinta, eraRivitTeksti, tilausOsat, yhdistaAsetukset,
+         KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb } from './kauppa-yhteinen.js';
+
 /* ============================================================
    ASETUKSET — TÄYTÄ NÄMÄ ENNEN JULKAISEMAISTA (ohjeet OHJEET.md)
    ============================================================ */
-const CONFIG = {
-  // Yhteystiedot
-  email: 'mikkogeokalevi@gmail.com', // ← tilauspostit tänne
+const CONFIG = KAUPPA_CONFIG;
 
-  // Maksutiedot (näytetään asiakkaalle vasta tilauksen jälkeen)
-  mobilepayNumero: '040 123 4567',     // ← MobilePay-numerosi
-  tilinumeroIban: 'FI66 1519 3500 5823 21', // ← tilisiirtotili
-  maksunsaaja: 'Toni Kauppinen',       // ← tilisiirron saajan nimi
-
-  // Hinnasto — postikulut TARKISTETTAVA Postin hinnastosta!
-  hintaPorras: [
-    { min: 1, kplHinta: 2.00 },
-  ],
-  postikulut: 3.00,                    // ← TARKISTA Postin hinnasto! (kirje, n. 50–100 g)
-
-  // Web3Forms — rekisteröidy web3forms.com ja liitä avain tähän
-  web3formsKey: '70c06f26-225d-444a-b1fa-c323a0c37b2d',
-
-  // Firebase — kopioi konsolista (OHJEET.md kohta 2)
-  firebase: {
-    apiKey: 'AIzaSyBYqAhcMBFeuN6lcXnV9ydP3ltG3zpbFc4',
-    authDomain: 'kalenteri-pasi.firebaseapp.com',
-    projectId: 'kalenteri-pasi',
-    storageBucket: 'kalenteri-pasi.firebasestorage.app',
-    messagingSenderId: '1054742450874',
-    appId: '1:1054742450874:web:67fd5799bb21fc28862883',
-  },
-};
-/* ================== ASETUKSET PAÄTTYY ======================== */
-
-// Muuttuvat asetukset — yliajetaan Firestoren asetukset/yleiset-dokumentilla jos löytyy
 const ASETUKSET = {
-  email: CONFIG.email,
-  postikulut: CONFIG.postikulut,
-  tilinumeroIban: CONFIG.tilinumeroIban,
-  maksunsaaja: CONFIG.maksunsaaja,
-  mobilepayKaytossa: false,
-  mobilepayNumero: CONFIG.mobilepayNumero,
-  hintaPorras: CONFIG.hintaPorras,
-  alennuskoodit: [],
-  paperit: [],
-  logoLisahinta: 0,
+  email: 'mikkogeokalevi@gmail.com',
+  postikulut: 3.00,
+  hintaPorras: [{ min: 1, kplHinta: 2.00 }],
   lokipaperiHinta: 1.0,
+  tilinumeroIban: 'TÄYTÄ-TILINUMERO',
+  maksunsaaja: 'Toni Kauppinen',
+  mobilepayKaytossa: false,
+  mobilepayNumero: 'TÄYTÄ-NUMERO',
+  postitusKaytossa: true,
+  alennuskoodit: [],
+  paperit: [{ nimi: 'normaali toimistopaperi', lisahinta: 0 }],
+  logoLisahinta: 0.5,
+  tuotteet: normalisoiTuotteet(null),
 };
 
-// Suomalainen viitenumero — pohja aikaleimasta + virallinen tarkiste (painot 7,3,1)
-function luoViite() {
-  const n = new Date();
-  const p = x => String(x).padStart(2, '0');
-  const pohja = String(n.getFullYear()).slice(2) + p(n.getMonth() + 1) + p(n.getDate()) + p(n.getHours()) + p(n.getMinutes()) + p(n.getSeconds());
-  let summa = 0;
-  const painot = [7, 3, 1];
-  for (let i = 0; i < pohja.length; i++) {
-    summa += parseInt(pohja[pohja.length - 1 - i]) * painot[i % 3];
-  }
-  return pohja + ((10 - (summa % 10)) % 10);
-}
-// ryhmitellaan neljän ryhmiin oikealta luettavuutta varten
-function viiteNakyvin(v) {
-  const osat = [];
-  for (let i = v.length; i > 0; i -= 4) osat.unshift(v.slice(Math.max(0, i - 4), i));
-  return osat.join(' ');
-}
-
-const EUR = new Intl.NumberFormat('fi-FI', { style: 'currency', currency: 'EUR' });
+/* --- Apurit --- */
 const $ = id => document.getElementById(id);
 const lomakeAvattu = Date.now();
+// kori elaa localStoragessa — sama kaikilla kaupan sivuilla
+let kori = lueKori();
 
-/* --- Nimimerkkirivit --- */
-function lisaaNimirivi(nimi = '', maara = 1) {
-  const div = document.createElement('div');
-  div.className = 'nimirivi';
-  div.innerHTML = `<input type="text" class="rivi-nimi" maxlength="40" placeholder="nimimerkki" value="${nimi}">
-    <input type="number" class="rivi-maara" min="1" max="200" value="${maara}">
-    <span class="kpl-teksti">kpl</span>
-    <button type="button" class="poista-rivi" title="poista rivi">×</button>`;
-  div.querySelector('.poista-rivi').addEventListener('click', () => {
-    if (document.querySelectorAll('.nimirivi').length > 1) { div.remove(); laskeJaNaytaHinta(); }
-  });
-  div.querySelectorAll('input').forEach(i => i.addEventListener('input', laskeJaNaytaHinta));
-  $('nimirivit').appendChild(div);
-  return div;
+function luoViite() {
+  const aakkoset = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let v = '';
+  for (let i = 0; i < 3; i++) v += aakkoset[Math.floor(Math.random() * aakkoset.length)];
+  return v + '-' + Math.floor(100 + Math.random() * 900);
 }
-$('lisaaRivi').addEventListener('click', () => {
-  const r = lisaaNimirivi();
-  r.querySelector('.rivi-nimi').focus();
-});
+function viiteNakyvin(v) { return v; }
 
-function haeRivit() {
-  return [...document.querySelectorAll('.nimirivi')].map(d => ({
-    nimimerkki: d.querySelector('.rivi-nimi').value.trim(),
-    maara: Math.max(1, parseInt(d.querySelector('.rivi-maara').value) || 1),
-    elementti: d.querySelector('.rivi-nimi'),
-  }));
+function esc(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-/* --- Hinnasto --- */
-function kplHinta(maara) {
-  let hinta = ASETUKSET.hintaPorras[0].kplHinta;
-  for (const p of ASETUKSET.hintaPorras) {
-    if (maara >= p.min) hinta = p.kplHinta;
-  }
-  return hinta;
+/* --- Tuotegridi etusivulle --- */
+function piirraTuoteGridi() {
+  const nakyvat = ASETUKSET.tuotteet.filter(t => !t.piilossa);
+  $('tuoteGridi').innerHTML = nakyvat.map(t => `
+    <a class="tuote-kortti" href="tuote.html?t=${encodeURIComponent(t.tunnus)}">
+      ${t.kuva ? `<img src="${esc(t.kuva)}" alt="${esc(t.nimi)}">` : ''}
+      <div class="tk-nimi">${esc(t.nimi)}</div>
+      <div class="tk-hinta">${EUR.format(t.hinta)}/kpl</div>
+      <div class="tk-kuvaus">${esc(t.lyhytKuvaus)}</div>
+    </a>`).join('');
 }
 
+/* --- Hinnasto: tasahinta per tuote + postit + paperit --- */
 function piirraHinnasto() {
-  const rivit = [];
-  let edellinen = null;
-  for (let i = 0; i < ASETUKSET.hintaPorras.length; i++) {
-    const p = ASETUKSET.hintaPorras[i];
-    const seuraava = ASETUKSET.hintaPorras[i + 1];
-    const yksiPorras = ASETUKSET.hintaPorras.length === 1;
-    const vali = yksiPorras ? 'jokainen vihko' : (seuraava ? `${p.min}–${seuraava.min - 1} kpl` : `${p.min}+ kpl`);
-    rivit.push(`<tr><td>${vali}</td><td>${EUR.format(p.kplHinta)}</td></tr>`);
-    edellinen = p;
-  }
-  $('hintaRivit').innerHTML = rivit.join('');
+  const nakyvat = ASETUKSET.tuotteet.filter(t => !t.piilossa);
+  $('hintaRivit').innerHTML = nakyvat.map(t =>
+    `<tr><td>${esc(t.nimi)}</td><td>${EUR.format(t.hinta)}</td></tr>`).join('');
   if (ASETUKSET.postitusKaytossa === false) {
     $('postitiedotHinnasto').textContent = 'Toimitus noudolla tai tapaamisessa — ei postikuluja.';
     $('postilisaValinta').textContent = '';
@@ -477,27 +416,67 @@ function piirraPaperiValinnat() {
   const aiempiNimi = aiemminValittu ? aiemminValittu.dataset.nimi : '';
   $('paperiValinnat').innerHTML = paperit.map((p, i) => {
     const lisa = Number(p.lisahinta) || 0;
-    const hintaTeksti = lisa > 0 ? ` <span style="font-weight:400;font-size:.8rem;color:var(--harmaa)">(+${EUR.format(lisa)}/vihko)</span>` : ' <span style="font-weight:400;font-size:.8rem;color:var(--harmaa)">— sisältyy hintaan</span>';
+    const hintaTeksti = lisa > 0 ? ` <span style="font-weight:400;font-size:.8rem;color:var(--harmaa)">(+${EUR.format(lisa)}/kpl)</span>` : ' <span style="font-weight:400;font-size:.8rem;color:var(--harmaa)">— sisältyy hintaan</span>';
     const checked = aiempiNimi ? (p.nimi === aiempiNimi) : (i === 0);
     return `<label><input type="radio" name="paperi" data-nimi="${String(p.nimi).replace(/"/g, '&quot;')}" data-lisa="${lisa}"${checked ? ' checked' : ''}> ${String(p.nimi)}${hintaTeksti}</label>`;
   }).join('');
 }
 
-function laskeJaNaytaHinta() {
-  const rivit = typeof haeRivit === 'function' && document.querySelector('.nimirivi') ? haeRivit() : [{ maara: 1 }];
-  const maara = rivit.reduce((a, r) => a + r.maara, 0);
-  const posti = document.querySelector('input[name=toimitustapa]:checked').value === 'postitus';
-  const tuote = document.querySelector('input[name=tuote]:checked') ? document.querySelector('input[name=tuote]:checked').value : 'vihko';
-  const onLokipaperi = tuote === 'lokipaperi';
-  const kpl = onLokipaperi ? (Number(ASETUKSET.lokipaperiHinta) || 0) : kplHinta(maara);
-  const vihkot = Math.round(kpl * maara * 100) / 100;
+/* --- Ostoskori-nakyma --- */
+function eraNayttoNimi(era) {
+  const t = haeTuote(ASETUKSET.tuotteet, era.tunnus);
+  return t ? t.nimi : (era.nimi || era.tunnus);
+}
+
+function eraHintaAsetuksilla(era) {
+  const t = haeTuote(ASETUKSET.tuotteet, era.tunnus);
   const paperi = aktiivinenPaperi();
-  const paperiLisa = Math.round(paperi.lisahinta * maara * 100) / 100;
-  const logoValittu = document.querySelector('input[name=kansityyppi]:checked').value === 'logo';
-  const logoLisaVihko = logoValittu ? (Number(ASETUKSET.logoLisahinta) || 0) : 0;
-  const logoLisa = Math.round(logoLisaVihko * maara * 100) / 100;
+  return eraHinta(era, t, paperi.lisahinta, Number(ASETUKSET.logoLisahinta) || 0);
+}
+
+function renderKori() {
+  const lista = $('koriLista');
+  if (!kori.length) {
+    lista.innerHTML = '<p class="kori-tyhja">Ostoskori on tyhjä — valitse tuote yllä ja lisää se koriin tuotesivulla.</p>';
+  } else {
+    lista.innerHTML = kori.map((era, i) => {
+      const h = eraHintaAsetuksilla(era);
+      const kansiTeksti = era.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstillä';
+      return `<div class="kori-rivi">
+        <div class="kr-tiedot">
+          <div class="kr-tuote">${esc(eraNayttoNimi(era))} <span style="font-weight:400">— ${esc(eraRivitTeksti(era))}</span></div>
+          <div class="kr-lisat">nimimerkki ${kansiTeksti} · ${era.maara} kpl × ${EUR.format(h.yksilo)}</div>
+        </div>
+        <div class="kr-hinta">${EUR.format(h.summa)}</div>
+        <button type="button" class="kr-poista" data-idx="${i}" title="poista korista">×</button>
+      </div>`;
+    }).join('');
+    lista.querySelectorAll('.kr-poista').forEach(b => b.addEventListener('click', () => {
+      kori.splice(Number(b.dataset.idx), 1);
+      tallennaKori(kori);
+      renderKori();
+    }));
+  }
+  // logotietoja kysytään vain jos korissa on logoerä
+  const onLogo = kori.some(e => e.kansityyppi === 'logo');
+  $('logoOsio').classList.toggle('piilotettu', !onLogo);
+  laskeJaNaytaHinta();
+}
+
+function laskeJaNaytaHinta() {
+  const posti = document.querySelector('input[name=toimitustapa]:checked').value === 'postitus';
+  const paperi = aktiivinenPaperi();
+  let tuotteetYht = 0, maaraYht = 0, paperiLisaYht = 0;
+  const rivitHtml = kori.map(era => {
+    const h = eraHintaAsetuksilla(era);
+    tuotteetYht += h.summa;
+    maaraYht += era.maara;
+    paperiLisaYht += h.paperiLisa * era.maara;
+    return `<tr><td>${esc(eraNayttoNimi(era))} — ${esc(eraRivitTeksti(era))}${era.kansityyppi === 'logo' ? ' (logolla)' : ''}</td><td>${EUR.format(h.summa)}</td></tr>`;
+  });
+  paperiLisaYht = Math.round(paperiLisaYht * 100) / 100;
   const postit = posti ? ASETUKSET.postikulut : 0;
-  const valisumma = vihkot + paperiLisa + logoLisa + postit;
+  const valisumma = tuotteetYht + postit;
   const ale = aktiivinenAlennus();
   let aleEuro = 0;
   if (ale && ale.ok) aleEuro = Math.round(valisumma * ale.prosentti) / 100;
@@ -517,22 +496,23 @@ function laskeJaNaytaHinta() {
       palaute.textContent = 'Tuntematon koodi — tarkista kirjoitusasu';
     }
   }
-  $('hintalaskuri').innerHTML = `
-    <table>
-      <tr><td>${maara} × ${onLokipaperi ? 'lokipaperi' : 'vihko'} (${EUR.format(kpl)}/kpl)</td><td>${EUR.format(vihkot)}</td></tr>
-      ${paperiLisa ? `<tr><td>Paperilisä — ${paperi.nimi} (+${EUR.format(paperi.lisahinta)}/vihko)</td><td>${EUR.format(paperiLisa)}</td></tr>` : ''}
-      ${logoLisa ? `<tr><td>Logokansi (+${EUR.format(logoLisaVihko)}/vihko)</td><td>${EUR.format(logoLisa)}</td></tr>` : ''}
-      ${posti ? `<tr><td>Postikulut</td><td>${EUR.format(postit)}</td></tr>` : ''}
-      ${aleEuro ? `<tr class="ale-rivi"><td>Alennus ${ale.koodi} (−${ale.prosentti} %)</td><td>−${EUR.format(aleEuro)}</td></tr>` : ''}
-      <tr><td><span class="summa">Yhteensä</span></td><td><span class="summa">${EUR.format(summa)}</span></td></tr>
-    </table>`;
-  return { maara, kpl, vihkot, postit, summa, tuote, aleKoodi: ale && ale.ok ? ale.koodi : '', aleProsentti: ale && ale.ok ? ale.prosentti : 0, aleEuro, paperiNimi: paperi.nimi, paperiLisaVihko: paperi.lisahinta, paperiLisa, logoLisaVihko, logoLisa };
+  if (!kori.length) {
+    $('hintalaskuri').innerHTML = '<p class="kori-tyhja" style="margin:0">Lisää tuotteita ostoskoriin niin näet hinnan tässä.</p>';
+  } else {
+    $('hintalaskuri').innerHTML = `
+      <table>
+        ${rivitHtml.join('')}
+        ${posti ? `<tr><td>Postikulut</td><td>${EUR.format(postit)}</td></tr>` : ''}
+        ${aleEuro ? `<tr class="ale-rivi"><td>Alennus ${ale.koodi} (−${ale.prosentti} %)</td><td>−${EUR.format(aleEuro)}</td></tr>` : ''}
+        <tr><td><span class="summa">Yhteensä</span></td><td><span class="summa">${EUR.format(summa)}</span></td></tr>
+      </table>
+      ${paperiLisaYht ? `<div style="font-size:.78rem;color:var(--harmaa);margin-top:4px">erien hintoihin sisältyy paperilisä ${EUR.format(paperiLisaYht)} (${esc(paperi.nimi)})</div>` : ''}`;
+  }
+  return { maara: maaraYht, postit, summa, aleKoodi: ale && ale.ok ? ale.koodi : '', aleProsentti: ale && ale.ok ? ale.prosentti : 0, aleEuro, paperiNimi: paperi.nimi, paperiLisaVihko: paperi.lisahinta, tuotteetYht };
 }
 
 /* --- Ehdolliset kentät --- */
 function paivitaNakyvyydet() {
-  const kt = document.querySelector('input[name=kansityyppi]:checked').value;
-  $('logoOsio').classList.toggle('piilotettu', kt !== 'logo');
   const tt = document.querySelector('input[name=toimitustapa]:checked').value;
   $('osoiteOsio').classList.toggle('piilotettu', tt !== 'postitus');
   $('tapaaminenOsio').classList.toggle('piilotettu', tt !== 'tapaaminen');
@@ -547,78 +527,28 @@ function paivitaNakyvyydet() {
   }
 }
 
-document.querySelectorAll('input[name=kansityyppi], input[name=toimitustapa]').forEach(el =>
+document.querySelectorAll('input[name=toimitustapa]').forEach(el =>
   el.addEventListener('change', () => { paivitaNakyvyydet(); laskeJaNaytaHinta(); }));
-$('tuoteValinnat').addEventListener('change', () => { paivitaTuoteTekstit(); laskeJaNaytaHinta(); });
-
-function paivitaTuoteTekstit() {
-  const lp = document.querySelector('input[name=tuote]:checked').value === 'lokipaperi';
-  $('kansiLabel').textContent = lp ? 'Nimimerkin esitys lehdessä *' : 'Kannen tyyppi *';
-  $('nimiVinkki').innerHTML = lp
-    ? 'Kirjoita nimimerkki täsmälleen oikealla kirjainkoolla — esim. <em>mikkokalevi</em> tulostuu pienillä. Nimimerkki (tai logosi) tulostuu lehden yläosaan. Yksi kappale on tuloste, josta leikkaat itse kaksi pitkää lehteä — molemmat samalla nimimerkilläsi.'
-    : 'Kirjoita nimimerkki täsmälleen oikealla kirjainkoolla — esim. <em>mikkokalevi</em> tulostuu pienillä. Nimimerkki tarvitaan aina: se tulostuu jokaisen lokisivun alalaitaan myös silloin kun kannessa on logo. Voit tilata samalla kertaa useita eri nimimerkkejä — postikulut maksat vain kerran koko tilaukselle.';
-}
 $('paperiValinnat').addEventListener('change', () => laskeJaNaytaHinta());
 
 /* --- Firebase (valinnainen — ohitetaan jos ei konfiguroitu) --- */
 let db = null;
 async function initFirebase() {
-  if (!CONFIG.firebase.apiKey || !CONFIG.firebase.projectId) return;
-  try {
-    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
-    const { getFirestore } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-    db = getFirestore(initializeApp(CONFIG.firebase));
-  } catch (e) {
-    console.warn('Firebase-alustus epäonnistui:', e);
-  }
+  db = await initFirebaseJaDb();
 }
 
 async function lataaAsetukset() {
-  if (!db) return;
-  try {
-    const { doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-    const snap = await getDoc(doc(db, 'asetukset', 'yleiset'));
-    if (!snap.exists()) return;
-    const d = snap.data();
-    if (d.email) ASETUKSET.email = d.email;
-    if (typeof d.postikulut === 'number') ASETUKSET.postikulut = d.postikulut;
-    if (d.tilinumeroIban) ASETUKSET.tilinumeroIban = d.tilinumeroIban;
-    if (d.maksunsaaja) ASETUKSET.maksunsaaja = d.maksunsaaja;
-    if (typeof d.mobilepayKaytossa === 'boolean') ASETUKSET.mobilepayKaytossa = d.mobilepayKaytossa;
-    if (typeof d.postitusKaytossa === 'boolean') ASETUKSET.postitusKaytossa = d.postitusKaytossa;
-    if (Array.isArray(d.alennuskoodit)) ASETUKSET.alennuskoodit = d.alennuskoodit.filter(k => k.koodi && k.prosentti > 0);
-    if (Array.isArray(d.paperit)) ASETUKSET.paperit = d.paperit.filter(p => p && p.nimi);
-    if (typeof d.logoLisahinta === 'number') ASETUKSET.logoLisahinta = d.logoLisahinta;
-    if (typeof d.lokipaperiHinta === 'number') ASETUKSET.lokipaperiHinta = d.lokipaperiHinta;
-    if (d.mobilepayNumero) ASETUKSET.mobilepayNumero = d.mobilepayNumero;
-    if (Array.isArray(d.hintaPorras) && d.hintaPorras.length && d.hintaPorras.every(p => p.min >= 1 && p.kplHinta >= 0)) {
-      ASETUKSET.hintaPorras = [...d.hintaPorras].sort((a, b) => a.min - b.min);
-    }
-    paivitaAsetuksetNakyviin();
-  } catch (e) {
-    console.warn('Asetusten lataus epäonnistui — käytetään oletuksia:', e);
-  }
-}
-
-function paivitaLogoLisaTeksti() {
-  const el = $('logoLisaTeksti');
-  if (!el) return;
-  const lisa = Number(ASETUKSET.logoLisahinta) || 0;
-  el.textContent = lisa > 0 ? ` (+${EUR.format(lisa)}/vihko)` : '';
-  el.style.cssText = 'font-weight:700;font-size:.85rem;color:var(--vihrea-tumma)';
+  if (await lataaAsetuksetDb(db, ASETUKSET)) paivitaAsetuksetNakyviin();
 }
 
 function paivitaPaperitiedotHinnastoon() {
   const paperit = (ASETUKSET.paperit || []).filter(p => !p.piilossa);
-  const el = $('paperitiedotHinnasto');
-  if (!el) return;
-  if (!paperit.length) { el.textContent = ''; return; }
+  if (!paperit.length) { $('paperitiedotHinnasto').textContent = ''; return; }
   const osat = paperit.map(p => {
     const lisa = Number(p.lisahinta) || 0;
-    return lisa > 0 ? `${p.nimi} (+${EUR.format(lisa)}/vihko)` : `${p.nimi} (sisältyy hintaan)`;
+    return lisa > 0 ? `${p.nimi} (+${EUR.format(lisa)}/kpl)` : `${p.nimi} (sisältyy hintaan)`;
   });
-  el.textContent = 'Paperilaadut: ' + osat.join(' · ') + ' — valinta tehdään tilauslomakkeella.'
-    + ((Number(ASETUKSET.logoLisahinta) || 0) > 0 ? ` Logokansi omalla kuvalla +${EUR.format(ASETUKSET.logoLisahinta)}/vihko.` : '');
+  $('paperitiedotHinnasto').textContent = 'Paperilaadut: ' + osat.join(' · ') + ' — valinta tehdään kassalla.';
 }
 
 function paivitaAsetuksetNakyviin() {
@@ -640,14 +570,11 @@ function paivitaAsetuksetNakyviin() {
     }
     paivitaNakyvyydet();
   }
+  piirraTuoteGridi();
   piirraHinnasto();
   piirraPaperiValinnat();
   paivitaPaperitiedotHinnastoon();
-  paivitaLogoLisaTeksti();
-  paivitaTuoteTekstit();
-  const lpEl = $('lokipaperitiedotHinnasto');
-  if (lpEl) lpEl.textContent = 'Lokipaperi (pitkä kaksipuoleinen lokilehti): ' + EUR.format(Number(ASETUKSET.lokipaperiHinta) || 0) + '/kpl — yksi kappale on tuloste josta leikkaat itse kaksi lehteä samalla nimimerkilläsi.';
-  laskeJaNaytaHinta();
+  renderKori();
 }
 
 async function tallennaFirebasen(tilaus) {
@@ -663,22 +590,17 @@ async function tallennaFirebasen(tilaus) {
   }
 }
 
-/* --- Maksuohjeet yhtena muotona kaikkialle --- */
+/* --- Maksuohjeet --- */
 function maksuohjeTekstit(tilaus, summa) {
-  const viite = viiteNakyvin(tilaus.viite);
   if (tilaus.maksutapa === 'käteinen') {
-    return [
-      `Maksu käteisellä luovutuksen yhteydessä`,
-      `Summa: ${EUR.format(summa)}`,
-      `Ei ennakkomaksua.`,
-    ];
+    return [`Maksu käteisellä luovutuksen yhteydessä — summa ${EUR.format(summa)}.`];
   }
   if (tilaus.maksutapa === 'mobilepay') {
     return [
       `Maksa MobilePaylla`,
       `Numero: ${ASETUKSET.mobilepayNumero}`,
       `Summa: ${EUR.format(summa)}`,
-      `Viesti: ${viite}`,
+      `Viesti: ${viiteNakyvin(tilaus.viite)}`,
     ];
   }
   return [
@@ -686,7 +608,7 @@ function maksuohjeTekstit(tilaus, summa) {
     `Saaja: ${ASETUKSET.maksunsaaja}`,
     `Tilinumero: ${ASETUKSET.tilinumeroIban}`,
     `Summa: ${EUR.format(summa)}`,
-    `Viitenumero: ${viite}`,
+    `Viitenumero: ${viiteNakyvin(tilaus.viite)}`,
     `Kirjoita viitenumero huolellisesti — sen perusteella maksu yhdistetään tilaukseen.`,
   ];
 }
@@ -695,20 +617,22 @@ function maksuohjeTekstit(tilaus, summa) {
 let viimeisinKuitti = null;
 function rakennaKuitti(tilaus, hinta) {
   const nyt = new Date().toLocaleString('fi-FI', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const nimimerkit = (tilaus.rivit && tilaus.rivit.length ? tilaus.rivit : [{ nimimerkki: tilaus.nimimerkki, maara: tilaus.maara }])
-    .map(r => `  ${r.nimimerkki} — ${r.maara} kpl`).join('\n');
+  const osatTeksti = tilausOsat(tilaus).map(osa => {
+    const nimet = osa.rivit.map(r => `    ${r.nimimerkki} — ${r.maara} kpl`).join('\n');
+    const t = osa.tunnus ? haeTuote(ASETUKSET.tuotteet, osa.tunnus) : null;
+    const tuote = t ? t.nimi : (osa.nimi || (osa.tuote === 'lokipaperi' ? 'Lokipaperi' : 'Lokivihko'));
+    const kansi = osa.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstillä';
+    return `  ${tuote} — nimimerkki ${kansi}:\n${nimet}`;
+  }).join('\n');
   return [
-    `LOKIVIHKOTILAUKSEN KUITTI`,
+    `TILAUKSEN KUITTI`,
     `mikkokalevi — mikkogeokalevi.github.io/lokikirjat`,
     `Tilaus tehty: ${nyt}`,
     ``,
     `VIITENUMERO: ${viiteNakyvin(tilaus.viite)}`,
     ``,
     `TILAUS`,
-    `Nimimerkit:`,
-    nimimerkit,
-    `Tuote: ${tilaus.tuote === 'lokipaperi' ? 'lokipaperi (pitkä lokilehti)' : 'lokivihko'}`,
-    `Kansi: ${tilaus.kansityyppi === 'logo' ? 'omalla logolla' + (tilaus.logoLisa > 0 ? ` (+${EUR.format(tilaus.logoLisa)}/vihko)` : '') : 'tekstikansi'}`,
+    osatTeksti,
     tilaus.paperi ? `Paperi: ${tilaus.paperi}` : ``,
     `Yhteensä: ${tilaus.maara} kpl`,
     `Toimitus: ${tilaus.toimitustapa}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
@@ -729,16 +653,23 @@ function rakennaKuitti(tilaus, hinta) {
 async function lahetaEmail(tilaus, hinta) {
   if (!CONFIG.web3formsKey) return false;
   const maksuohjeRivit = maksuohjeTekstit(tilaus, hinta.summa);
+  const tuoteRivit = tilausOsat(tilaus).flatMap(osa => {
+    const t = osa.tunnus ? haeTuote(ASETUKSET.tuotteet, osa.tunnus) : null;
+    const nimi = (t ? t.nimi : (osa.nimi || 'tuote')).toUpperCase();
+    return [
+      `  ${nimi} — nimimerkki ${osa.kansityyppi === 'logo' ? 'LOGOLLA' : 'tekstillä'}:`,
+      ...osa.rivit.map(r => `    ${r.nimimerkki} — ${r.maara} kpl`),
+    ];
+  });
   const rivit = [
     `UUSI LOKIVIHKOTILAUS`,
     `Lokivihkot / mikkokalevi — mikkogeokalevi.github.io/lokikirjat`,
     `(Tämä on automaattinen ilmoitus verkkokaupan tilauksesta — vastaa tähän viestiin niin vastauksesi menee suoraan asiakkaalle.)`,
     ``,
     `VIITENUMERO: ${viiteNakyvin(tilaus.viite)}`,
-    `Nimimerkit:`,
-    ...(tilaus.rivit ? tilaus.rivit.map(r => `  ${r.nimimerkki} — ${r.maara} kpl`) : [`  ${tilaus.nimimerkki} — ${tilaus.maara} kpl`]),
-    `Tuote: ${tilaus.tuote === 'lokipaperi' ? 'LOKIPAPERI' : 'lokivihko'}`,
-    `Kansi: ${tilaus.kansityyppi === 'logo' ? 'LOGO (' + (tilaus.logoTiedot || 'kuva tulossa') + ')' : 'teksti, väri ' + tilaus.vari}`,
+    `Tuotteet:`,
+    ...tuoteRivit,
+    `Kansi: ${tilaus.kansityyppi === 'logo' ? 'LOGO (' + (tilaus.logoTiedot || 'kuva tulossa') + ')' : 'teksti'}`,
     tilaus.paperi ? `Paperi: ${tilaus.paperi}` : '',
     `Määrä: ${tilaus.maara} kpl`,
     `Toimitus: ${tilaus.toimitustapa}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
@@ -787,13 +718,12 @@ $('tilauslomake').addEventListener('submit', async ev => {
   $('lomakeVirhe').classList.add('piilotettu');
   const virheet = [];
 
-  const rivit = haeRivit();
-  let nimivirhe = false;
-  for (const r of rivit) {
-    if (!r.nimimerkki) { virhe(r.elementti.id || (r.elementti.id = 'rv' + Math.random().toString(36).slice(2)), ''); nimivirhe = true; }
+  if (!kori.length) virheet.push('Ostoskori on tyhjä — lisää tuotteita koriin tuotesivuilta');
+  // varmistetaan etta kaikkien erien tuotteet ovat edelleen myynnissa
+  for (const era of kori) {
+    const t = haeTuote(ASETUKSET.tuotteet, era.tunnus);
+    if (!t || t.piilossa) virheet.push(`Tuote "${era.nimi || era.tunnus}" ei ole enää valikoimassa — poista erä korista`);
   }
-  if (nimivirhe) virheet.push('Nimimerkki puuttuu joltain riviltä');
-  const nimimerkki = rivit.map(r => r.nimimerkki).filter(Boolean).join(' + ');
   const nimi = $('nimi').value.trim();
   if (!nimi) virheet.push(virhe('nimi', 'Nimi puuttuu'));
   const email = $('email').value.trim();
@@ -832,12 +762,27 @@ $('tilauslomake').addEventListener('submit', async ev => {
   }
 
   const hinta = laskeJaNaytaHinta();
+  // osat: korin erät + tuotteen tiedot tilauksen mukana (tuotanto ja kuitti eivat riipu myohemmista muutoksista)
+  const osat = kori.map(era => {
+    const t = haeTuote(ASETUKSET.tuotteet, era.tunnus);
+    return {
+      tunnus: era.tunnus,
+      nimi: t ? t.nimi : era.nimi,
+      tyyppi: t ? t.tyyppi : (era.tyyppi || 'vihko'),
+      rivit: era.rivit.map(r => ({ nimimerkki: r.nimimerkki, maara: r.maara })),
+      kansityyppi: era.kansityyppi,
+      maara: era.maara,
+    };
+  });
+  const kaikkiRivit = osat.flatMap(o => o.rivit);
+  const nimimerkki = kaikkiRivit.map(r => r.nimimerkki).join(' + ');
+  const tuotteetUniikit = [...new Set(osat.map(o => o.tunnus))];
   const tilaus = {
     viite: luoViite(),
     nimimerkki,
-    rivit: rivit.filter(r => r.nimimerkki).map(r => ({ nimimerkki: r.nimimerkki, maara: r.maara })),
-    tuote: hinta.tuote || 'vihko',
-    kansityyppi: document.querySelector('input[name=kansityyppi]:checked').value,
+    rivit: kaikkiRivit,
+    osat,
+    kansityyppi: osat.some(o => o.kansityyppi === 'logo') ? 'logo' : 'teksti',
     vari: '#000000',
     logoTiedot: $('logoTiedot').value.trim(),
     maara: hinta.maara,
@@ -853,8 +798,10 @@ $('tilauslomake').addEventListener('submit', async ev => {
     alennusProsentti: hinta.aleProsentti || 0,
     paperi: hinta.paperiNimi || null,
     paperiLisa: hinta.paperiLisaVihko || 0,
-    logoLisa: hinta.logoLisaVihko || 0,
+    logoLisa: osat.some(o => o.kansityyppi === 'logo') ? (Number(ASETUKSET.logoLisahinta) || 0) : 0,
   };
+  // yksittäistuotteiselle tilaukselle vanha tuote-kenttä yhteensopivuuden vuoksi
+  if (tuotteetUniikit.length === 1) tilaus.tuote = tuotteetUniikit[0];
 
   const nappi = $('lahetaNappi');
   nappi.disabled = true;
@@ -868,7 +815,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
     // Viimesijainen varmistus: mailto-linkki valmiilla tekstillä
     const laatikko = $('lomakeVirhe');
     const runko = encodeURIComponent(
-      `TILAUS\n\nNimimerkki: ${tilaus.nimimerkki}\nKansi: ${tilaus.kansityyppi}\nMäärä: ${tilaus.maara}\n` +
+      `TILAUS\n\nNimimerkki: ${tilaus.nimimerkki}\nMäärä: ${tilaus.maara}\n` +
       `Paperi: ${tilaus.paperi || '—'}\n` +
       `Toimitus: ${tt}${osoite ? ' — ' + osoite : ''}${tapaaminenTiedot ? ' — ' + tapaaminenTiedot : ''}\n` +
       `Viite: ${viiteNakyvin(tilaus.viite)}\nMaksu: ${tilaus.maksutapa}\nSumma: ${EUR.format(hinta.summa)}\n\nTilaaja: ${nimi}\nEmail: ${email}\nPuhelin: ${tilaus.puhelin || '—'}\n${tilaus.lisatiedot}`
@@ -879,22 +826,25 @@ $('tilauslomake').addEventListener('submit', async ev => {
     return;
   }
 
-  // Onnistui — näytä vahvistus ja maksuohjeet
+  // Onnistui — tyhjennä kori, näytä vahvistus ja maksuohjeet
+  kori = [];
+  tyhjennaKori();
   $('lomakeOsio').classList.add('piilotettu');
+  $('tuotteet').classList.add('piilotettu');
   $('vahvistusOsio').classList.remove('piilotettu');
   viimeisinKuitti = { teksti: rakennaKuitti(tilaus, hinta), viite: tilaus.viite };
   if (tilaus.maksutapa === 'käteinen') {
     $('maksuohje').innerHTML = `
       <strong>Maksu käteisellä luovutuksen yhteydessä</strong><br>
       Summa: <strong>${EUR.format(hinta.summa)}</strong><br><br>
-      Ei ennakkomaksua — maksat kun saat vihkot. Otan sinuun yhteyttä sähköpostitse kun vihkosi ovat valmiit.`;
+      Ei ennakkomaksua — maksat kun saat tuotteet. Otan sinuun yhteyttä sähköpostitse kun tilauksesi on valmis.`;
   } else if (tilaus.maksutapa === 'mobilepay') {
     $('maksuohje').innerHTML = `
       <strong>Maksa MobilePaylla</strong><br>
       Numero: <span class="tilinumero">${ASETUKSET.mobilepayNumero}</span><br>
       Summa: <strong>${EUR.format(hinta.summa)}</strong><br>
       Viesti: <em>${viiteNakyvin(tilaus.viite)}</em><br><br>
-      ${tilaus.tuote === 'lokipaperi' ? 'Lokipaperit' : 'Vihkot'} valmistuvat ja ${tilaus.toimitustapa === 'postitus' ? 'postitetaan' : 'luovutetaan sovitusti'}, kun maksu on saapunut.`;
+      Tilauksesi valmistuu ja ${tilaus.toimitustapa === 'postitus' ? 'postitetaan' : 'luovutetaan sovitusti'}, kun maksu on saapunut.`;
   } else {
     $('maksuohje').innerHTML = `
       <strong>Maksa tilisiirtona</strong><br>
@@ -903,7 +853,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
       Summa: <strong>${EUR.format(hinta.summa)}</strong><br>
       Viitenumero: <span class="tilinumero"><strong>${viiteNakyvin(tilaus.viite)}</strong></span><br><br>
       Kirjoita viitenumero huolellisesti — sen perusteella yhdistän maksun tilaukseesi.<br>
-      ${tilaus.tuote === 'lokipaperi' ? 'Lokipaperit' : 'Vihkot'} valmistuvat ja ${tilaus.toimitustapa === 'postitus' ? 'postitetaan' : 'luovutetaan sovitusti'}, kun maksu on saapunut.`;
+      Tilauksesi valmistuu ja ${tilaus.toimitustapa === 'postitus' ? 'postitetaan' : 'luovutetaan sovitusti'}, kun maksu on saapunut.`;
   }
   if (!emailOk) {
     $('vahvistusTeksti').textContent = 'Tilaus tallentui, mutta sähköposti-ilmoitus epäonnistui — näen tilauksesi silti.';
@@ -917,13 +867,12 @@ $('footerEmail').href = 'mailto:' + ASETUKSET.email;
 $('ehdotEmail').textContent = ASETUKSET.email;
 $('ehdotEmail').href = 'mailto:' + ASETUKSET.email;
 $('logoEmailTeksti').textContent = ASETUKSET.email;
-lisaaNimirivi();
+piirraTuoteGridi();
 piirraHinnasto();
-paivitaTuoteTekstit();
 piirraPaperiValinnat();
 paivitaPaperitiedotHinnastoon();
 paivitaNakyvyydet();
-laskeJaNaytaHinta();
+renderKori();
 $('alennuskoodi').addEventListener('input', laskeJaNaytaHinta);
 $('kuittiNappi').addEventListener('click', () => {
   if (!viimeisinKuitti) return;

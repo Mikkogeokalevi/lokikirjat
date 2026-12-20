@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tuote — Lokivihkot</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --vihrea: #00652e;
+    --vihrea-tumma: #004a22;
+    --harmaa: #555;
+    --vaalea: #f4f6f4;
+    --raja: #d8ddd8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #222; background: var(--vaalea); line-height: 1.55;
+  }
+  header {
+    background: var(--vihrea); color: #fff; padding: 16px; text-align: center;
+  }
+  header h1 { font-size: 1.25rem; }
+  header a { color: #fff; }
+  .paanav {
+    display: flex; justify-content: space-between; align-items: center;
+    max-width: 640px; margin: 0 auto 8px; font-size: .92rem;
+  }
+  .paanav a { color: #e8f5ec; text-decoration: none; font-weight: 600; }
+  .paanav a:hover { text-decoration: underline; }
+  .kori-linkki { position: relative; }
+  .kori-maara {
+    display: inline-block; background: #fff; color: var(--vihrea-tumma); border-radius: 999px;
+    font-size: .75rem; font-weight: 800; padding: 1px 8px; margin-left: 4px;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 16px; }
+  section {
+    background: #fff; border: 1px solid var(--raja); border-radius: 10px;
+    padding: 20px; margin-bottom: 16px;
+  }
+  h2 { font-size: 1.3rem; color: var(--vihrea-tumma); margin-bottom: 4px; }
+  h3 { font-size: 1rem; margin: 14px 0 6px; }
+  .tuote-hinta-rivi { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .tuote-hinta { font-size: 1.2rem; font-weight: 800; color: var(--vihrea); }
+  .tuote-lyhyt { color: var(--harmaa); font-size: .92rem; }
+  .tuote-sisalto p { margin: 10px 0 4px; font-size: .95rem; }
+  .esimerkit { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
+  .esimerkit figure { border: 1px solid var(--raja); border-radius: 8px; overflow: hidden; background: #fff; }
+  .esimerkit img { width: 100%; display: block; }
+  .esimerkit figcaption { font-size: .82rem; color: var(--harmaa); padding: 6px 10px; }
+
+  label { display: block; font-weight: 600; font-size: .92rem; margin: 14px 0 4px; }
+  input[type=text], input[type=number] {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--raja); border-radius: 8px;
+    font-size: 1rem; font-family: inherit; background: #fff;
+  }
+  input:focus { outline: 2px solid var(--vihrea); outline-offset: -1px; border-color: transparent; }
+  .vinkki { font-size: .82rem; color: var(--harmaa); margin-top: 3px; }
+  .radio-ryhma { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+  .radio-ryhma label { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: 0; padding: 8px 10px; border: 1px solid var(--raja); border-radius: 8px; cursor: pointer; }
+  .radio-ryhma label:has(input:checked) { border-color: var(--vihrea); background: #eef7f0; font-weight: 600; }
+  .radio-ryhma input { accent-color: var(--vihrea); width: 17px; height: 17px; }
+  .piilotettu { display: none !important; }
+
+  .nimirivi { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .nimirivi input[type=text] { flex: 1; }
+  .nimirivi input[type=number] { width: 72px; flex-shrink: 0; }
+  .nimirivi .kpl-teksti { font-size: .85rem; color: var(--harmaa); flex-shrink: 0; }
+  .nimirivi .poista-rivi { background: none; border: none; color: #b0392e; font-size: 1.1rem; cursor: pointer; padding: 4px 6px; flex-shrink: 0; }
+  button.lisaa-rivi { background: none; border: 1px dashed var(--vihrea); color: var(--vihrea-tumma); border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: .88rem; font-weight: 600; margin-top: 2px; }
+  button.lisaa-rivi:hover { background: #eef7f0; }
+
+  .konfiguraattori {
+    background: #f2f7f4; border: 1px solid #cfe3d8; border-radius: 12px;
+    padding: 16px 18px; margin-top: 18px;
+  }
+  .konfiguraattori h3 { margin: 0 0 10px; }
+  .era-hinta {
+    background: #fff; border: 1px dashed #b9d4c5; border-radius: 8px;
+    padding: 10px 14px; margin: 12px 0; font-size: .92rem; color: #335;
+  }
+  .lisaa-koriin {
+    width: 100%; padding: 12px; font-size: 1.02rem; font-weight: 700;
+    color: #fff; background: var(--vihrea); border: none; border-radius: 8px; cursor: pointer;
+  }
+  .lisaa-koriin:hover { background: var(--vihrea-tumma); }
+  .virhe-laatikko {
+    background: #fdecea; border: 1px solid #f5b7b1; border-radius: 8px;
+    padding: 12px 14px; margin-top: 14px; font-size: .92rem;
+  }
+
+  .koriin-palaute {
+    background: #eef7f0; border: 1px solid #cbe3d2; border-radius: 10px;
+    padding: 16px; margin-top: 14px; text-align: center;
+  }
+  .koriin-palaute .ok-teksti { font-weight: 700; color: var(--vihrea-tumma); margin-bottom: 10px; }
+  .palaute-napit { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .palaute-napit a {
+    display: inline-block; padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: .92rem;
+    text-decoration: none;
+  }
+  .nappi-koriin { background: var(--vihrea); color: #fff; }
+  .nappi-koriin:hover { background: var(--vihrea-tumma); }
+  .nappi-jatka { background: #fff; color: var(--vihrea-tumma); border: 1px solid var(--vihrea); }
+
+  footer { text-align: center; color: var(--harmaa); font-size: .85rem; padding: 18px 16px 30px; }
+  footer a { color: var(--vihrea); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="paanav">
+    <a href="index.html">← kaikki tuotteet</a>
+    <a href="index.html#lomakeOsio" class="kori-linkki">ostoskori<span class="kori-maara" id="koriMaara">0</span></a>
+  </div>
+  <h1 id="tuoteOtsikko">Tuote</h1>
+</header>
+
+<main>
+
+<section id="tuoteEsittely">
+  <div class="tuote-hinta-rivi">
+    <span class="tuote-hinta" id="tuoteHinta"></span>
+    <span class="tuote-lyhyt" id="tuoteLyhyt"></span>
+  </div>
+  <div class="tuote-sisalto" id="tuoteSisalto"></div>
+</section>
+
+<section id="konfigurointiOsio" class="piilotettu">
+  <div class="konfiguraattori">
+    <h3>Lisää ostoskoriin</h3>
+
+    <div id="nimimerkkiOsio">
+      <label>Nimimerkit ja määrät *</label>
+      <div id="nimirivit"></div>
+      <button type="button" class="lisaa-rivi" id="lisaaRivi">+ lisää toinen nimimerkki</button>
+      <div class="vinkki">Kirjoita nimimerkki täsmälleen oikealla kirjainkoolla — esim. <em>mikkokalevi</em> tulostuu pienillä. Halutessasi useita eri nimimerkkejä: lisää erä koriin, palaa sitten tälle sivulle ja lisää toinen.</div>
+    </div>
+
+    <div id="maaraOsio" class="piilotettu">
+      <label for="pelkkaMaara">Määrä *</label>
+      <input type="number" id="pelkkaMaara" min="1" max="200" value="1" style="max-width:110px">
+    </div>
+
+    <div id="kansiOsio">
+      <label id="kansiLabel">Nimimerkin esitys *</label>
+      <div class="radio-ryhma">
+        <label><input type="radio" name="kansityyppi" value="teksti" checked> Nimimerkki tekstinä — iso tekstituloste</label>
+        <label><input type="radio" name="kansityyppi" value="logo"> Oma kuva / logo nimimerkin paikalla<span id="logoLisaTeksti"></span> <span style="font-weight:400;font-size:.8rem;color:var(--harmaa)">(värillinen erillistulostus — toimitus voi kestää hieman pidempään)</span></label>
+      </div>
+    </div>
+
+    <div class="era-hinta" id="eraHinta"></div>
+    <button type="button" class="lisaa-koriin" id="lisaaKoriin">+ Lisää ostoskoriin</button>
+    <div id="konfVirhe" class="virhe-laatikko piilotettu"></div>
+
+    <div id="koriinPalaute" class="koriin-palaute piilotettu">
+      <div class="ok-teksti">✓ Lisätty ostoskoriin!</div>
+      <div class="palaute-napit">
+        <a href="index.html#lomakeOsio" class="nappi-koriin">Siirry ostoskoriin</a>
+        <a href="index.html" class="nappi-jatka">Jatka ostoksia</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="eiLoydyOsio" class="piilotettu">
+  <h2>Tuotetta ei löytynyt</h2>
+  <p>Tätä tuotetta ei ole valikoimassa — se on ehkä poistunut myynnistä. <a href="index.html">Takaisin kaupan etusivulle</a>.</p>
+</section>
+
+</main>
+
+<footer>
+  Lokivihkot tekee <strong>mikkokalevi</strong> · kysymykset: <a id="footerEmail" href="#">sahkoposti</a> · <a href="index.html#ehdot">Tilaus- ja toimitusehdot</a>
+</footer>
+
+<script type="module">
+import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, eraHinta,
+         KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb } from './kauppa-yhteinen.js';
+
+const ASETUKSET = {
+  email: 'mikkogeokalevi@gmail.com',
+  postikulut: 3.00,
+  postitusKaytossa: true,
+  alennuskoodit: [],
+  paperit: [{ nimi: 'normaali toimistopaperi', lisahinta: 0 }],
+  logoLisahinta: 0.5,
+  tuotteet: normalisoiTuotteet(null),
+};
+
+const $ = id => document.getElementById(id);
+const tunnus = new URLSearchParams(location.search).get('t') || '';
+let tuote = haeTuote(ASETUKSET.tuotteet, tunnus);
+let kori = lueKori();
+
+function paivitaKoriMaara() {
+  $('koriMaara').textContent = String(kori.reduce((a, e) => a + (e.maara || 0), 0));
+}
+
+/* --- Nimimerkkirivit --- */
+function lisaaNimirivi(nimi = '', maara = 1) {
+  const div = document.createElement('div');
+  div.className = 'nimirivi';
+  div.innerHTML = `<input type="text" class="rivi-nimi" maxlength="40" placeholder="nimimerkki" value="${nimi}">
+    <input type="number" class="rivi-maara" min="1" max="200" value="${maara}">
+    <span class="kpl-teksti">kpl</span>
+    <button type="button" class="poista-rivi" title="poista rivi">×</button>`;
+  div.querySelector('.poista-rivi').addEventListener('click', () => {
+    if (document.querySelectorAll('.nimirivi').length > 1) { div.remove(); paivitaEra(); }
+  });
+  div.querySelectorAll('input').forEach(i => i.addEventListener('input', paivitaEra));
+  $('nimirivit').appendChild(div);
+  return div;
+}
+$('lisaaRivi').addEventListener('click', () => {
+  const r = lisaaNimirivi();
+  r.querySelector('.rivi-nimi').focus();
+});
+
+function haeRivit() {
+  return [...document.querySelectorAll('.nimirivi')].map(d => ({
+    nimimerkki: d.querySelector('.rivi-nimi').value.trim(),
+    maara: Math.max(1, parseInt(d.querySelector('.rivi-maara').value) || 1),
+  }));
+}
+
+/* --- Erahinta: paperilisaa ei ole viela valittu — kaytetaan oletuspaperia esikatselussa --- */
+function oletusPaperiLisa() {
+  const eka = (ASETUKSET.paperit || []).find(p => !p.piilossa);
+  return eka ? (Number(eka.lisahinta) || 0) : 0;
+}
+
+function nykyinenEra() {
+  const kansityyppi = document.querySelector('input[name=kansityyppi]:checked')
+    ? document.querySelector('input[name=kansityyppi]:checked').value : 'teksti';
+  if (tuote && tuote.nimimerkki) {
+    const rivit = haeRivit().filter(r => r.nimimerkki);
+    const maara = rivit.reduce((a, r) => a + r.maara, 0);
+    return { rivit, maara, kansityyppi };
+  }
+  const maara = Math.max(1, parseInt($('pelkkaMaara').value) || 1);
+  return { rivit: [{ nimimerkki: '', maara }], maara, kansityyppi };
+}
+
+function paivitaEra() {
+  if (!tuote) return;
+  const { maara, kansityyppi } = nykyinenEra();
+  const el = $('eraHinta');
+  if (!maara) {
+    el.innerHTML = 'Kirjoita nimimerkki ja määrä — näet erän hinnan tässä.';
+    return;
+  }
+  const h = eraHinta({ maara, kansityyppi }, tuote, oletusPaperiLisa(), Number(ASETUKSET.logoLisahinta) || 0);
+  const osat = [`perushinta ${EUR.format(h.perus)}`];
+  if (h.paperiLisa) osat.push(`paperilisä +${EUR.format(h.paperiLisa)}`);
+  if (h.logoLisa) osat.push(`logolisä +${EUR.format(h.logoLisa)}`);
+  el.innerHTML = `<strong>Tämä erä:</strong> ${maara} kpl × ${EUR.format(h.yksilo)} = <strong>${EUR.format(h.summa)}</strong><br>
+    <span style="font-size:.8rem;color:var(--harmaa)">kappalehinta: ${osat.join(' · ')} — paperilaatu valitaan kassalla, postikulut ja alennukset lasketaan koko tilaukselle</span>`;
+}
+
+/* --- Lisaa koriin --- */
+$('lisaaKoriin').addEventListener('click', () => {
+  if (!tuote) return;
+  const virheLaatikko = $('konfVirhe');
+  virheLaatikko.classList.add('piilotettu');
+  const { rivit, maara, kansityyppi } = nykyinenEra();
+  if (tuote.nimimerkki) {
+    if (!rivit.length) {
+      virheLaatikko.textContent = 'Kirjoita vähintään yksi nimimerkki ennen koriin lisäämistä.';
+      virheLaatikko.classList.remove('piilotettu');
+      return;
+    }
+    const tyhjiaRiveja = haeRivit().some(r => !r.nimimerkki);
+    if (tyhjiaRiveja) {
+      virheLaatikko.textContent = 'Joltain riviltä puuttuu nimimerkki — täytä se tai poista rivi.';
+      virheLaatikko.classList.remove('piilotettu');
+      return;
+    }
+  }
+  kori.push({
+    tunnus: tuote.tunnus,
+    nimi: tuote.nimi,
+    tyyppi: tuote.tyyppi,
+    rivit: rivit.map(r => ({ nimimerkki: r.nimimerkki, maara: r.maara })),
+    kansityyppi: tuote.kansi ? kansityyppi : 'teksti',
+    maara,
+  });
+  tallennaKori(kori);
+  paivitaKoriMaara();
+  // nollaa konfiguraattori ja nayta palaute
+  $('nimirivit').innerHTML = '';
+  lisaaNimirivi();
+  document.querySelector('input[name=kansityyppi][value=teksti]').checked = true;
+  $('pelkkaMaara').value = 1;
+  paivitaEra();
+  $('koriinPalaute').classList.remove('piilotettu');
+  $('koriinPalaute').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(() => $('koriinPalaute').classList.add('piilotettu'), 8000);
+});
+
+/* --- Tuotteen piirtaminen --- */
+function piirraTuote() {
+  if (!tuote || tuote.piilossa) {
+    $('tuoteEsittely').classList.add('piilotettu');
+    $('konfigurointiOsio').classList.add('piilotettu');
+    $('eiLoydyOsio').classList.remove('piilotettu');
+    return;
+  }
+  document.title = tuote.nimi + ' — Lokivihkot';
+  $('tuoteOtsikko').textContent = tuote.nimi;
+  $('tuoteHinta').textContent = EUR.format(tuote.hinta) + '/kpl';
+  $('tuoteLyhyt').textContent = tuote.lyhytKuvaus;
+  $('tuoteSisalto').innerHTML = tuote.sisaltoHtml || '';
+  $('konfigurointiOsio').classList.remove('piilotettu');
+  // tuotteen ominaisuudet ohjaavat konfiguraattoria
+  $('nimimerkkiOsio').classList.toggle('piilotettu', !tuote.nimimerkki);
+  $('maaraOsio').classList.toggle('piilotettu', tuote.nimimerkki);
+  $('kansiOsio').classList.toggle('piilotettu', !tuote.kansi);
+  const lisa = Number(ASETUKSET.logoLisahinta) || 0;
+  $('logoLisaTeksti').textContent = lisa > 0 ? ` (+${EUR.format(lisa)}/kpl)` : '';
+  paivitaEra();
+}
+
+/* --- Alustus: nayta heti fallback-luettelolla, hienosaa asetusten ladattua --- */
+$('footerEmail').textContent = ASETUKSET.email;
+$('footerEmail').href = 'mailto:' + ASETUKSET.email;
+lisaaNimirivi();
+piirraTuote();
+paivitaKoriMaara();
+$('pelkkaMaara').addEventListener('input', paivitaEra);
+document.querySelectorAll('input[name=kansityyppi]').forEach(el => el.addEventListener('change', paivitaEra));
+
+(async () => {
+  const db = await initFirebaseJaDb();
+  const ladattu = await lataaAsetuksetDb(db, ASETUKSET);
+  if (ladattu) {
+    $('footerEmail').textContent = ASETUKSET.email;
+    $('footerEmail').href = 'mailto:' + ASETUKSET.email;
+    // tuotteen tiedot voivat tarkentua — nimi, hinta, sisalto, piilotus
+    tuote = haeTuote(ASETUKSET.tuotteet, tunnus);
+    piirraTuote();
+  }
+})();
+</script>
+
+</body>
+</html>

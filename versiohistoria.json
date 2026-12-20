@@ -1,37 +1,42 @@
 [
   {
+    "versio": "1.19",
+    "pvm": "20.12.2026",
+    "kuvaus": "Ostoskori ja tuotehallinta: kauppa on nyt monituotekauppa — tuotteet ovat dataa eivät koodia. Jokaisella tuotteella oma tuotesivu (tuote.html?t=tunnus) esityksineen ja konfiguraattoreineen, ostoskori säilyy localStoragessa sivulta toiselle ja kassalla voi maksaa useat tuotteet ja nimimerkit yhdellä tilauksella. Admin: tuote-editori asetuksiin (lisää/muokkaa/piilota/järjestä tuotteita — hinnat, kuvat, tuotantoputki, esitystekstit), tilauskortti/kuitti/vihkotiedostot-automaatio ohjautuu tuotetyypin mukaan, legacy-tilaukset toimivat entisellään. Korjattu myös web3forms-avain paikallisiin tiedostoihin (oli eksynyt väärin — tuotannossa oli oikea)."
+  },
+  {
     "versio": "1.18",
-    "pvm": "20.12.2025",
+    "pvm": "20.12.2026",
     "kuvaus": "Uusi tuote: Lokipaperi — pitkä kaksipuoleinen lokilehti, yksi tuloste = kaksi lehteä samalla nimimerkillä (asiakas leikkaa itse), oma hinta asetuksissa, tulostuspohjat ja vihkotiedostot-automaatio"
   },
   {
     "versio": "1.17",
-    "pvm": "20.12.2025",
+    "pvm": "20.12.2026",
     "kuvaus": "Tilaus- ja toimitusehdot asiakassivulle (myyjä, maksu, toimitus, yksilöityjen tuotteiden palautusoikeus, virhetilanteet, tietosuoja) — hinnasto siistiytyy yhdellä portaalla ja postikuluvinkki muistuttaa pakkausmateriaaleista"
   },
   {
     "versio": "1.16",
-    "pvm": "20.12.2025",
+    "pvm": "20.12.2026",
     "kuvaus": "Logokannelle oma lisähinta: admin asettaa €/vihko-lisän asetuksissa, asiakas näkee hinnan valinnassa, hintalaskurissa ja hinnastossa — tallentuu tilaukseen ja näkyy kuitissa"
   },
   {
     "versio": "1.15",
-    "pvm": "20.12.2025",
+    "pvm": "20.12.2026",
     "kuvaus": "Raportti kirjanpitokelpoiseksi: yrittäjän tiedot, ajanjakso, laatimispäivä, suoriteperuste- ja alv-maininnat, viitenumerot tuloihin, yhteensä-rivit — lisäksi kielikorjauksia (kuitin tuplarivi, ääkköset, yhtenäiset sanamuodot)"
   },
   {
     "versio": "1.14",
-    "pvm": "20.12.2025",
+    "pvm": "20.12.2026",
     "kuvaus": "Paperilaaduille näkyvyyskytkin — adminissa voi piilottaa laadun tilapäisesti lomakkeelta kun sitä ei ole varastossa, asetus säilyy myöhempää käyttöä varten"
   },
   {
     "versio": "1.13",
-    "pvm": "20.12.2025",
+    "pvm": "20.12.2026",
     "kuvaus": "Paperilaadut: asiakas valitsee paperin tilauslomakkeella, admin hallinnoi laatuja ja lisähintoja (per vihko), hinta laskeutuu automaattisesti — paperitieto näkyy kortilla, kuitissa, mailissa ja hinnastossa"
   },
   {
     "versio": "1.12",
-    "pvm": "2025-12-20",
+    "pvm": "20.12.2026",
     "kuvaus": "Vihkotiedostot-nappi adminin tilauskortille: kirjoittaa tulostuspohjat suoraan tilaukset-kansioon selaimesta (File System Access API), tee_pdf.bat muuntaa ne PDF:ksi, valmiit PDF:t avautuvat tulostukseen suoraan administa"
   },
   {
