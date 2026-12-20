@@ -253,7 +253,7 @@
     <textarea id="lisatiedot" placeholder="esim. erityistoiveet kannen suhteen"></textarea>
 
     <div class="hp-kentta" aria-hidden="true">
-      <label>Älä täytä tätä <input type="text" name="botcheck" tabindex="-1" autocomplete="off"></label>
+      <label>Kotisivu <input type="text" name="kotisivu" tabindex="-1" autocomplete="off"></label>
     </div>
 
     <label for="alennuskoodi">Alennuskoodi <span class="vapaaehtoinen">(vapaaehtoinen)</span></label>
@@ -355,6 +355,7 @@ function viiteNakyvin(v) {
 
 const EUR = new Intl.NumberFormat('fi-FI', { style: 'currency', currency: 'EUR' });
 const $ = id => document.getElementById(id);
+const lomakeAvattu = Date.now();
 
 /* --- Nimimerkkirivit --- */
 function lisaaNimirivi(nimi = '', maara = 1) {
@@ -704,7 +705,9 @@ $('tilauslomake').addEventListener('submit', async ev => {
     tapaaminenTiedot = $('tapaaminenTiedot').value.trim();
     if (!tapaaminenTiedot) virheet.push(virhe('tapaaminenTiedot', 'Kerro missä tavataan'));
   }
-  if (document.querySelector('input[name=botcheck]').value) return; // honeypot
+  // roskatilaussuojat: honeypot-kentta ja aikaloukku — botti tormaa, ihminen ei koskaan
+  if (document.querySelector('input[name=kotisivu]').value) return;
+  if (Date.now() - lomakeAvattu < 8000) return;
 
   if (virheet.length) {
     const laatikko = $('lomakeVirhe');
