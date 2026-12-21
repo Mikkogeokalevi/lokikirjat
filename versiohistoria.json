@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.23",
+    "pvm": "20.12.2026",
+    "kuvaus": "Adminin tilausnäkymä jaettu kahdeksi välilehdeksi: Työn alla (tilaukset jotka vaativat toimenpiteitä — myös toimitettu mutta maksamaton tilaus pysyy listalla kunnes maksu merkitään) ja Valmiit (toimitetut+maksetut sekä perutut — arkisto). Molemmissa oma hakukenttä."
+  },
+  {
     "versio": "1.22",
     "pvm": "20.12.2026",
     "kuvaus": "Sesonkibannerit: kaupan ylätunnisteen banneri vaihtuu automaattisesti vuodenajan ja juhlapäivien mukaan — 14 eri banneria (joulu 21.–27.12, uusivuosi 28.12–3.1, revontulet, talvi, kevät, kesä, syksy, halloween, sumu, myrsky, vesisade, yö...). Pääsiäinen ja juhannus lasketaan automaattisesti oikeille päiville joka vuosi — kalenteria ei tarvitse koskaan päivittää käsin."

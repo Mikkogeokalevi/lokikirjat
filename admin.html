@@ -195,7 +195,8 @@
   <!-- Hallinta -->
   <div id="hallinta" class="piilotettu">
     <div class="välilehdet">
-      <button data-valilehti="tilaukset" class="aktiivinen">Tilaukset <span id="uusiaLkm"></span></button>
+      <button data-valilehti="tilaukset" class="aktiivinen">Työn alla <span id="uusiaLkm"></span></button>
+      <button data-valilehti="valmiit">Valmiit</button>
       <button data-valilehti="poistetut">Poistetut</button>
       <button data-valilehti="kirjanpito">Kirjanpito</button>
       <button data-valilehti="raportti">Raportti</button>
@@ -205,9 +206,19 @@
 
     <div id="valilehti-tilaukset">
       <div class="osio">
-        <h2>Tilaukset</h2>
+        <h2>Työn alla olevat tilaukset</h2>
+        <p class="huom">Tilaukset jotka vaativat vielä toimenpiteitä — myös toimitettu mutta maksamaton tilaus pysyy tällä listalla kunnes maksu on merkitty.</p>
         <input type="text" id="tilausHaku" placeholder="Hae viitteellä, nimimerkillä tai tilaajan nimellä…" style="margin-bottom:10px">
         <div id="tilauksetLista"><div class="lataus">Ladataan…</div></div>
+      </div>
+    </div>
+
+    <div id="valilehti-valmiit" class="piilotettu">
+      <div class="osio">
+        <h2>Valmiit tilaukset</h2>
+        <p class="huom">Toimitetut ja maksetut tilaukset sekä perutut — valmista arkistoa. Jos maksu puuttuu, tilaus pysyy Työn alla -listalla vaikka se olisi jo toimitettu.</p>
+        <input type="text" id="valmiitHaku" placeholder="Hae viitteellä, nimimerkillä tai tilaajan nimellä…" style="margin-bottom:10px">
+        <div id="valmiitLista"><div class="lataus">Ladataan…</div></div>
       </div>
     </div>
 
@@ -665,7 +676,7 @@ document.querySelectorAll('.välilehdet button').forEach(b => {
   b.addEventListener('click', () => {
     document.querySelectorAll('.välilehdet button').forEach(x => x.classList.remove('aktiivinen'));
     b.classList.add('aktiivinen');
-    for (const v of ['tilaukset', 'poistetut', 'kirjanpito', 'raportti', 'asetukset', 'versiot']) {
+    for (const v of ['tilaukset', 'valmiit', 'poistetut', 'kirjanpito', 'raportti', 'asetukset', 'versiot']) {
       $('valilehti-' + v).classList.toggle('piilotettu', v !== b.dataset.valilehti);
     }
     if (b.dataset.valilehti === 'raportti') piirraRaportti();
@@ -1311,28 +1322,36 @@ function piirraTilaukset() {
   const aktiiviset = tilaukset.filter(t => !t.poistettu);
   const uusia = aktiiviset.filter(t => paatila(t) === 'uusi').length;
   $('uusiaLkm').textContent = uusia ? `(${uusia} uutta)` : '';
-  if (!aktiiviset.length) {
-    $('tilauksetLista').innerHTML = '<div class="lataus">Ei tilauksia vielä.</div>';
-    return;
-  }
   // duplikaattiviitteiden havaitseminen — maksamattomat tilaukset joilla sama viite sekoittaisi maksujen yhdistamisen
   const viiteLkm = {};
   aktiiviset.filter(t => !onVaihe(t, 'maksettu') && paatila(t) !== 'peruttu').forEach(t => {
     const v = String(t.viite || '');
     if (v) viiteLkm[v] = (viiteLkm[v] || []).concat(t);
   });
-  const haku = ($('tilausHaku') ? $('tilausHaku').value : '').trim().toLowerCase().replace(/\s/g, '');
-  const naytet = haku ? aktiiviset.filter(t =>
-    (String(t.viite) || '').toLowerCase().includes(haku) ||
-    (t.nimimerkki || '').toLowerCase().replace(/\s/g, '').includes(haku) ||
-    (t.nimi || '').toLowerCase().replace(/\s/g, '').includes(haku) ||
-    String(t.numero || '') === haku
-  ) : aktiiviset;
-  if (!naytet.length) {
-    $('tilauksetLista').innerHTML = '<div class="lataus">Ei osumia haulle.</div>';
-    return;
+  // jako: Työn alla = vaatii toimenpiteitä (myös toimitettu mutta maksamaton — maksua pitää vielä seurata)
+  // Valmiit = toimitettu+maksettu tai peruttu — suljettuja tilauksia
+  const onValmisTilaus = t => {
+    const p = paatila(t);
+    if (p === 'peruttu') return true;
+    if (p === 'postitettu' || p === 'luovutettu') return onVaihe(t, 'maksettu');
+    return false;
+  };
+  const tyonalla = aktiiviset.filter(t => !onValmisTilaus(t));
+  const valmiitTil = aktiiviset.filter(t => onValmisTilaus(t));
+
+  function suodataHaku(lista, hakuId) {
+    const hakuEl = $(hakuId);
+    const hq = (hakuEl ? hakuEl.value : '').trim().toLowerCase().replace(/\s/g, '');
+    if (!hq) return lista;
+    return lista.filter(t =>
+      (String(t.viite) || '').toLowerCase().includes(hq) ||
+      (t.nimimerkki || '').toLowerCase().replace(/\s/g, '').includes(hq) ||
+      (t.nimi || '').toLowerCase().replace(/\s/g, '').includes(hq) ||
+      String(t.numero || '') === hq
+    );
   }
-  $('tilauksetLista').innerHTML = naytet.map(t => {
+
+  function korttiHtml(t) {
     const tila = paatila(t);
     // tulostettavat vihkot rivikohtaisesti — tuotannon ohje
     // per-osa tuotantonakyma — osa = yksi koriera (tuote + nimimerkit + kansi)
@@ -1446,7 +1465,20 @@ function piirraTilaukset() {
         <button data-id="${t.id}" class="poista">poista</button>
       </div>
     </div>`;
-  }).join('');
+  }
+
+  function piirraLista(lista, kohdeId, tyhjaTeksti, hakuId) {
+    const naytet = suodataHaku(lista, hakuId);
+    if (!lista.length) {
+      $(kohdeId).innerHTML = '<div class="lataus">' + tyhjaTeksti + '</div>';
+    } else if (!naytet.length) {
+      $(kohdeId).innerHTML = '<div class="lataus">Ei osumia haulle.</div>';
+    } else {
+      $(kohdeId).innerHTML = naytet.map(korttiHtml).join('');
+    }
+  }
+  piirraLista(tyonalla, 'tilauksetLista', 'Ei työn alla olevia tilauksia — kaikki hoidettu!', 'tilausHaku');
+  piirraLista(valmiitTil, 'valmiitLista', 'Ei valmiita tilauksia vielä.', 'valmiitHaku');
 
   document.querySelectorAll('.vaihemerkki').forEach(b => b.addEventListener('click', async () => {
     const t = tilaukset.find(x => x.id === b.dataset.id);
@@ -1527,6 +1559,7 @@ function piirraTilaukset() {
 }
 
 $('tilausHaku').addEventListener('input', piirraTilaukset);
+$('valmiitHaku').addEventListener('input', piirraTilaukset);
 
 /* ---------- Asetukset ---------- */
 async function lataaAsetuksetNakyviin() {
