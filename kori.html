@@ -124,7 +124,7 @@
 <header>
   <div class="kauppa-banneri"><img src="kauppa_banneri.jpg" alt="MIKKOKALEVIn geokätkön lokivihko"></div>
   <div class="paanav">
-    <a href="index.html">← jatka ostoksia</a>
+    <a href="kauppa.html">← jatka ostoksia</a>
     <a href="kori.html">ostoskori<span class="kori-maara" id="koriMaara">0</span></a>
   </div>
   <h1>Ostoskori ja tilaus</h1>
@@ -232,13 +232,13 @@
   <p style="margin-top:12px"><button type="button" id="kuittiNappi" class="kuitti-nappi">⬇ Tallenna kuitti tiedostona</button></p>
   <p class="huomio-pieni">Kuitti sisältää maksuohjeet ja tilauksen tiedot — säilytä se kunnes olet saanut tilauksesi.<br>
   Vahvistan tilauksesi sähköpostitse pian — jos kuva logoksi on tulossa erikseen, lähetä se vastaamalla vahvistusviestiin.</p>
-  <p style="margin-top:14px"><a href="index.html" class="tyhja-linkki">← takaisin kauppaan</a></p>
+  <p style="margin-top:14px"><a href="kauppa.html" class="tyhja-linkki">← takaisin kauppaan</a></p>
 </section>
 
 </main>
 
 <footer>
-  Lokivihkot tekee <strong>mikkokalevi</strong> · kysymykset: <a id="footerEmail" href="#">sahkoposti</a> · <a href="index.html#ehdot">Tilaus- ja toimitusehdot</a>
+  Lokivihkot tekee <strong>mikkokalevi</strong> · kysymykset: <a id="footerEmail" href="#">sahkoposti</a> · <a href="kauppa.html#ehdot">Tilaus- ja toimitusehdot</a>
 </footer>
 
 <script type="module">
@@ -317,7 +317,7 @@ function eraHintaAsetuksilla(era) {
 function renderKori() {
   const lista = $('koriLista');
   if (!kori.length) {
-    lista.innerHTML = '<p class="kori-tyhja">Ostoskori on tyhjä. <a href="index.html" class="tyhja-linkki">Selaa tuotteita etusivulla</a> ja lisää ne koriin tuotesivulla — palaat tänne kassalle yläpalkin ostoskori-linkistä.</p>';
+    lista.innerHTML = '<p class="kori-tyhja">Ostoskori on tyhjä. <a href="kauppa.html" class="tyhja-linkki">Selaa tuotteita etusivulla</a> ja lisää ne koriin tuotesivulla — palaat tänne kassalle yläpalkin ostoskori-linkistä.</p>';
   } else {
     lista.innerHTML = kori.map((era, i) => {
       const h = eraHintaAsetuksilla(era);
