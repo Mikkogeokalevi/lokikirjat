@@ -47,7 +47,7 @@ export async function lataaAsetuksetDb(db, ASETUKSET) {
 }
 
 /* --- Tuotetyypit = tuotantoputket vihkotiedostot-automaatiossa ---
-   vihko:      nitottu vihko — geocache_log_tilaus.html -pohja, 3 tiedostoa per nimimerkki
+   vihko:      nidottu vihko — geocache_log_tilaus.html -pohja, 3 tiedostoa per nimimerkki
    lokipaperi: pitka lokilehti — geocache_lokipaperi.html -pohja, 1 tiedosto per nimimerkki
    Uudet tuotteet valitsevat naista — taysin uusi tuotantotyyppi vaatii aina myos koodia. */
 export const TUOTETYYPIT = {
@@ -104,13 +104,13 @@ export const OLETUS_TUOTTEET = [
     tunnus: 'vihko',
     nimi: 'Lokivihko',
     hinta: 2.0,
-    lyhytKuvaus: 'nitottu pikkuvihko kansineen — valmis kätkövihko',
+    lyhytKuvaus: 'nidottu pikkuvihko kansineen — valmis kätkövihko',
     kuva: 'esimerkki_tekstikansi.png',
     tyyppi: 'vihko',
     nimimerkki: true,
     kansi: true,
     piilossa: false,
-    sisaltoHtml: `<p>Jokainen vihko on leikattu ja nitottu käsin. Vihkossa on:</p>
+    sisaltoHtml: `<p>Jokainen vihko on leikattu ja nidottu käsin. Vihkossa on:</p>
 <p><strong>1. Kansi</strong> nimimerkilläsi tai omalla logollasi — kirjainkoko säilyy täsmälleen kuten sen kirjoitat (esim. <em>mikkokalevi</em> pienillä):</p>
 <div class="esimerkit">
   <figure><img src="esimerkki_tekstikansi.png" alt="Esimerkki tekstikannesta"><figcaption>Tekstikansi: nimimerkki isona tekstinä</figcaption></figure>
@@ -162,6 +162,9 @@ export function normalisoiTuote(t) {
     sisaltoHtml: String(t.sisaltoHtml || ''),
     kuvat: Array.isArray(t.kuvat) && t.kuvat.length ? t.kuvat.map(String) : null,
   };
+  // vanhoissa Firestore-tallenteissa saattaa olla vanha kirjoitusmuoto "nitottu" — korjataan lennosta
+  tulos.lyhytKuvaus = tulos.lyhytKuvaus.replace(/nitottu/g, 'nidottu');
+  tulos.sisaltoHtml = tulos.sisaltoHtml.replace(/nitottu/g, 'nidottu');
   // vuorottelevat esimerkkikuvat sisäänrakennetuille tuotetyypeille — etusivun kortti
   // kierrättää niitä ristiinhäivytyksellä; kuva-kenttä pysyy ensimmäisenä yhteensopivuuden vuoksi
   if (!tulos.kuvat) {

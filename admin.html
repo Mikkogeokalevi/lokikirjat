@@ -341,7 +341,7 @@
         <label style="margin-top:14px">Tuotteet</label>
         <div id="tuoteRivit"></div>
         <button type="button" id="lisaaTuote" style="background:none;border:1px dashed var(--vihrea);color:var(--vihrea-tumma);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:.88rem;font-weight:600">+ lisää tuote</button>
-        <div class="huom">Jokaiselle tuotteelle syntyy oma tuotesivu kauppaan (tuote.html?t=tunnus). <strong>Tyyppi</strong> määrää miten tilaus valmistuu vihkotiedostot-automaatiossa — valitse "nitottu lokivihko" tai "lokipaperi" sen mukaan kummalla putkella tuote tehdään. <strong>Tunnus</strong> näkyy tuotesivun osoitteessa — älä muuta tunnusta julkaisun jälkeen tai vanhat linkit ja tilaukset eivät enää tunnistu. Ota "näkyy"-rasti pois kun tuote ei ole myynnissä — se piilotetaan kaupasta mutta säilyy asetuksissa. Kuva on tiedostonimi kaupan kansiosta (esim. esimerkki_tekstikansi.png) — uusi kuva pitää lisätä tiedostona ennen julkaisua.</div>
+        <div class="huom">Jokaiselle tuotteelle syntyy oma tuotesivu kauppaan (tuote.html?t=tunnus). <strong>Tyyppi</strong> määrää miten tilaus valmistuu vihkotiedostot-automaatiossa — valitse "nidottu lokivihko" tai "lokipaperi" sen mukaan kummalla putkella tuote tehdään. <strong>Tunnus</strong> näkyy tuotesivun osoitteessa — älä muuta tunnusta julkaisun jälkeen tai vanhat linkit ja tilaukset eivät enää tunnistu. Ota "näkyy"-rasti pois kun tuote ei ole myynnissä — se piilotetaan kaupasta mutta säilyy asetuksissa. Kuva on tiedostonimi kaupan kansiosta (esim. esimerkki_tekstikansi.png) — uusi kuva pitää lisätä tiedostona ennen julkaisua.</div>
         <label style="margin-top:14px">Alennuskoodit</label>
         <div id="aleRivit"></div>
         <button type="button" id="lisaaAleRivi" style="background:none;border:1px dashed var(--vihrea);color:var(--vihrea-tumma);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:.88rem;font-weight:600">+ lisää koodi</button>
@@ -1672,12 +1672,12 @@ function lisaaTuoteRivi(t, avoinna = true) {
       <div class="tke-rivi2">
         <div><label>Hinta (€/kpl) *</label><input type="number" class="tk-hinta" step="0.01" min="0" value="${t.hinta}"></div>
         <div><label>Tyyppi (tuotantoputki)</label><select class="tk-tyyppi">
-          <option value="vihko"${t.tyyppi === 'vihko' ? ' selected' : ''}>nitottu lokivihko</option>
+          <option value="vihko"${t.tyyppi === 'vihko' ? ' selected' : ''}>nidottu lokivihko</option>
           <option value="lokipaperi"${t.tyyppi === 'lokipaperi' ? ' selected' : ''}>lokipaperi</option>
         </select></div>
       </div>
       <label>Lyhyt kuvaus (näkyy kortilla)</label>
-      <input type="text" class="tk-lyhyt" value="${tkeEsc(t.lyhytKuvaus)}" placeholder="esim. nitottu pikkuvihko kansineen">
+      <input type="text" class="tk-lyhyt" value="${tkeEsc(t.lyhytKuvaus)}" placeholder="esim. nidottu pikkuvihko kansineen">
       <label>Kuvan tiedostonimi</label>
       <input type="text" class="tk-kuva" value="${tkeEsc(t.kuva)}" placeholder="esim. esimerkki_tekstikansi.png">
       <div class="tke-cb-rivi">
