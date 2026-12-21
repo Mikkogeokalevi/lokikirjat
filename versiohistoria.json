@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.25",
+    "pvm": "21.12.2026",
+    "kuvaus": "Avausilmoitus-lista: etusivun (index.html) lomakkeella voi jättää sähköpostiosoitteen kaupan avausilmoitusta varten. Osoitteet tallentuvat Firestoreen ja näkyvät adminin uudella Avauslista-välilehdellä — kopioi-nappi kopioi uniikit osoitteet pilkulla erotettuna gmailin bcc-kenttään sopivaksi. Merkinnät eristetään tilausnäkymistä eivätkä ne kuluta tilausnumeroita. Korjattu myös kirjoitusasu nidottu."
+  },
+  {
     "versio": "1.24",
     "pvm": "21.12.2026",
     "kuvaus": "Väliaikainen etusivu: kaupan juuri (index.html) on nyt 'Avautuu pian' -sneak peek -sivu kausibannerilla ja tuotemaistiaisilla. Varsinainen kauppa toimii osoitteessa kauppa.html — kaikki sisäiset linkit (tuote/kori) ohjattu sinne. Kun kauppa avataan täysin, index.html voidaan korvata tai ohjata kauppaan."

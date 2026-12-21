@@ -43,6 +43,26 @@
   .pian p { margin-top: 10px; color: #333; font-size: .98rem; }
   .pian .piakkain-teksti { color: var(--harmaa); font-size: .9rem; }
 
+  /* avausilmoitus-lomake */
+  .avausilmoitus { margin-top: 20px; border-top: 1px solid var(--raja); padding-top: 16px; }
+  .avausilmoitus .kehotus { font-weight: 700; color: var(--vihrea-tumma); font-size: .95rem; }
+  .avauslomake { display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+  .avauslomake input[type=email] {
+    font-size: .95rem; padding: 9px 12px; border: 1px solid #b9c2b9; border-radius: 7px;
+    width: 240px; max-width: 100%;
+  }
+  .avauslomake input[type=email]:focus { outline: 2px solid var(--vihrea); outline-offset: 1px; }
+  .avauslomake input.virhe-kentta { border-color: #c00; outline-color: #c00; }
+  .avauslomake button {
+    background: var(--vihrea); color: #fff; border: none; font-size: .95rem; font-weight: 700;
+    padding: 9px 18px; border-radius: 7px; cursor: pointer;
+  }
+  .avauslomake button:hover { background: var(--vihrea-tumma); }
+  .avauslomake button:disabled { opacity: .6; cursor: default; }
+  .avaus-pieni { font-size: .76rem; color: var(--harmaa); margin-top: 8px; }
+  .avaus-onnistui { color: var(--vihrea-tumma); font-weight: 700; margin-top: 10px; font-size: .95rem; }
+  .avaus-virhe { color: #a00; font-size: .85rem; margin-top: 8px; }
+
   .sneak { margin-top: 26px; }
   .sneak h3 { color: var(--vihrea-tumma); font-size: 1.02rem; text-align: center; }
   .sneak .esittelyrivi {
@@ -102,6 +122,18 @@
        nimimerkkisi kirjaimin jokaisen sivun alalaitaan.
        Käsin tehtyjä, nidottuja ja PET-putkiin sopivia.</p>
     <p class="piakkain-teksti">Tulethan myöhemmin uudelleen — kauppa avautuu piakkoin!</p>
+
+    <div class="avausilmoitus">
+      <p class="kehotus">Jätä sähköpostiosoitteesi — saat tiedon kun kauppa aukeaa!</p>
+      <form class="avauslomake" id="avauslomake">
+        <input type="email" id="avausEmail" placeholder="sahkopostisi@esimerkki.fi" autocomplete="email" required>
+        <button type="submit" id="avausNappi">Ilmoita minulle!</button>
+        <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
+      </form>
+      <div class="avaus-onnistui piilotettu" id="avausOnnistui" style="display:none">Kiitos! Saat sähköpostiin tiedon heti kun kauppa avautuu. 🎉</div>
+      <div class="avaus-virhe" id="avausVirhe" style="display:none"></div>
+      <p class="avaus-pieni">Osoitettasi käytetään vain tähän yhteen avausilmoitukseen — ei uutiskirjettä, ei mainontaa.</p>
+    </div>
   </div>
 
   <div class="sneak">
@@ -146,7 +178,64 @@
 
 <script type="module">
   // kausibanneri automaattisesti — sama logiikka kuin kaupassa
-  import './kauppa-yhteinen.js';
+  import { initFirebaseJaDb } from './kauppa-yhteinen.js';
+
+  /* --- avausilmoitus-lomake: tallentaa osoitteen Firestoreen ---
+     adminissa on Avauslista-välilehti josta osoitteet voi kopioida */
+  const lomake = document.getElementById('avauslomake');
+  const emailKentta = document.getElementById('avausEmail');
+  const nappi = document.getElementById('avausNappi');
+  const onnistuiBox = document.getElementById('avausOnnistui');
+  const virheBox = document.getElementById('avausVirhe');
+
+  function naytaOnnistui() {
+    lomake.style.display = 'none';
+    virheBox.style.display = 'none';
+    onnistuiBox.style.display = 'block';
+  }
+
+  // jo liittynyt tältä selaimelta — näytetään suoraan kiitos
+  if (localStorage.getItem('avausilmoitus-jatetty')) naytaOnnistui();
+
+  lomake.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    virheBox.style.display = 'none';
+    // honeypot — botit täyttävät piilotetun kentän: ohitetaan hiljaa
+    if (lomake.querySelector('[name=botcheck]').checked) { naytaOnnistui(); return; }
+    const email = emailKentta.value.trim().toLowerCase();
+    if (!email || !email.includes('@') || !email.includes('.') || email.length < 5) {
+      emailKentta.classList.add('virhe-kentta');
+      emailKentta.addEventListener('input', () => emailKentta.classList.remove('virhe-kentta'), { once: true });
+      virheBox.textContent = 'Tarkista sähköpostiosoite — näyttää puutteelliselta.';
+      virheBox.style.display = 'block';
+      return;
+    }
+    nappi.disabled = true;
+    nappi.textContent = 'Lähetetään…';
+    try {
+      const db = await initFirebaseJaDb();
+      if (!db) throw new Error('tietokantaan ei yhteyttä');
+      const { collection, addDoc, serverTimestamp } =
+        await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+      // tallennetaan tilaukset-kokoelmaan erillisella tila-tunnisteella —
+      // firestore-saannot sallivat sinne kirjoittamisen ilman muutoksia,
+      // ja admin eristaa ne tilausnakymista tunnisteen perusteella
+      await addDoc(collection(db, 'tilaukset'), {
+        tila: 'avausilmoitus',
+        email: email,
+        lahde: 'etusivu',
+        luotu: serverTimestamp(),
+      });
+      localStorage.setItem('avausilmoitus-jatetty', '1');
+      naytaOnnistui();
+    } catch (e) {
+      console.warn('Avausilmoituksen tallennus epäonnistui:', e);
+      virheBox.textContent = 'Tallennus ei onnistunut juuri nyt — yritä hetken kuluttua uudelleen.';
+      virheBox.style.display = 'block';
+      nappi.disabled = false;
+      nappi.textContent = 'Ilmoita minulle!';
+    }
+  });
 
   // vuorottele sneak peek -korttien kuvat ristiinhäivytyksellä — porrastettu aloitus
   // etteivät kortit vaihdu yhtaikaa (sama käytös kuin kaupan etusivulla)

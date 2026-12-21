@@ -200,6 +200,7 @@
       <button data-valilehti="poistetut">Poistetut</button>
       <button data-valilehti="kirjanpito">Kirjanpito</button>
       <button data-valilehti="raportti">Raportti</button>
+      <button data-valilehti="avauslista">Avauslista</button>
       <button data-valilehti="asetukset">Asetukset</button>
       <button data-valilehti="versiot">Versiot</button>
     </div>
@@ -290,6 +291,18 @@
         <h3 style="font-size:.9rem;margin:14px 0 4px">Poistetut tilaukset (eivät sisälly tuloihin)</h3>
         <p style="font-size:.78rem;color:#666;margin:0 0 4px">Poistetut tilaukset säilyvät numeroinnin selittämiseksi — tilausnumeroiden sarjassa voi olla aukkoja, koska poistettu numeroa ei käytetä uudelleen.</p>
         <table class="kirjanpito"><thead><tr><th>Tilaus</th><th>Tilaaja</th><th>Poistopvm</th><th>Poiston syy</th></tr></thead><tbody id="rapPoistetutLista"></tbody></table>
+      </div>
+    </div>
+
+    <div id="valilehti-avauslista" class="piilotettu">
+      <div class="osio">
+        <h2>Avausilmoitusten lista</h2>
+        <p class="huom">Nämä ovat etusivun "ilmoita kun kauppa avautuu" -lomakkeen kautta jätettyjä sähköpostiosoitteita — eivät tilauksia. Kun avaat kaupan, kopioi osoitteet ja lähetä niille viesti (laita osoitteet gmailissa Bcc/piilokopio-kenttään niin ne eivät näy muille vastaanottajille).</p>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+          <button id="kopioiAvauslista" class="nappi" style="background:var(--vihrea,#2a7a2a);color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer">Kopioi osoitteet leikepöydälle</button>
+          <span id="avausLkm" style="font-size:.85rem;color:var(--harmaa)"></span>
+        </div>
+        <div id="avausLista"><div class="lataus">Ladataan…</div></div>
       </div>
     </div>
 
@@ -518,6 +531,7 @@ const db = getFirestore(app);
 
 let tilaukset = [];
 let kulut = [];
+let avauslista = [];
 let kuuntelijat = [];
 
 /* ---------- Kirjautuminen ---------- */
@@ -559,7 +573,11 @@ function kaynnistaKuuntelijat() {
   lataaAsetuksetNakyviin();
   kuuntelijat = [
     onSnapshot(query(collection(db, 'tilaukset'), orderBy('luotu', 'desc')), snap => {
-      tilaukset = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const kaikkiDokumentit = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      // avausilmoitus-merkinnät eivät ole tilauksia — eristetään ennen migraatioita
+      // etteivät ne kuluta tilausnumeroita tai sekoita raportteja
+      avauslista = kaikkiDokumentit.filter(t => t.tila === 'avausilmoitus');
+      tilaukset = kaikkiDokumentit.filter(t => t.tila !== 'avausilmoitus');
       // kertaluonteinen migraatio: vanhat tila-kenttaan perustuvat tilaukset saavat historia-taulukon
       tilaukset.forEach(t => {
         if (Array.isArray(t.historia) && t.historia.length) return;
@@ -601,6 +619,7 @@ function kaynnistaKuuntelijat() {
       piirraPoistetut();
       piirraRaportti();
       piirraTulotKirjanpito();
+      piirraAvauslista();
     }),
     onSnapshot(query(collection(db, 'kulut'), orderBy('pvm', 'desc')), snap => {
       kulut = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -671,12 +690,56 @@ function piirraPoistetut() {
   }));
 }
 
+/* ---------- Avauslista ---------- */
+function piirraAvauslista() {
+  if (!$('avausLista')) return;
+  if (!avauslista.length) {
+    $('avausLista').innerHTML = '<div class="lataus">Ei vielä ilmoittautuneita — kun etusivun lomakkeella jätetään osoitteita, ne ilmestyvät tähän.</div>';
+    $('avausLkm').textContent = '';
+    return;
+  }
+  const pvmFmt = a => (a && a.toDate) ? aikaTeksti(a) : '—';
+  $('avausLista').innerHTML = avauslista.map(t =>
+    `<div class="tilauskortti" style="margin-bottom:6px;padding:10px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <span style="font-weight:600">${esc(t.email || '(ei osoitetta)')}</span>
+      <span style="font-size:.78rem;color:var(--harmaa);margin-left:auto">${pvmFmt(t.luotu)}</span>
+      <button data-id="${t.id}" class="avaus-poista" style="background:none;border:1px solid var(--raja,#ccc);border-radius:5px;padding:2px 9px;cursor:pointer;color:var(--punainen,#c00);font-size:.8rem">poista</button>
+    </div>`).join('');
+  const uniikit = [...new Set(avauslista.map(t => (t.email || '').toLowerCase()).filter(Boolean))];
+  $('avausLkm').textContent = `${avauslista.length} ilmoittautumista, ${uniikit.length} uniikkia osoitetta`;
+  document.querySelectorAll('.avaus-poista').forEach(b => b.addEventListener('click', async () => {
+    if (!confirm('Poistetaanko tämä osoite avauslistalta?')) return;
+    await deleteDoc(doc(db, 'tilaukset', b.dataset.id)).catch(e => alert('Poisto epäonnistui: ' + e.message));
+  }));
+}
+
+// kopioi-nappi: uniikit osoitteet pilkulla erotettuna — gmailin bcc-kenttään sopivassa muodossa
+if ($('kopioiAvauslista')) {
+  $('kopioiAvauslista').addEventListener('click', async () => {
+    const uniikit = [...new Set(avauslista.map(t => (t.email || '').toLowerCase()).filter(Boolean))];
+    if (!uniikit.length) { alert('Listalla ei ole vielä osoitteita.'); return; }
+    const teksti = uniikit.join(', ');
+    try {
+      await navigator.clipboard.writeText(teksti);
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = teksti;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    $('kopioiAvauslista').textContent = `Kopioitu! (${uniikit.length} osoitetta)`;
+    setTimeout(() => { $('kopioiAvauslista').textContent = 'Kopioi osoitteet leikepöydälle'; }, 3000);
+  });
+}
+
 /* ---------- Välilehdet ---------- */
 document.querySelectorAll('.välilehdet button').forEach(b => {
   b.addEventListener('click', () => {
     document.querySelectorAll('.välilehdet button').forEach(x => x.classList.remove('aktiivinen'));
     b.classList.add('aktiivinen');
-    for (const v of ['tilaukset', 'valmiit', 'poistetut', 'kirjanpito', 'raportti', 'asetukset', 'versiot']) {
+    for (const v of ['tilaukset', 'valmiit', 'poistetut', 'kirjanpito', 'raportti', 'avauslista', 'asetukset', 'versiot']) {
       $('valilehti-' + v).classList.toggle('piilotettu', v !== b.dataset.valilehti);
     }
     if (b.dataset.valilehti === 'raportti') piirraRaportti();
