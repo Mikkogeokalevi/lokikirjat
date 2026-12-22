@@ -231,10 +231,10 @@ export function paperiMyynnissa(p) {
 // portaat: >50 Reilusti, 31-50 Alle 50, 21-30 Alle 30, 1-20 tarkka kpl-määrä
 export function paperiSaldoTeksti(p) {
   if (!p || typeof p.saldo !== 'number') return null;
-  if (p.saldo > 50) return { teksti: 'Reilusti', luokka: 'reilusti' };
-  if (p.saldo > 30) return { teksti: 'Alle 50', luokka: 'vahan' };
-  if (p.saldo > 20) return { teksti: 'Alle 30', luokka: 'vahan' };
-  if (p.saldo > 0) return { teksti: p.saldo + ' kpl', luokka: 'hyvin-vahan' };
+  if (p.saldo > 50) return { teksti: 'Varastossa: reilusti', luokka: 'reilusti' };
+  if (p.saldo > 30) return { teksti: 'Varastossa: alle 50', luokka: 'vahan' };
+  if (p.saldo > 20) return { teksti: 'Varastossa: alle 30', luokka: 'vahan' };
+  if (p.saldo > 0) return { teksti: 'Varastossa: ' + p.saldo + ' kpl', luokka: 'hyvin-vahan' };
   return { teksti: 'Loppu', luokka: 'loppu' };
 }
 

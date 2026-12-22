@@ -1,137 +1,142 @@
 [
- {
-  "versio": "1.26",
-  "pvm": "21.12.2026",
-  "kuvaus": "Eräkohtainen paperivalinta ja erävarasto: jokaiselle korin erälle voi valita oman paperilaadun (esim. 2 sinistä + 3 valkoista samassa tilauksessa). Paperilaaduille voi asettaa eräsaldon adminin uudella Tuotteet & varasto -välilehdellä — kauppa näyttää saatavuuden (Reilusti / Alle 50 / Alle 30 / tarkka kpl-määrä), varasto vähenee tilauksista automaattisesti ja palautuu peruutuksessa, ja loppunut erä piiloutuu myynnistä itsestään. Paperille voi lisätä tuotekuvan. Logokannen voi kytkeä pois myynnistä samalta välilehdeltä — kaikki logo-maininnat piiloutuvat kaupasta mutta palaavat kytkintä palautettaessa. Adminin tilauskortti ja vihkotiedosto-näkymä näyttävätilauksen paperit eräkohtaisesti."
- },
- {
-  "versio": "1.25",
-  "pvm": "21.12.2026",
-  "kuvaus": "Avausilmoitus-lista: etusivun (index.html) lomakkeella voi jättää sähköpostiosoitteen kaupan avausilmoitusta varten. Osoitteet tallentuvat Firestoreen ja näkyvät adminin uudella Avauslista-välilehdellä — kopioi-nappi kopioi uniikit osoitteet pilkulla erotettuna gmailin bcc-kenttään sopivaksi. Merkinnät eristetään tilausnäkymistä eivätkä ne kuluta tilausnumeroita. Korjattu myös kirjoitusasu nidottu."
- },
- {
-  "versio": "1.24",
-  "pvm": "21.12.2026",
-  "kuvaus": "Väliaikainen etusivu: kaupan juuri (index.html) on nyt 'Avautuu pian' -sneak peek -sivu kausibannerilla ja tuotemaistiaisilla. Varsinainen kauppa toimii osoitteessa kauppa.html — kaikki sisäiset linkit (tuote/kori) ohjattu sinne. Kun kauppa avataan täysin, index.html voidaan korvata tai ohjata kauppaan."
- },
- {
-  "versio": "1.23",
-  "pvm": "21.12.2026",
-  "kuvaus": "Adminin tilausnäkymä jaettu kahdeksi välilehdeksi: Työn alla (tilaukset jotka vaativat toimenpiteitä — myös toimitettu mutta maksamaton tilaus pysyy listalla kunnes maksu merkitään) ja Valmiit (toimitetut+maksetut sekä perutut — arkisto). Molemmissa oma hakukenttä."
- },
- {
-  "versio": "1.22",
-  "pvm": "20.12.2026",
-  "kuvaus": "Sesonkibannerit: kaupan ylätunnisteen banneri vaihtuu automaattisesti vuodenajan ja juhlapäivien mukaan — 14 eri banneria (joulu 21.–27.12, uusivuosi 28.12–3.1, revontulet, talvi, kevät, kesä, syksy, halloween, sumu, myrsky, vesisade, yö...). Pääsiäinen ja juhannus lasketaan automaattisesti oikeille päiville joka vuosi — kalenteria ei tarvitse koskaan päivittää käsin."
- },
- {
-  "versio": "1.21",
-  "pvm": "20.12.2026",
-  "kuvaus": "Poistetut-välilehden korjaus ja visuaalinen viimeistely: Poistetut-välilehti ei avautunut lainkaan (puuttui välilehtien vaihtosilmukasta) — nyt poistetut tilaukset näkyvät numeroineen, syineen ja palautusnappeineen. Raporttiin lisätty poistettujen tilausten lista numeroinnin auditoimiseksi — tilausnumeroiden aukot selittyvät listalla. Maksetun tilauksen poisto varoittaa nyt jos hyvitystä ei ole kirjattu. Tuotekortit etusivulla vuorottelevat esimerkkikuvia ristiinhäivytyksellä (lokivihko: tekstikansi/logokansi — lokipaperi: etupuoli/takapuoli). Lokipaperin tuotesivulle lisätty takapuolen esimerkkikuva (päivittyy myös vanhoihin tallennettuihin asetuksiin automaattisesti). Kaupan ylätunnisteeksi lisätty mikkokalevi-banneri kaikille asiakassivuille."
- },
- {
-  "versio": "1.20",
-  "pvm": "20.12.2026",
-  "kuvaus": "Oikeat pankkiviitteet ja tilausnumerointi: viitenumerot ovat nyt virallisia suomalaisia pankkiviitteitä (4-numeroinen, tarkistenumero painotettuna 7-3-1 — asiakas voi kirjoittaa verkkopankin viitekenttään, pankki tarkistaa automaattisesti). Tilaukset saavat automaattisen järjestysnumeron aikajärjestyksessä (migraatio adminin avauksessa — vanhin tilaus #1). Ostoskori ja kassa ovat nyt oma sivunsa kori.html — etusivulla ja tuotesivuilla yläpalkin ostoskori-linkki kpl-luvulla. Hinnastossa perushinnat sisältävät paperilaadun maininnan. Admin: pehmeä poisto — poistettu tilaus kysyy syyn ja säilyy uudella Poistetut-välilehdellä (numerointi ei katkea, palautus mahdollinen), peruutus kysyy syyn ja näyttää sen kortilla, hyvitys (koko tai osittainen) kirjataan muokkausmodaalissa määränä+päivänä+perusteena ja näkyy kortilla, kirjanpidossa ja raportissa omana rivinään. Kirjanpito ja raportti näyttävät tuotteet nimimerkkien sijaan, tilausnumeron ja viitteen — hyvitykset vähennetään nettotuloista ja peruutettu+maksettu-tilauksen tulo säilyy kirjassa palautuksen ohessa. CSV-vienti sisältää hyvitykset. Duplikaattiviitenumeroista varoitetaan kortilla jos kahdella maksamattomalla sattuu sama viite. Kuittiin tuli tilausnumero."
- },
- {
-  "versio": "1.19",
-  "pvm": "20.12.2026",
-  "kuvaus": "Ostoskori ja tuotehallinta: kauppa on nyt monituotekauppa — tuotteet ovat dataa eivät koodia. Jokaisella tuotteella oma tuotesivu (tuote.html?t=tunnus) esityksineen ja konfiguraattoreineen, ostoskori säilyy localStoragessa sivulta toiselle ja kassalla voi maksaa useat tuotteet ja nimimerkit yhdellä tilauksella. Admin: tuote-editori asetuksiin (lisää/muokkaa/piilota/järjestä tuotteita — hinnat, kuvat, tuotantoputki, esitystekstit), tilauskortti/kuitti/vihkotiedostot-automaatio ohjautuu tuotetyypin mukaan, legacy-tilaukset toimivat entisellään. Korjattu myös web3forms-avain paikallisiin tiedostoihin (oli eksynyt väärin — tuotannossa oli oikea)."
- },
- {
-  "versio": "1.18",
-  "pvm": "20.12.2026",
-  "kuvaus": "Uusi tuote: Lokipaperi — pitkä kaksipuoleinen lokilehti, yksi tuloste = kaksi lehteä samalla nimimerkillä (asiakas leikkaa itse), oma hinta asetuksissa, tulostuspohjat ja vihkotiedostot-automaatio"
- },
- {
-  "versio": "1.17",
-  "pvm": "20.12.2026",
-  "kuvaus": "Tilaus- ja toimitusehdot asiakassivulle (myyjä, maksu, toimitus, yksilöityjen tuotteiden palautusoikeus, virhetilanteet, tietosuoja) — hinnasto siistiytyy yhdellä portaalla ja postikuluvinkki muistuttaa pakkausmateriaaleista"
- },
- {
-  "versio": "1.16",
-  "pvm": "20.12.2026",
-  "kuvaus": "Logokannelle oma lisähinta: admin asettaa €/vihko-lisän asetuksissa, asiakas näkee hinnan valinnassa, hintalaskurissa ja hinnastossa — tallentuu tilaukseen ja näkyy kuitissa"
- },
- {
-  "versio": "1.15",
-  "pvm": "20.12.2026",
-  "kuvaus": "Raportti kirjanpitokelpoiseksi: yrittäjän tiedot, ajanjakso, laatimispäivä, suoriteperuste- ja alv-maininnat, viitenumerot tuloihin, yhteensä-rivit — lisäksi kielikorjauksia (kuitin tuplarivi, ääkköset, yhtenäiset sanamuodot)"
- },
- {
-  "versio": "1.14",
-  "pvm": "20.12.2026",
-  "kuvaus": "Paperilaaduille näkyvyyskytkin — adminissa voi piilottaa laadun tilapäisesti lomakkeelta kun sitä ei ole varastossa, asetus säilyy myöhempää käyttöä varten"
- },
- {
-  "versio": "1.13",
-  "pvm": "20.12.2026",
-  "kuvaus": "Paperilaadut: asiakas valitsee paperin tilauslomakkeella, admin hallinnoi laatuja ja lisähintoja (per vihko), hinta laskeutuu automaattisesti — paperitieto näkyy kortilla, kuitissa, mailissa ja hinnastossa"
- },
- {
-  "versio": "1.12",
-  "pvm": "20.12.2026",
-  "kuvaus": "Vihkotiedostot-nappi adminin tilauskortille: kirjoittaa tulostuspohjat suoraan tilaukset-kansioon selaimesta (File System Access API), tee_pdf.bat muuntaa ne PDF:ksi, valmiit PDF:t avautuvat tulostukseen suoraan administa"
- },
- {
-  "versio": "1.11",
-  "pvm": "20.12.2026",
-  "kuvaus": "Tilausvaiheet uusittu aikajanaksi: jokainen vaihe (valmistus aloitettu, vihkot valmiit, ilmoitettu asiakkaalle, maksu saapunut, luovutettu/postitettu) kirjautuu tarkalla ajankohdalla ja näkyy tilauskortilla; vain toimitustavalle sopivat vaiheet tarjolla; kaikkia vaiheita ja aikoja voi muokata; maksu puuttuu -varoitus; kirjanpitoon tulot-listaus ja kulujen muokkaus; postituksen piilotusasetuksen lukuvika korjattu; tilausvahvistus scrollautuu nakyviin; kuitti-nappi vahvistukseen (maksuohjeet talteen tiedostona); tilausmailiin selkea suomalainen tunnistus ja maksuohjeet kopioitavaksi; Mita saat -osio yhdistetty kuvineen luontevaksi kokonaisuudeksi; alennuskoodit — hallinta asetuksissa, koodikentta lomakkeella, alennus loppusummasta; kuitti-nappi myos adminin tilauskortille; arvonlisaverottomuus mainittu hinnastossa ja kuitissa; roskatilauksia estavat nakymattomat suojat lomakkeella (honeypot + aikaloukku); adminin kuitti avautuu nayttavana esikatseluna josta tulostus/PDF-tallennus suoraan"
- },
- {
-  "versio": "1.10",
-  "pvm": "19.12.2026",
-  "kuvaus": "Sivuston favicon; esimerkkikuvat lokisivusta, infosivusta ja FTF-sivusta; lokisivujen määrä (69 sivua) ja GC-koodi-maininta esiteltäväksi; postitus-toimitustavan voi kytkeä pois/päälle asetuksista; tekstikannan vanhentunut värivalitsin-maininta korjattu"
- },
- {
-  "versio": "1.9",
-  "pvm": "19.12.2026",
-  "kuvaus": "Tekstitarkennukset: logokuvan koko-ohje konkreettiseksi (76×14 mm, vähintään 900×165 px), nimimerkin tulostuminen lokisivujen alalaitaan kerrottu myös logokansi-valinnan yhteydessä, niittivara-maininta poistettu"
- },
- {
-  "versio": "1.8",
-  "pvm": "19.12.2026",
-  "kuvaus": "Tilauksen muokkaus adminissa (vihkorivit, lahjavihkot, osoite, summa); asiakasviestit valmiilla pohjilla tilanteen mukaan (maksu saapunut / vihkot valmiit / postitettu); lähetystunnus-kenttä postitustilauksiin"
- },
- {
-  "versio": "1.7",
-  "pvm": "19.12.2026",
-  "kuvaus": "Tilauskortin uusinta: tilaajan nimi otsikkona, tuotantolohko rivikohtaisine vihkoineen, kopioitava postitusosoite; käteismaksu lomakkeelle ja adminin merkintöihin; sivuston versiohistoria"
- },
- {
-  "versio": "1.6",
-  "pvm": "19.12.2026",
-  "kuvaus": "Muokattava kpl-hinnasto asetuksissa; tekstikansi aina mustavalkoinen (värivalitsin poistettu)"
- },
- {
-  "versio": "1.5",
-  "pvm": "19.12.2026",
-  "kuvaus": "Usean nimimerkin tilaukset yhdellä tilauksella — määräalennus lasketaan yhteiskappalemäärästä"
- },
- {
-  "versio": "1.4",
-  "pvm": "19.12.2026",
-  "kuvaus": "Automaattiset viitenumerot (suomalainen tarkistenumero) ja asetukset-välilehti: postikulut, maksutiedot, MobilePay-kytkin"
- },
- {
-  "versio": "1.3",
-  "pvm": "19.12.2026",
-  "kuvaus": "Kirjanpito: kulujen kirjaus kategorioittain, vuosiraportti ja CSV-vienti verottajaa varten"
- },
- {
-  "versio": "1.2",
-  "pvm": "19.12.2026",
-  "kuvaus": "Admin-näkymä: tilausten hallinta, tilamerkinnät (uusi → maksettu → valmistunut → postitettu), salasanasuojattu kirjautuminen"
- },
- {
-  "versio": "1.1",
-  "pvm": "19.12.2026",
-  "kuvaus": "Firebase-tietokanta tilauksille ja Web3Forms-sähköposti-ilmoitukset"
- },
- {
-  "versio": "1.0",
-  "pvm": "19.12.2026",
-  "kuvaus": "Tilauslomakkeen ensiversio: nimimerkki, kannen tyyppi, toimitustavat, hintalaskuri, sähköpostivarmistus"
- }
+  {
+    "versio": "1.27",
+    "pvm": "21.12.2026",
+    "kuvaus": "Paperivalinta siirretty tuotesivun konfiguraattoriin (kuvilla ja varastolipuilla, hinta päivittyy livenä) — korissa voi edelleen vaihtaa eräkohtaisesti. Lisätty ostoskoriin -vahvistus ei enää piiloudu automaattisesti. Varastolippujen tekstit selkeytetty (Varastossa: alle 50 / 8 kpl...). Korjattu bugi: Tuotetta ei löytynyt -osio jäi näkyviin jos tuote löytyi vasta Firestore-latauksen jälkeen."
+  },
+  {
+    "versio": "1.26",
+    "pvm": "21.12.2026",
+    "kuvaus": "Eräkohtainen paperivalinta ja erävarasto: jokaiselle korin erälle voi valita oman paperilaadun (esim. 2 sinistä + 3 valkoista samassa tilauksessa). Paperilaaduille voi asettaa eräsaldon adminin uudella Tuotteet & varasto -välilehdellä — kauppa näyttää saatavuuden (Reilusti / Alle 50 / Alle 30 / tarkka kpl-määrä), varasto vähenee tilauksista automaattisesti ja palautuu peruutuksessa, ja loppunut erä piiloutuu myynnistä itsestään. Paperille voi lisätä tuotekuvan. Logokannen voi kytkeä pois myynnistä samalta välilehdeltä — kaikki logo-maininnat piiloutuvat kaupasta mutta palaavat kytkintä palautettaessa. Adminin tilauskortti ja vihkotiedosto-näkymä näyttävätilauksen paperit eräkohtaisesti."
+  },
+  {
+    "versio": "1.25",
+    "pvm": "21.12.2026",
+    "kuvaus": "Avausilmoitus-lista: etusivun (index.html) lomakkeella voi jättää sähköpostiosoitteen kaupan avausilmoitusta varten. Osoitteet tallentuvat Firestoreen ja näkyvät adminin uudella Avauslista-välilehdellä — kopioi-nappi kopioi uniikit osoitteet pilkulla erotettuna gmailin bcc-kenttään sopivaksi. Merkinnät eristetään tilausnäkymistä eivätkä ne kuluta tilausnumeroita. Korjattu myös kirjoitusasu nidottu."
+  },
+  {
+    "versio": "1.24",
+    "pvm": "21.12.2026",
+    "kuvaus": "Väliaikainen etusivu: kaupan juuri (index.html) on nyt 'Avautuu pian' -sneak peek -sivu kausibannerilla ja tuotemaistiaisilla. Varsinainen kauppa toimii osoitteessa kauppa.html — kaikki sisäiset linkit (tuote/kori) ohjattu sinne. Kun kauppa avataan täysin, index.html voidaan korvata tai ohjata kauppaan."
+  },
+  {
+    "versio": "1.23",
+    "pvm": "21.12.2026",
+    "kuvaus": "Adminin tilausnäkymä jaettu kahdeksi välilehdeksi: Työn alla (tilaukset jotka vaativat toimenpiteitä — myös toimitettu mutta maksamaton tilaus pysyy listalla kunnes maksu merkitään) ja Valmiit (toimitetut+maksetut sekä perutut — arkisto). Molemmissa oma hakukenttä."
+  },
+  {
+    "versio": "1.22",
+    "pvm": "20.12.2026",
+    "kuvaus": "Sesonkibannerit: kaupan ylätunnisteen banneri vaihtuu automaattisesti vuodenajan ja juhlapäivien mukaan — 14 eri banneria (joulu 21.–27.12, uusivuosi 28.12–3.1, revontulet, talvi, kevät, kesä, syksy, halloween, sumu, myrsky, vesisade, yö...). Pääsiäinen ja juhannus lasketaan automaattisesti oikeille päiville joka vuosi — kalenteria ei tarvitse koskaan päivittää käsin."
+  },
+  {
+    "versio": "1.21",
+    "pvm": "20.12.2026",
+    "kuvaus": "Poistetut-välilehden korjaus ja visuaalinen viimeistely: Poistetut-välilehti ei avautunut lainkaan (puuttui välilehtien vaihtosilmukasta) — nyt poistetut tilaukset näkyvät numeroineen, syineen ja palautusnappeineen. Raporttiin lisätty poistettujen tilausten lista numeroinnin auditoimiseksi — tilausnumeroiden aukot selittyvät listalla. Maksetun tilauksen poisto varoittaa nyt jos hyvitystä ei ole kirjattu. Tuotekortit etusivulla vuorottelevat esimerkkikuvia ristiinhäivytyksellä (lokivihko: tekstikansi/logokansi — lokipaperi: etupuoli/takapuoli). Lokipaperin tuotesivulle lisätty takapuolen esimerkkikuva (päivittyy myös vanhoihin tallennettuihin asetuksiin automaattisesti). Kaupan ylätunnisteeksi lisätty mikkokalevi-banneri kaikille asiakassivuille."
+  },
+  {
+    "versio": "1.20",
+    "pvm": "20.12.2026",
+    "kuvaus": "Oikeat pankkiviitteet ja tilausnumerointi: viitenumerot ovat nyt virallisia suomalaisia pankkiviitteitä (4-numeroinen, tarkistenumero painotettuna 7-3-1 — asiakas voi kirjoittaa verkkopankin viitekenttään, pankki tarkistaa automaattisesti). Tilaukset saavat automaattisen järjestysnumeron aikajärjestyksessä (migraatio adminin avauksessa — vanhin tilaus #1). Ostoskori ja kassa ovat nyt oma sivunsa kori.html — etusivulla ja tuotesivuilla yläpalkin ostoskori-linkki kpl-luvulla. Hinnastossa perushinnat sisältävät paperilaadun maininnan. Admin: pehmeä poisto — poistettu tilaus kysyy syyn ja säilyy uudella Poistetut-välilehdellä (numerointi ei katkea, palautus mahdollinen), peruutus kysyy syyn ja näyttää sen kortilla, hyvitys (koko tai osittainen) kirjataan muokkausmodaalissa määränä+päivänä+perusteena ja näkyy kortilla, kirjanpidossa ja raportissa omana rivinään. Kirjanpito ja raportti näyttävät tuotteet nimimerkkien sijaan, tilausnumeron ja viitteen — hyvitykset vähennetään nettotuloista ja peruutettu+maksettu-tilauksen tulo säilyy kirjassa palautuksen ohessa. CSV-vienti sisältää hyvitykset. Duplikaattiviitenumeroista varoitetaan kortilla jos kahdella maksamattomalla sattuu sama viite. Kuittiin tuli tilausnumero."
+  },
+  {
+    "versio": "1.19",
+    "pvm": "20.12.2026",
+    "kuvaus": "Ostoskori ja tuotehallinta: kauppa on nyt monituotekauppa — tuotteet ovat dataa eivät koodia. Jokaisella tuotteella oma tuotesivu (tuote.html?t=tunnus) esityksineen ja konfiguraattoreineen, ostoskori säilyy localStoragessa sivulta toiselle ja kassalla voi maksaa useat tuotteet ja nimimerkit yhdellä tilauksella. Admin: tuote-editori asetuksiin (lisää/muokkaa/piilota/järjestä tuotteita — hinnat, kuvat, tuotantoputki, esitystekstit), tilauskortti/kuitti/vihkotiedostot-automaatio ohjautuu tuotetyypin mukaan, legacy-tilaukset toimivat entisellään. Korjattu myös web3forms-avain paikallisiin tiedostoihin (oli eksynyt väärin — tuotannossa oli oikea)."
+  },
+  {
+    "versio": "1.18",
+    "pvm": "20.12.2026",
+    "kuvaus": "Uusi tuote: Lokipaperi — pitkä kaksipuoleinen lokilehti, yksi tuloste = kaksi lehteä samalla nimimerkillä (asiakas leikkaa itse), oma hinta asetuksissa, tulostuspohjat ja vihkotiedostot-automaatio"
+  },
+  {
+    "versio": "1.17",
+    "pvm": "20.12.2026",
+    "kuvaus": "Tilaus- ja toimitusehdot asiakassivulle (myyjä, maksu, toimitus, yksilöityjen tuotteiden palautusoikeus, virhetilanteet, tietosuoja) — hinnasto siistiytyy yhdellä portaalla ja postikuluvinkki muistuttaa pakkausmateriaaleista"
+  },
+  {
+    "versio": "1.16",
+    "pvm": "20.12.2026",
+    "kuvaus": "Logokannelle oma lisähinta: admin asettaa €/vihko-lisän asetuksissa, asiakas näkee hinnan valinnassa, hintalaskurissa ja hinnastossa — tallentuu tilaukseen ja näkyy kuitissa"
+  },
+  {
+    "versio": "1.15",
+    "pvm": "20.12.2026",
+    "kuvaus": "Raportti kirjanpitokelpoiseksi: yrittäjän tiedot, ajanjakso, laatimispäivä, suoriteperuste- ja alv-maininnat, viitenumerot tuloihin, yhteensä-rivit — lisäksi kielikorjauksia (kuitin tuplarivi, ääkköset, yhtenäiset sanamuodot)"
+  },
+  {
+    "versio": "1.14",
+    "pvm": "20.12.2026",
+    "kuvaus": "Paperilaaduille näkyvyyskytkin — adminissa voi piilottaa laadun tilapäisesti lomakkeelta kun sitä ei ole varastossa, asetus säilyy myöhempää käyttöä varten"
+  },
+  {
+    "versio": "1.13",
+    "pvm": "20.12.2026",
+    "kuvaus": "Paperilaadut: asiakas valitsee paperin tilauslomakkeella, admin hallinnoi laatuja ja lisähintoja (per vihko), hinta laskeutuu automaattisesti — paperitieto näkyy kortilla, kuitissa, mailissa ja hinnastossa"
+  },
+  {
+    "versio": "1.12",
+    "pvm": "20.12.2026",
+    "kuvaus": "Vihkotiedostot-nappi adminin tilauskortille: kirjoittaa tulostuspohjat suoraan tilaukset-kansioon selaimesta (File System Access API), tee_pdf.bat muuntaa ne PDF:ksi, valmiit PDF:t avautuvat tulostukseen suoraan administa"
+  },
+  {
+    "versio": "1.11",
+    "pvm": "20.12.2026",
+    "kuvaus": "Tilausvaiheet uusittu aikajanaksi: jokainen vaihe (valmistus aloitettu, vihkot valmiit, ilmoitettu asiakkaalle, maksu saapunut, luovutettu/postitettu) kirjautuu tarkalla ajankohdalla ja näkyy tilauskortilla; vain toimitustavalle sopivat vaiheet tarjolla; kaikkia vaiheita ja aikoja voi muokata; maksu puuttuu -varoitus; kirjanpitoon tulot-listaus ja kulujen muokkaus; postituksen piilotusasetuksen lukuvika korjattu; tilausvahvistus scrollautuu nakyviin; kuitti-nappi vahvistukseen (maksuohjeet talteen tiedostona); tilausmailiin selkea suomalainen tunnistus ja maksuohjeet kopioitavaksi; Mita saat -osio yhdistetty kuvineen luontevaksi kokonaisuudeksi; alennuskoodit — hallinta asetuksissa, koodikentta lomakkeella, alennus loppusummasta; kuitti-nappi myos adminin tilauskortille; arvonlisaverottomuus mainittu hinnastossa ja kuitissa; roskatilauksia estavat nakymattomat suojat lomakkeella (honeypot + aikaloukku); adminin kuitti avautuu nayttavana esikatseluna josta tulostus/PDF-tallennus suoraan"
+  },
+  {
+    "versio": "1.10",
+    "pvm": "19.12.2026",
+    "kuvaus": "Sivuston favicon; esimerkkikuvat lokisivusta, infosivusta ja FTF-sivusta; lokisivujen määrä (69 sivua) ja GC-koodi-maininta esiteltäväksi; postitus-toimitustavan voi kytkeä pois/päälle asetuksista; tekstikannan vanhentunut värivalitsin-maininta korjattu"
+  },
+  {
+    "versio": "1.9",
+    "pvm": "19.12.2026",
+    "kuvaus": "Tekstitarkennukset: logokuvan koko-ohje konkreettiseksi (76×14 mm, vähintään 900×165 px), nimimerkin tulostuminen lokisivujen alalaitaan kerrottu myös logokansi-valinnan yhteydessä, niittivara-maininta poistettu"
+  },
+  {
+    "versio": "1.8",
+    "pvm": "19.12.2026",
+    "kuvaus": "Tilauksen muokkaus adminissa (vihkorivit, lahjavihkot, osoite, summa); asiakasviestit valmiilla pohjilla tilanteen mukaan (maksu saapunut / vihkot valmiit / postitettu); lähetystunnus-kenttä postitustilauksiin"
+  },
+  {
+    "versio": "1.7",
+    "pvm": "19.12.2026",
+    "kuvaus": "Tilauskortin uusinta: tilaajan nimi otsikkona, tuotantolohko rivikohtaisine vihkoineen, kopioitava postitusosoite; käteismaksu lomakkeelle ja adminin merkintöihin; sivuston versiohistoria"
+  },
+  {
+    "versio": "1.6",
+    "pvm": "19.12.2026",
+    "kuvaus": "Muokattava kpl-hinnasto asetuksissa; tekstikansi aina mustavalkoinen (värivalitsin poistettu)"
+  },
+  {
+    "versio": "1.5",
+    "pvm": "19.12.2026",
+    "kuvaus": "Usean nimimerkin tilaukset yhdellä tilauksella — määräalennus lasketaan yhteiskappalemäärästä"
+  },
+  {
+    "versio": "1.4",
+    "pvm": "19.12.2026",
+    "kuvaus": "Automaattiset viitenumerot (suomalainen tarkistenumero) ja asetukset-välilehti: postikulut, maksutiedot, MobilePay-kytkin"
+  },
+  {
+    "versio": "1.3",
+    "pvm": "19.12.2026",
+    "kuvaus": "Kirjanpito: kulujen kirjaus kategorioittain, vuosiraportti ja CSV-vienti verottajaa varten"
+  },
+  {
+    "versio": "1.2",
+    "pvm": "19.12.2026",
+    "kuvaus": "Admin-näkymä: tilausten hallinta, tilamerkinnät (uusi → maksettu → valmistunut → postitettu), salasanasuojattu kirjautuminen"
+  },
+  {
+    "versio": "1.1",
+    "pvm": "19.12.2026",
+    "kuvaus": "Firebase-tietokanta tilauksille ja Web3Forms-sähköposti-ilmoitukset"
+  },
+  {
+    "versio": "1.0",
+    "pvm": "19.12.2026",
+    "kuvaus": "Tilauslomakkeen ensiversio: nimimerkki, kannen tyyppi, toimitustavat, hintalaskuri, sähköpostivarmistus"
+  }
 ]
