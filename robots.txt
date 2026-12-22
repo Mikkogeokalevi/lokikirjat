@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /kori.html
+Disallow: /geocache_log_tilaus.html
+Disallow: /geocache_lokipaperi.html
+
+Sitemap: https://mikkogeokalevi.github.io/lokikirjat/sitemap.xml

@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.29",
+    "pvm": "21.12.2026",
+    "kuvaus": "Hakukoneoptimointi: Open Graph- ja Twitter-esikatselutagit kauppaan, tuotteisiin ja etusivuun (jaetut linkit näyttävät kortilta somessa), meta descriptiont, uusi og-kuva.jpg (1200x630) linkkiesikatseluihin, JSON-LD Product-strukturoitu data dynaamisesti, robots.txt + sitemap.xml, noindex korille ja adminille."
+  },
+  {
     "versio": "1.28",
     "pvm": "21.12.2026",
     "kuvaus": "Lopullinen poisto Poistetut-välilehdelle: kaksivaiheisella vahvistuksella varustettu nappi tuhoaa testitilauksen kokonaan Firestoresta — numerosarja jatkuu sen jälkeen puhtaana suurimmasta jäljelle jääneestä numerosta. Tarkoitettu testitilausten siivoukseen ennen julkaisua; oikeita tilauksia ei pidä poistaa lopullisesti koska numerosarjan auditointi häviää."

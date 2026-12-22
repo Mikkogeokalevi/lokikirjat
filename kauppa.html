@@ -5,7 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <title>Lokivihko omalla nimimerkilläsi — mikkokalevi</title>
+  <meta name="description" content="Tilaa käsin tehty geokätkön lokivihko omalla nimimerkilläsi — nidottu pikkuvihko sopii PET-putkeen, nimimerkki painettuna kanteen ja jokaisen sivun alalaitaan.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mikkogeokalevi.github.io/lokikirjat/kauppa.html">
+<meta property="og:title" content="Lokivihko omalla nimimerkilläsi — käsin tehty geokätköilyyn">
+<meta property="og:description" content="Nidottu pikkuvihko kansineen, nimimerkkisi painettuna sekä kanteen että jokaisen sivun alalaitaan. Sopii PET-putkeen. Oiva lahja kätköilykaverille!">
+<meta property="og:image" content="https://mikkogeokalevi.github.io/lokikirjat/og-kuva.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="fi_FI">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lokivihko omalla nimimerkilläsi — käsin tehty geokätköilyyn">
+<meta name="twitter:description" content="Nidottu pikkuvihko kansineen, nimimerkkisi painettuna sekä kanteen että jokaisen sivun alalaitaan. Sopii PET-putkeen. Oiva lahja kätköilykaverille!">
+<meta name="twitter:image" content="https://mikkogeokalevi.github.io/lokikirjat/og-kuva.jpg">
+<link rel="canonical" href="https://mikkogeokalevi.github.io/lokikirjat/kauppa.html">
+<title>Lokivihko omalla nimimerkilläsi — mikkokalevi</title>
 <style>
   :root {
     --vihrea: #00652e;
@@ -333,8 +347,37 @@ function paivitaPaperitiedotHinnastoon() {
   $('paperitiedotHinnasto').textContent = 'Paperilaadut: ' + osat.join(' · ') + ' — valinta tehdään kassalla.';
 }
 
+/* hakukoneiden strukturoitu data: tuotelista aina ajantasaisin hinnoin.
+   Google suorittaa JS:n joten dynaaminen injektointi toimii — some-raappaajille
+   tarkeat og-tagit ovat staattisena head:issa. */
+function paivitaJsonLd() {
+  const vanha = document.getElementById('jsonld-tuotteet');
+  if (vanha) vanha.remove();
+  const lista = (ASETUKSET.tuotteet || []).filter(t => t && !t.piilossa).map(t => ({
+    '@type': 'Product',
+    name: t.nimi,
+    description: t.lyhytKuvaus || t.nimi,
+    image: t.kuva ? (t.kuva.startsWith('http') ? t.kuva : 'https://mikkogeokalevi.github.io/lokikirjat/' + t.kuva) : undefined,
+    brand: { '@type': 'Brand', name: 'mikkokalevi' },
+    offers: {
+      '@type': 'Offer',
+      url: 'https://mikkogeokalevi.github.io/lokikirjat/tuote.html?t=' + encodeURIComponent(t.tunnus),
+      priceCurrency: 'EUR',
+      price: (Number(t.hinta) || 0).toFixed(2),
+      availability: 'https://schema.org/InStock'
+    }
+  }));
+  if (!lista.length) return;
+  const skripti = document.createElement('script');
+  skripti.type = 'application/ld+json';
+  skripti.id = 'jsonld-tuotteet';
+  skripti.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': lista });
+  document.head.appendChild(skripti);
+}
+
 function paivitaAsetuksetNakyviin() {
   document.body.classList.toggle('logo-pois', ASETUKSET.logoKaytossa === false);
+  paivitaJsonLd();
   $('footerEmail').textContent = ASETUKSET.email;
   $('footerEmail').href = 'mailto:' + ASETUKSET.email;
   $('ehdotEmail').textContent = ASETUKSET.email;
