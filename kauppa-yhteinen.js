@@ -216,6 +216,74 @@ export function tyhjennaKori() {
   try { localStorage.removeItem(KORI_AVAIN); } catch (e) {}
 }
 
+/* --- Paperivarasto-apurit ---
+   paperi.saldo: number = seurattu eräsaldo — puuttuu/null = ei seurata (esim. normaali toimistopaperi)
+   saldo vähenee tilauksen yhteydessä (1 per kpl) ja palautuu peruutuksessa --- */
+
+// onko paperi valittavissä kaupassa: ei piilossa eikä saldo nollassa
+export function paperiMyynnissa(p) {
+  if (!p || p.piilossa) return false;
+  if (typeof p.saldo === 'number' && p.saldo <= 0) return false;
+  return true;
+}
+
+// saldon näyttöteksti kaupassa — null jos laatua ei seurata
+// portaat: >50 Reilusti, 31-50 Alle 50, 21-30 Alle 30, 1-20 tarkka kpl-määrä
+export function paperiSaldoTeksti(p) {
+  if (!p || typeof p.saldo !== 'number') return null;
+  if (p.saldo > 50) return { teksti: 'Reilusti', luokka: 'reilusti' };
+  if (p.saldo > 30) return { teksti: 'Alle 50', luokka: 'vahan' };
+  if (p.saldo > 20) return { teksti: 'Alle 30', luokka: 'vahan' };
+  if (p.saldo > 0) return { teksti: p.saldo + ' kpl', luokka: 'hyvin-vahan' };
+  return { teksti: 'Loppu', luokka: 'loppu' };
+}
+
+// laskee tilauksen kuluttamat varastomäärät per paperi — yksiköt ovat "vihkoa vastaavia"
+// kappaleita, joten saldo syötetään adminissa samassa yksikössä.
+// palauttaa { paperinNimi: kplMaara } — paperi on eräkohtainen (osa.paperi),
+// vanhoissa tilauksissa tilauksen yhteinen (tilaus.paperi)
+export function tilauksenPaperiKulut(tilaus) {
+  const kulut = {};
+  if (!tilaus) return kulut;
+  const osat = Array.isArray(tilaus.osat) && tilaus.osat.length ? tilaus.osat : null;
+  if (osat) {
+    osat.forEach(osa => {
+      const paperi = osa.paperi || tilaus.paperi;
+      if (!paperi) return;
+      const maara = Number(osa.maara) || osa.rivit.reduce((yht, r) => yht + (Number(r.maara) || 0), 0) || 0;
+      if (maara) kulut[paperi] = (kulut[paperi] || 0) + maara;
+    });
+  } else if (tilaus.paperi) {
+    const maara = Number(tilaus.maara) || 0;
+    if (maara) kulut[tilaus.paperi] = maara;
+  }
+  return kulut;
+}
+
+// osan paperin näyttönimi uusissa ja vanhoissa tilauksissa — null jos ei tietoa
+export function osaPaperiNimi(osa, tilaus) {
+  return (osa && osa.paperi) || (tilaus && tilaus.paperi) || null;
+}
+
+/* --- Logokannen piilotus kun logoKaytossa === false ---
+   MIKÄÄN ei poistu pysyvästi — suodatus tapahtuu vain renderöinnissä,
+   joten kun värillinen tulostus on taas mahdollinen, kytkin päälle adminissa palauttaa kaiken.
+   Poistaa: logokansi-esimerkkikuvat, "tai omalla logollasi" -lausekkeet tuoteteksteissä */
+export function suodataLogoSisalto(html, logoKaytossa) {
+  if (logoKaytossa !== false) return String(html);
+  return String(html)
+    .replace(/<figure>\s*<img src="esimerkki_logokansi[^"]*"[^>]*>.*?<\/figure>/g, '')
+    .replace(/ nimimerkilläsi tai omalla logollasi/g, ' nimimerkilläsi')
+    .replace(/ \(tai logosi\)/g, '')
+    .replace(/, logokansi voi pidentää aikaa hieman/g, '');
+}
+
+// suodata logokansi pois kuvien vuorottelusta kun logo ei ole käytössä
+export function suodataLogoKuvat(kuvat, logoKaytossa) {
+  if (logoKaytossa !== false) return kuvat;
+  return (kuvat || []).filter(k => !String(k).includes('logokansi'));
+}
+
 /* --- Erän hintalaskenta ---
    era: {tunnus, maara, kansityyppi} — tuote: luettelosta, paperi: {lisahinta}, logoLisa asetuksista */
 export function eraHinta(era, tuote, paperiLisaKpl, logoLisaKpl) {
@@ -273,6 +341,7 @@ export function yhdistaAsetukset(d, ASETUKSET) {
   if (Array.isArray(d.alennuskoodit)) A.alennuskoodit = d.alennuskoodit.filter(k => k.koodi && k.prosentti > 0);
   if (Array.isArray(d.paperit)) A.paperit = d.paperit.filter(p => p && p.nimi);
   if (typeof d.logoLisahinta === 'number') A.logoLisahinta = d.logoLisahinta;
+  if (typeof d.logoKaytossa === 'boolean') A.logoKaytossa = d.logoKaytossa;
   if (typeof d.lokipaperiHinta === 'number') A.lokipaperiHinta = d.lokipaperiHinta;
   if (d.mobilepayNumero) A.mobilepayNumero = d.mobilepayNumero;
   if (Array.isArray(d.hintaPorras) && d.hintaPorras.length && d.hintaPorras.every(p => p.min >= 1 && p.kplHinta >= 0)) {

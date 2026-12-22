@@ -117,6 +117,15 @@
   }
   .kori-rivi .kr-poista:hover { color: #801515; }
   .tyhja-linkki { color: var(--vihrea); font-weight: 600; }
+
+  /* paperin saldoliput ja valintakuvat */
+  .saldo-lippu { display: inline-block; font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 4px; vertical-align: 1px; }
+  .saldo-lippu.reilusti { background: #e2f3e6; color: #1e6b2f; }
+  .saldo-lippu.vahan { background: #fdf0d5; color: #9a6a00; }
+  .saldo-lippu.hyvin-vahan { background: #fbe0e0; color: #a02020; }
+  .saldo-lippu.loppu { background: #eee; color: #666; }
+  .paperi-valinta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .paperi-valintakuva { height: 34px; width: auto; border-radius: 4px; border: 1px solid var(--raja, #d8ddd8); margin-left: auto; }
 </style>
 </head>
 <body>
@@ -138,11 +147,7 @@
     <h2 style="margin-top:0">Ostoskori</h2>
     <div id="koriLista"></div>
 
-    <div id="paperiOsio" class="piilotettu">
-      <label>Paperilaatu kaikille tuotteille *</label>
-      <div class="radio-ryhma" id="paperiValinnat"></div>
-      <div class="vinkki">Kaikki paperit ovat laser- ja mustesuihkutulostukseen sopivia. Normaali toimistopaperi kestää hyvin tavallista käyttöä — paksumpi tai vedenpitävä paperi kannattaa jos kätkö on erittäin kosteassa paikassa tai loki kovassa käytössä. Jos haluat eri paperit eri tuotteille, tee kaksi tilausta.</div>
-    </div>
+    <div id="paperiOhje" class="vinkki" style="margin:10px 0 4px">Paperilaatu valitaan jokaiselle erälle erikseen yllä korilistassa — voit siis tilata samaan pakettiin eri papereita. Kaikki paperit ovat laser- ja mustesuihkutulostukseen sopivia. Normaali toimistopaperi kestää hyvin tavallista käyttöä — paksumpi tai vedenpitävä paperi kannattaa jos kätkö on erittäin kosteassa paikassa tai loki kovassa käytössä. Erikoiserien saatavuus näkyy valinnassa — kun erä loppuu, se poistuu valikoimasta.</div>
 
     <div id="logoOsio" class="piilotettu">
       <label for="logoTiedot">Logon kuva</label>
@@ -245,7 +250,8 @@
 import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, tyhjennaKori,
          eraHinta, eraRivitTeksti, tilausOsat, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
-         luoViite, viiteNakyvin, paivitaKoriLinkki } from './kauppa-yhteinen.js';
+         luoViite, viiteNakyvin, paivitaKoriLinkki, paperiMyynnissa, paperiSaldoTeksti,
+         tilauksenPaperiKulut, osaPaperiNimi } from './kauppa-yhteinen.js';
 
 const CONFIG = KAUPPA_CONFIG;
 
@@ -260,6 +266,7 @@ const ASETUKSET = {
   alennuskoodit: [],
   paperit: [{ nimi: 'normaali toimistopaperi', lisahinta: 0 }],
   logoLisahinta: 0.5,
+  logoKaytossa: true,
   tuotteet: normalisoiTuotteet(null),
 };
 
@@ -280,26 +287,37 @@ function aktiivinenAlennus() {
   return { ok: true, koodi: String(loytyi.koodi).toUpperCase(), prosentti: Number(loytyi.prosentti) || 0 };
 }
 
-function aktiivinenPaperi() {
-  const valittu = document.querySelector('input[name=paperi]:checked');
-  if (valittu) return { nimi: valittu.dataset.nimi, lisahinta: parseFloat(valittu.dataset.lisa) || 0 };
-  const eka = (ASETUKSET.paperit || []).find(p => !p.piilossa);
-  if (eka) return { nimi: String(eka.nimi), lisahinta: Number(eka.lisahinta) || 0 };
-  return { nimi: '', lisahinta: 0 };
+/* --- eräkohtainen paperivalinta ---
+   jokaiselle korin erälle valitaan oma paperi — erän paperi säilyy korissa,
+   ja varasto vähenee tilauksen yhteydessä ryhmiteltynä per paperi */
+function eraPaperi(era) {
+  // erän käyttämä paperi: valittu jos edelleen olemassa, muuten ensimmäinen myynnissä oleva
+  const paperit = (ASETUKSET.paperit || []);
+  if (era.paperi) {
+    const loytyi = paperit.find(p => p.nimi === era.paperi);
+    if (loytyi) return loytyi;
+  }
+  return paperit.find(paperiMyynnissa) || { nimi: '', lisahinta: 0 };
 }
 
-function piirraPaperiValinnat() {
-  const paperit = (ASETUKSET.paperit || []).filter(p => !p.piilossa);
-  $('paperiOsio').classList.toggle('piilotettu', !paperit.length);
-  if (!paperit.length) return;
-  const aiemminValittu = document.querySelector('input[name=paperi]:checked');
-  const aiempiNimi = aiemminValittu ? aiemminValittu.dataset.nimi : '';
-  $('paperiValinnat').innerHTML = paperit.map((p, i) => {
-    const lisa = Number(p.lisahinta) || 0;
-    const hintaTeksti = lisa > 0 ? ` <span style="font-weight:400;font-size:.8rem;color:var(--harmaa)">(+${EUR.format(lisa)}/kpl)</span>` : ' <span style="font-weight:400;font-size:.8rem;color:var(--harmaa)">— sisältyy hintaan</span>';
-    const checked = aiempiNimi ? (p.nimi === aiempiNimi) : (i === 0);
-    return `<label><input type="radio" name="paperi" data-nimi="${String(p.nimi).replace(/"/g, '&quot;')}" data-lisa="${lisa}"${checked ? ' checked' : ''}> ${String(p.nimi)}${hintaTeksti}</label>`;
-  }).join('');
+// paperivalitsimen optiot erälle — myynnissä olevat + erän nykyinen valinta aina mukana
+// (vaikka se olisi ehtinyt loppua tai piiloutua — asiakas näkee mitä on valinnut)
+function eraPaperiOptiot(era) {
+  const paperit = (ASETUKSET.paperit || []);
+  const myynnissa = paperit.filter(paperiMyynnissa);
+  const nykyinen = era.paperi ? paperit.find(p => p.nimi === era.paperi) : null;
+  if (nykyinen && !myynnissa.some(p => p.nimi === nykyinen.nimi)) {
+    return [...myynnissa, { ...nykyinen, loppunut: true }];
+  }
+  return myynnissa;
+}
+
+function paperiOptioTeksti(p) {
+  const lisa = Number(p.lisahinta) || 0;
+  const hintaOsa = lisa > 0 ? ` +${EUR.format(lisa)}/kpl` : ' — sisältyy hintaan';
+  const saldo = paperiSaldoTeksti(p);
+  if (p.loppunut) return `${p.nimi} — LOPPUNUT, valitse toinen`;
+  return `${p.nimi}${hintaOsa}${saldo && p.saldo <= 30 ? ' · ' + saldo.teksti : ''}`;
 }
 
 /* --- Ostoskori-nakyma --- */
@@ -310,22 +328,43 @@ function eraNayttoNimi(era) {
 
 function eraHintaAsetuksilla(era) {
   const t = haeTuote(ASETUKSET.tuotteet, era.tunnus);
-  const paperi = aktiivinenPaperi();
-  return eraHinta(era, t, paperi.lisahinta, Number(ASETUKSET.logoLisahinta) || 0);
+  const paperi = eraPaperi(era);
+  return eraHinta(era, t, Number(paperi.lisahinta) || 0, Number(ASETUKSET.logoLisahinta) || 0);
 }
 
 function renderKori() {
   const lista = $('koriLista');
+  const ohje = $('paperiOhje');
+  if (ohje) ohje.style.display = kori.length ? '' : 'none';
   if (!kori.length) {
     lista.innerHTML = '<p class="kori-tyhja">Ostoskori on tyhjä. <a href="kauppa.html" class="tyhja-linkki">Selaa tuotteita etusivulla</a> ja lisää ne koriin tuotesivulla — palaat tänne kassalle yläpalkin ostoskori-linkistä.</p>';
   } else {
+    const optiotPohja = (ASETUKSET.paperit || []).filter(paperiMyynnissa);
     lista.innerHTML = kori.map((era, i) => {
       const h = eraHintaAsetuksilla(era);
       const kansiTeksti = era.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstillä';
+      // paperivalitsin erälle — piilotetaan jos vain yksi laatu tarjolla
+      let paperiHtml = '';
+      const optiot = eraPaperiOptiot(era);
+      if (optiot.length > 1) {
+        const valittu = eraPaperi(era);
+        const optioHtml = optiot.map(p =>
+          `<option value="${String(p.nimi).replace(/"/g, '&quot;')}"${p.nimi === valittu.nimi ? ' selected' : ''}>${esc(paperiOptioTeksti(p))}</option>`
+        ).join('');
+        const saldo = paperiSaldoTeksti(valittu);
+        const lippuHtml = saldo ? `<span class="saldo-lippu ${saldo.luokka}">${saldo.teksti}</span>` : '';
+        const kuvaHtml = valittu.kuva ? `<img class="paperi-valintakuva" src="${String(valittu.kuva).replace(/"/g, '&quot;')}" alt="" loading="lazy">` : '';
+        paperiHtml = `<div class="kr-paperi">
+          <span class="kr-paperi-label">paperi</span>
+          <select class="kr-paperi-valitsin" data-idx="${i}">${optioHtml}</select>
+          ${lippuHtml}${kuvaHtml}
+        </div>`;
+      }
       return `<div class="kori-rivi">
         <div class="kr-tiedot">
           <div class="kr-tuote">${esc(eraNayttoNimi(era))} <span style="font-weight:400">— ${esc(eraRivitTeksti(era))}</span></div>
           <div class="kr-lisat">nimimerkki ${kansiTeksti} · ${era.maara} kpl × ${EUR.format(h.yksilo)}</div>
+          ${paperiHtml}
         </div>
         <div class="kr-hinta">${EUR.format(h.summa)}</div>
         <button type="button" class="kr-poista" data-idx="${i}" title="poista korista">×</button>
@@ -337,6 +376,14 @@ function renderKori() {
       paivitaKoriLinkki();
       renderKori();
     }));
+    // paperivalitsimien kuuntelijat — valinta tallentuu erään ja hinta päivittyy
+    lista.querySelectorAll('.kr-paperi-valitsin').forEach(sel => sel.addEventListener('change', () => {
+      const era = kori[Number(sel.dataset.idx)];
+      if (!era) return;
+      era.paperi = sel.value;
+      tallennaKori(kori);
+      renderKori();
+    }));
   }
   // logotietoja kysytään vain jos korissa on logoerä
   const onLogo = kori.some(e => e.kansityyppi === 'logo');
@@ -346,7 +393,6 @@ function renderKori() {
 
 function laskeJaNaytaHinta() {
   const posti = document.querySelector('input[name=toimitustapa]:checked').value === 'postitus';
-  const paperi = aktiivinenPaperi();
   let tuotteetYht = 0, maaraYht = 0, paperiLisaYht = 0;
   const rivitHtml = kori.map(era => {
     const h = eraHintaAsetuksilla(era);
@@ -386,9 +432,9 @@ function laskeJaNaytaHinta() {
         ${aleEuro ? `<tr class="ale-rivi"><td>Alennus ${ale.koodi} (−${ale.prosentti} %)</td><td>−${EUR.format(aleEuro)}</td></tr>` : ''}
         <tr><td><span class="summa">Yhteensä</span></td><td><span class="summa">${EUR.format(summa)}</span></td></tr>
       </table>
-      ${paperiLisaYht ? `<div style="font-size:.78rem;color:var(--harmaa);margin-top:4px">erien hintoihin sisältyy paperilisä ${EUR.format(paperiLisaYht)} (${esc(paperi.nimi)})</div>` : ''}`;
+      ${paperiLisaYht ? `<div style="font-size:.78rem;color:var(--harmaa);margin-top:4px">erien hintoihin sisältyy paperilisät yhteensä ${EUR.format(paperiLisaYht)}</div>` : ''}`;
   }
-  return { maara: maaraYht, postit, summa, aleKoodi: ale && ale.ok ? ale.koodi : '', aleProsentti: ale && ale.ok ? ale.prosentti : 0, aleEuro, paperiNimi: paperi.nimi, paperiLisaVihko: paperi.lisahinta, tuotteetYht };
+  return { maara: maaraYht, postit, summa, aleKoodi: ale && ale.ok ? ale.koodi : '', aleProsentti: ale && ale.ok ? ale.prosentti : 0, aleEuro, tuotteetYht };
 }
 
 /* --- Ehdolliset kentät --- */
@@ -409,7 +455,6 @@ function paivitaNakyvyydet() {
 
 document.querySelectorAll('input[name=toimitustapa]').forEach(el =>
   el.addEventListener('change', () => { paivitaNakyvyydet(); laskeJaNaytaHinta(); }));
-$('paperiValinnat').addEventListener('change', () => laskeJaNaytaHinta());
 
 /* --- Firebase --- */
 let db = null;
@@ -443,7 +488,6 @@ function paivitaAsetuksetNakyviin() {
     }
     paivitaNakyvyydet();
   }
-  piirraPaperiValinnat();
   renderKori();
 }
 
@@ -491,8 +535,9 @@ function rakennaKuitti(tilaus, hinta) {
     const nimet = osa.rivit.map(r => `    ${r.nimimerkki} — ${r.maara} kpl`).join('\n');
     const t = osa.tunnus ? haeTuote(ASETUKSET.tuotteet, osa.tunnus) : null;
     const tuote = t ? t.nimi : (osa.nimi || (osa.tuote === 'lokipaperi' ? 'Lokipaperi' : 'Lokivihko'));
+    const paperiOsa = osaPaperiNimi(osa, tilaus) ? ' — paperi: ' + osaPaperiNimi(osa, tilaus) : '';
     const kansi = osa.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstillä';
-    return `  ${tuote} — nimimerkki ${kansi}:\n${nimet}`;
+    return `  ${tuote} — nimimerkki ${kansi}${paperiOsa}:\n${nimet}`;
   }).join('\n');
   return [
     `TILAUKSEN KUITTI`,
@@ -503,7 +548,6 @@ function rakennaKuitti(tilaus, hinta) {
     ``,
     `TILAUS`,
     osatTeksti,
-    tilaus.paperi ? `Paperi: ${tilaus.paperi}` : ``,
     `Yhteensä: ${tilaus.maara} kpl`,
     `Toimitus: ${tilaus.toimitustapa}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
     tilaus.alennuskoodi ? `Alennuskoodi: ${tilaus.alennuskoodi} (−${tilaus.alennusProsentti} %)` : ``,
@@ -526,8 +570,9 @@ async function lahetaEmail(tilaus, hinta) {
   const tuoteRivit = tilausOsat(tilaus).flatMap(osa => {
     const t = osa.tunnus ? haeTuote(ASETUKSET.tuotteet, osa.tunnus) : null;
     const nimi = (t ? t.nimi : (osa.nimi || 'tuote')).toUpperCase();
+    const paperi = osaPaperiNimi(osa, tilaus);
     return [
-      `  ${nimi} — nimimerkki ${osa.kansityyppi === 'logo' ? 'LOGOLLA' : 'tekstillä'}:`,
+      `  ${nimi} — nimimerkki ${osa.kansityyppi === 'logo' ? 'LOGOLLA' : 'tekstillä'}${paperi ? ' — PAPERI: ' + paperi.toUpperCase() : ''}:`,
       ...osa.rivit.map(r => `    ${r.nimimerkki} — ${r.maara} kpl`),
     ];
   });
@@ -540,7 +585,6 @@ async function lahetaEmail(tilaus, hinta) {
     `Tuotteet:`,
     ...tuoteRivit,
     `Kansi: ${tilaus.kansityyppi === 'logo' ? 'LOGO (' + (tilaus.logoTiedot || 'kuva tulossa') + ')' : 'teksti'}`,
-    tilaus.paperi ? `Paperi: ${tilaus.paperi}` : '',
     `Määrä: ${tilaus.maara} kpl`,
     `Toimitus: ${tilaus.toimitustapa}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
     `Maksu: ${tilaus.maksutapa}`,
@@ -573,6 +617,38 @@ async function lahetaEmail(tilaus, hinta) {
   } catch (e) {
     console.warn('Web3Forms epäonnistui:', e);
     return false;
+  }
+}
+
+/* --- Paperivaraston vähennys tilauksen yhteydessä ---
+   transaktio estää kilpailevien tilausten ylikirjauksen — saldo ei mene alle nollan */
+async function vahennaPaperiVarasto(tilaus) {
+  // eräkohtainen paperi: kulut ryhmitellään per paperi ja vähennetään yhdessä transaktiossa,
+  // jotta kilpailevat tilaukset eivät kirjoita toistensa yli — saldo ei mene alle nollan
+  const kulut = tilauksenPaperiKulut(tilaus);
+  const nimet = Object.keys(kulut);
+  if (!nimet.length) return;
+  try {
+    const db = await initFirebaseJaDb();
+    if (!db) return;
+    const { doc, runTransaction } =
+      await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+    const ref = doc(db, 'asetukset', 'yleiset');
+    await runTransaction(db, async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) return;
+      const paperit = ((snap.data().paperit) || []).map(p => ({ ...p }));
+      let muuttui = false;
+      nimet.forEach(nimi => {
+        const idx = paperit.findIndex(p => p.nimi === nimi && typeof p.saldo === 'number');
+        if (idx < 0) return; // ei seurattu laatu — ei tehdä mitään
+        paperit[idx].saldo = Math.max(0, (Number(paperit[idx].saldo) || 0) - kulut[nimi]);
+        muuttui = true;
+      });
+      if (muuttui) tx.update(ref, { paperit });
+    });
+  } catch (e) {
+    console.warn('Paperivaraston vähennys epäonnistui:', e);
   }
 }
 
@@ -642,6 +718,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
       rivit: era.rivit.map(r => ({ nimimerkki: r.nimimerkki, maara: r.maara })),
       kansityyppi: era.kansityyppi,
       maara: era.maara,
+      paperi: eraPaperi(era).nimi || null,
     };
   });
   const kaikkiRivit = osat.flatMap(o => o.rivit);
@@ -666,8 +743,6 @@ $('tilauslomake').addEventListener('submit', async ev => {
     summa: hinta.summa,
     alennuskoodi: hinta.aleKoodi || null,
     alennusProsentti: hinta.aleProsentti || 0,
-    paperi: hinta.paperiNimi || null,
-    paperiLisa: hinta.paperiLisaVihko || 0,
     logoLisa: osat.some(o => o.kansityyppi === 'logo') ? (Number(ASETUKSET.logoLisahinta) || 0) : 0,
   };
   // yksittäistuotteiselle tilaukselle vanha tuote-kenttä yhteensopivuuden vuoksi
@@ -695,6 +770,10 @@ $('tilauslomake').addEventListener('submit', async ev => {
     laatikko.classList.remove('piilotettu');
     return;
   }
+
+  // varastovähennys: jos tilauksen paperi on seurattu erä, vähennetään saldoa kpl-määrällä
+  // (fire-and-forget — epäonnistuminen ei estä tilausta; admin voi korjata saldon käsin)
+  vahennaPaperiVarasto(tilaus);
 
   // Onnistui — tyhjennä kori, näytä vahvistus ja maksuohjeet
   kori = [];
@@ -736,7 +815,6 @@ $('footerEmail').textContent = ASETUKSET.email;
 $('footerEmail').href = 'mailto:' + ASETUKSET.email;
 $('logoEmailTeksti').textContent = ASETUKSET.email;
 paivitaKoriLinkki();
-piirraPaperiValinnat();
 paivitaNakyvyydet();
 renderKori();
 $('alennuskoodi').addEventListener('input', laskeJaNaytaHinta);

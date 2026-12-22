@@ -180,6 +180,7 @@
     padding: 0 4px; line-height: 1;
   }
   .kori-rivi .kr-poista:hover { color: #801515; }
+  .logo-pois .logo-maininta { display: none; }
 </style>
 </head>
 <body>
@@ -191,7 +192,7 @@
     <a href="kori.html">ostoskori<span class="kori-maara" id="koriMaara">0</span></a>
   </div>
   <h1>Lokivihko omalla nimimerkilläsi</h1>
-  <p>Käsin tehtyjä geokätkön lokeja omalla nimimerkilläsi — tekstinä tai omalla logollasi.</p>
+  <p>Käsin tehtyjä geokätkön lokeja omalla nimimerkilläsi<span class="logo-maininta"> — tekstinä tai omalla logollasi</span>.</p>
 </header>
 
 <main>
@@ -223,7 +224,7 @@
     <h3>Tilaaminen ja maksu</h3>
     <p>Tilaus tehdään tällä sivulla olevalla lomakkeella. Maksu tapahtuu etukäteen tilisiirtona tai MobilePaylla — noudettaessa tai tavattaessa voi maksaa myös käteisellä. Tuotteet valmistetaan kun maksu on näkynyt. Käytä maksussa aina tilausvahvistuksen viitenumeroa, jotta maksu osataan yhdistää tilaukseesi.</p>
     <h3>Toimitus</h3>
-    <p>Postitettavat tilaukset lähetetään suoraan postilaatikkoon sopivana pikkupakettina. Postikulut lisätään tilauksen hintaan ja näkyvät hintalaskurissa jo ennen tilauksen lähettämistä — sama maksu kattaa koko tilauksen riippumatta tuotteiden määrästä. Nouto ja tapaaminen sovitaan erikseen, eikä niissä ole postikuluja. Koska tuotteet valmistetaan käsin tilauksesta, toimitus kestää yleensä noin 1–2 viikkoa maksun näkymisestä — logokansi voi pidentää aikaa hieman. Tarkemmasta aikataulusta tiedotetaan sähköpostitse.</p>
+    <p>Postitettavat tilaukset lähetetään suoraan postilaatikkoon sopivana pikkupakettina. Postikulut lisätään tilauksen hintaan ja näkyvät hintalaskurissa jo ennen tilauksen lähettämistä — sama maksu kattaa koko tilauksen riippumatta tuotteiden määrästä. Nouto ja tapaaminen sovitaan erikseen, eikä niissä ole postikuluja. Koska tuotteet valmistetaan käsin tilauksesta, toimitus kestää yleensä noin 1–2 viikkoa maksun näkymisestä<span class="logo-maininta"> — logokansi voi pidentää aikaa hieman</span>. Tarkemmasta aikataulusta tiedotetaan sähköpostitse.</p>
     <h3>Peruutus ja palautus</h3>
     <p>Koska jokainen tuote valmistetaan yksilöllisesti asiakkaan omalla nimimerkillä, tuotteilla ei ole kuluttajansuojalain tarkoittamaa 14 päivän peruuttamis- tai palautusoikeutta — yksilöityjä tuotteita ei voida ottaa palautuksena takaisin myyntiin. Tilaus voidaan kuitenkin peruuttaa maksutta ennen valmistuksen aloittamista — ota tällöin yhteyttä sähköpostitse mahdollisimman pian.</p>
     <h3>Virhetilanteet</h3>
@@ -240,7 +241,7 @@
 <script type="module">
 import { EUR, normalisoiTuotteet, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
-         paivitaKoriLinkki } from './kauppa-yhteinen.js';
+         paivitaKoriLinkki , suodataLogoKuvat, suodataLogoSisalto } from './kauppa-yhteinen.js';
 
 /* ============================================================
    ASETUKSET — TÄYTÄ NÄMÄ ENNEN JULKAISEMAISTA (ohjeet OHJEET.md)
@@ -259,6 +260,7 @@ const ASETUKSET = {
   postitusKaytossa: true,
   alennuskoodit: [],
   paperit: [{ nimi: 'normaali toimistopaperi', lisahinta: 0 }],
+  logoKaytossa: true,
   logoLisahinta: 0.5,
   tuotteet: normalisoiTuotteet(null),
 };
@@ -274,7 +276,7 @@ function esc(t) {
 function piirraTuoteGridi() {
   const nakyvat = ASETUKSET.tuotteet.filter(t => !t.piilossa);
   $('tuoteGridi').innerHTML = nakyvat.map(t => {
-    const kuvat = (t.kuvat && t.kuvat.length ? t.kuvat : (t.kuva ? [t.kuva] : []));
+    const kuvat = suodataLogoKuvat(t.kuvat && t.kuvat.length ? t.kuvat : (t.kuva ? [t.kuva] : []), ASETUKSET.logoKaytossa);
     const kuvaHtml = kuvat.length
       ? `<div class="tk-kuvat">${kuvat.map((k, i) => `<img src="${esc(k)}" alt="${esc(t.nimi)}"${i === 0 ? ' class="nakyvissa"' : ''}>`).join('')}</div>`
       : '';
@@ -332,6 +334,7 @@ function paivitaPaperitiedotHinnastoon() {
 }
 
 function paivitaAsetuksetNakyviin() {
+  document.body.classList.toggle('logo-pois', ASETUKSET.logoKaytossa === false);
   $('footerEmail').textContent = ASETUKSET.email;
   $('footerEmail').href = 'mailto:' + ASETUKSET.email;
   $('ehdotEmail').textContent = ASETUKSET.email;

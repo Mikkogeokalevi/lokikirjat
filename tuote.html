@@ -109,6 +109,7 @@
 
   footer { text-align: center; color: var(--harmaa); font-size: .85rem; padding: 18px 16px 30px; }
   footer a { color: var(--vihrea); }
+  .logo-pois .logo-maininta { display: none; }
 </style>
 </head>
 <body>
@@ -183,7 +184,8 @@
 
 <script type="module">
 import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, eraHinta,
-         KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb, paivitaKoriLinkki } from './kauppa-yhteinen.js';
+         KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb, paivitaKoriLinkki,
+         suodataLogoSisalto, suodataLogoKuvat } from './kauppa-yhteinen.js';
 
 const ASETUKSET = {
   email: 'mikkogeokalevi@gmail.com',
@@ -192,6 +194,7 @@ const ASETUKSET = {
   alennuskoodit: [],
   paperit: [{ nimi: 'normaali toimistopaperi', lisahinta: 0 }],
   logoLisahinta: 0.5,
+  logoKaytossa: true,
   tuotteet: normalisoiTuotteet(null),
 };
 
@@ -317,12 +320,20 @@ function piirraTuote() {
   $('tuoteOtsikko').textContent = tuote.nimi;
   $('tuoteHinta').textContent = EUR.format(tuote.hinta) + '/kpl';
   $('tuoteLyhyt').textContent = tuote.lyhytKuvaus;
-  $('tuoteSisalto').innerHTML = tuote.sisaltoHtml || '';
+  $('tuoteSisalto').innerHTML = suodataLogoSisalto(tuote.sisaltoHtml || '', ASETUKSET.logoKaytossa);
   $('konfigurointiOsio').classList.remove('piilotettu');
   // tuotteen ominaisuudet ohjaavat konfiguraattoria
   $('nimimerkkiOsio').classList.toggle('piilotettu', !tuote.nimimerkki);
   $('maaraOsio').classList.toggle('piilotettu', tuote.nimimerkki);
   $('kansiOsio').classList.toggle('piilotettu', !tuote.kansi);
+  // logokansi piiloon kun ominaisuus ei ole käytössä — palaa automaattisesti kun kytkin laitetaan takaisin
+  const logoRadio = document.querySelector('input[name=kansityyppi][value=logo]');
+  if (logoRadio) {
+    const logoPois = ASETUKSET.logoKaytossa === false;
+    logoRadio.closest('label').classList.toggle('logo-maininta', true);
+    document.body.classList.toggle('logo-pois', logoPois);
+    if (logoPois) document.querySelector('input[name=kansityyppi][value=teksti]').checked = true;
+  }
   const lisa = Number(ASETUKSET.logoLisahinta) || 0;
   $('logoLisaTeksti').textContent = lisa > 0 ? ` (+${EUR.format(lisa)}/kpl)` : '';
   paivitaEra();

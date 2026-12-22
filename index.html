@@ -103,6 +103,7 @@
   }
   footer a { color: #999; text-decoration: none; font-size: .72rem; }
   footer a:hover { text-decoration: underline; }
+  .logo-pois .logo-maininta { display: none; }
 </style>
 </head>
 <body>
@@ -112,7 +113,7 @@
     <img src="kauppa_banneri.jpg" alt="Mikkokalevi">
   </div>
   <h1>Geokätkön lokivihkot omalla nimimerkilläsi</h1>
-  <p class="tagline">Käsin tehtyjä, nidottuja pikkuvihkoja — tekstinä tai omalla logollasi</p>
+  <p class="tagline">Käsin tehtyjä, nidottuja pikkuvihkoja<span class="logo-maininta"> — tekstinä tai omalla logollasi</span></p>
 </header>
 
 <main>
@@ -120,7 +121,7 @@
     <span class="huutomerkki">Avautuu pian!</span>
     <h2>Verkkokauppa on viimeistelyvaiheessa</h2>
     <p>Tänne on tulossa lokivihkojen verkkokauppa — tilaa geokätkön lokivihkoja
-       <strong>omalla nimimerkilläsi tai logollasi painettuna kanteen</strong>,
+       <strong>omalla nimimerkilläsi<span class="logo-maininta"> tai logollasi</span> painettuna kanteen</strong>,
        nimimerkkisi kirjaimin jokaisen sivun alalaitaan.
        Käsin tehtyjä, nidottuja ja PET-putkiin sopivia.</p>
     <p class="piakkain-teksti">Tulethan myöhemmin uudelleen — kauppa avautuu piakkoin!</p>
@@ -144,7 +145,7 @@
       <div class="kortti">
         <div class="kuvat">
           <img src="esimerkki_tekstikansi.png" alt="Lokivihko tekstikansio" class="nakyvissa">
-          <img src="esimerkki_logokansi.jpg" alt="Lokivihko omalla logolla">
+          <img src="esimerkki_logokansi.jpg" class="logo-maininta" alt="Lokivihko omalla logolla">
         </div>
         <div class="nimi">Lokivihko</div>
         <div class="kuvaus">nidottu pikkuvihko kansineen — nimimerkkisi kanteen ja sivuille</div>
@@ -163,7 +164,7 @@
   <div class="ominaisuudet">
     <h3>Mitä kaupasta löytyy avautuessa</h3>
     <ul>
-      <li>Lokivihko omalla nimimerkillä — tekstikansi tai oma logo kanteen</li>
+      <li>Lokivihko omalla nimimerkillä — tekstikansi<span class="logo-maininta"> tai oma logo kanteen</span></li>
       <li>Kotimainen käsityö — leikkaus, taittaminen ja nitominen käsin</li>
       <li>Koko tilauksen voi jakaa usealle nimimerkille — postikulut vain kerran</li>
       <li>Nouto tai postitus — sopii myös lahjaksi kätköilykaverille</li>
@@ -180,7 +181,7 @@
 
 <script type="module">
   // kausibanneri automaattisesti — sama logiikka kuin kaupassa
-  import { initFirebaseJaDb } from './kauppa-yhteinen.js';
+  import { initFirebaseJaDb, lataaAsetuksetDb } from './kauppa-yhteinen.js';
 
   /* --- avausilmoitus-lomake: tallentaa osoitteen Firestoreen ---
      adminissa on Avauslista-välilehti josta osoitteet voi kopioida */
@@ -239,15 +240,42 @@
     }
   });
 
+  /* --- asetukset: logo-ominaisuuden kytkin ---
+     logo-pois-tilassa logo-maininta-elementit piilotetaan (css) ja
+     logokansi-kuva poistetaan vuorottelusta kokonaan ettei tyhjä välähdä */
+  (async () => {
+    try {
+      const db = await initFirebaseJaDb();
+      const A = { logoKaytossa: true };
+      const ladattu = await lataaAsetuksetDb(db, A);
+      if (ladattu && A.logoKaytossa === false) {
+        document.body.classList.add('logo-pois');
+        document.querySelectorAll('img.logo-maininta').forEach(img => {
+          const vanhin = img.classList.contains('nakyvissa');
+          const vanhempi = img.parentElement;
+          img.remove();
+          // jos poistettu kuva oli näkyvissä, siirrä näkyvyys jäljelle jääneeseen
+          if (vanhin) {
+            const eka = vanhempi && vanhempi.querySelector('img');
+            if (eka) eka.classList.add('nakyvissa');
+          }
+        });
+      }
+    } catch (e) {
+      // asetusten lataus epäonnistui — oletus (logo näkyvissä) on turvallinen
+    }
+  })();
+
   // vuorottele sneak peek -korttien kuvat ristiinhäivytyksellä — porrastettu aloitus
   // etteivät kortit vaihdu yhtaikaa (sama käytös kuin kaupan etusivulla)
   document.querySelectorAll('.sneak .kuvat').forEach((laatikko, korttiNro) => {
-    const kuvat = laatikko.querySelectorAll('img');
-    if (kuvat.length < 2) return;
     let nakyva = 0;
     setTimeout(() => {
       setInterval(() => {
-        kuvat[nakyva].classList.remove('nakyvissa');
+        // kuvat kysytään tuoreeltaan — logokuva voi poistua dom:sta asetusten mukaan
+        const kuvat = [...laatikko.querySelectorAll('img')];
+        if (kuvat.length < 2) return;
+        kuvat[nakyva % kuvat.length].classList.remove('nakyvissa');
         nakyva = (nakyva + 1) % kuvat.length;
         kuvat[nakyva].classList.add('nakyvissa');
       }, 4000);
