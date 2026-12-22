@@ -227,7 +227,8 @@
     <div id="valilehti-poistetut" class="piilotettu">
       <div class="osio">
         <h2>Poistetut tilaukset</h2>
-        <p class="huom">Poistetut tilaukset sailyvat numerointia ja kirjanpitoa varten — ne eivat nay tuloissa eika raportissa. Poiston syy on kirjattu jokaiseen.</p>
+        <p class="huom">Poistetut tilaukset sailyvat numerointia ja kirjanpitoa varten — ne eivat nay tuloissa eika raportissa. Poiston syy on kirjattu jokaiseen.
+      <strong>Lopullinen poisto</strong> (nappi alla) tuhoaa tilauksen kokonaan — tarkoitettu testitilauksiin: poistettuasi testit tällä, numerosarja jatkuu puhtaana suurimmasta jaljelle jaaneesta numerosta. Ala poista lopullisesti oikeita tilauksia — numerosarjaan jaa silloinkin aukko eika poistoa voi enaa selittaa.</p>
         <div id="poistetutLista"><div class="lataus">Ladataan…</div></div>
       </div>
     </div>
@@ -290,7 +291,7 @@
         <h3 style="font-size:.9rem;margin:14px 0 4px">Kulut</h3>
         <table class="kirjanpito"><thead><tr><th>Pvm</th><th>Kategoria</th><th>Selitys</th><th style="text-align:right">Summa</th></tr></thead><tbody id="rapKulutLista"></tbody></table>
         <h3 style="font-size:.9rem;margin:14px 0 4px">Poistetut tilaukset (eivät sisälly tuloihin)</h3>
-        <p style="font-size:.78rem;color:#666;margin:0 0 4px">Poistetut tilaukset säilyvät numeroinnin selittämiseksi — tilausnumeroiden sarjassa voi olla aukkoja, koska poistettu numeroa ei käytetä uudelleen.</p>
+        <p style="font-size:.78rem;color:#666;margin:0 0 4px">Poistetut tilaukset säilyvät numeroinnin selittämiseksi — poistettua numeroa ei käytetä uudelleen niin kauan kuin tilaus on tallessa. Poistetut-välilehden lopullinen poisto tuhoaa testitilauksen kokonaan, jolloin sen numerokin katoaa sarjasta.</p>
         <table class="kirjanpito"><thead><tr><th>Tilaus</th><th>Tilaaja</th><th>Poistopvm</th><th>Poiston syy</th></tr></thead><tbody id="rapPoistetutLista"></tbody></table>
       </div>
     </div>
@@ -701,9 +702,31 @@ function piirraPoistetut() {
       <div style="font-size:.85rem;color:var(--punainen)">poiston syy: ${esc(t.poistoSelite || '—')}</div>
       <div class="tilanapit">
         <button data-id="${t.id}" class="palauta-nappi">palauta takaisin</button>
+        <button data-id="${t.id}" class="lopullinen-poista" style="background:none;border:1px solid var(--punainen,#c00);color:var(--punainen,#c00)">poista lopullisesti</button>
       </div>
     </div>`;
   }).join('');
+  // lopullinen poisto: kaksivaiheinen aseistusvahvistus — ensimmainen klikkaus aseistaa, toinen suorittaa
+  document.querySelectorAll('.lopullinen-poista').forEach(b => b.addEventListener('click', async () => {
+    const t = tilaukset.find(x => x.id === b.dataset.id);
+    if (!t) return;
+    if (!b.dataset.aseistettu) {
+      b.dataset.aseistettu = '1';
+      b.textContent = 'vahvista: poista lopullisesti';
+      b.style.background = 'var(--punainen, #c00)';
+      b.style.color = '#fff';
+      setTimeout(() => {
+        if (b.isConnected) {
+          delete b.dataset.aseistettu;
+          b.textContent = 'poista lopullisesti';
+          b.style.background = 'none';
+          b.style.color = 'var(--punainen, #c00)';
+        }
+      }, 4000);
+      return;
+    }
+    await deleteDoc(doc(db, 'tilaukset', t.id)).catch(e => alert('Lopullinen poisto epäonnistui: ' + e.message));
+  }));
   document.querySelectorAll('.palauta-nappi').forEach(b => b.addEventListener('click', async () => {
     const t = tilaukset.find(x => x.id === b.dataset.id);
     if (!t) return;

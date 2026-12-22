@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.28",
+    "pvm": "21.12.2026",
+    "kuvaus": "Lopullinen poisto Poistetut-välilehdelle: kaksivaiheisella vahvistuksella varustettu nappi tuhoaa testitilauksen kokonaan Firestoresta — numerosarja jatkuu sen jälkeen puhtaana suurimmasta jäljelle jääneestä numerosta. Tarkoitettu testitilausten siivoukseen ennen julkaisua; oikeita tilauksia ei pidä poistaa lopullisesti koska numerosarjan auditointi häviää."
+  },
+  {
     "versio": "1.27",
     "pvm": "21.12.2026",
     "kuvaus": "Paperivalinta siirretty tuotesivun konfiguraattoriin (kuvilla ja varastolipuilla, hinta päivittyy livenä) — korissa voi edelleen vaihtaa eräkohtaisesti. Lisätty ostoskoriin -vahvistus ei enää piiloudu automaattisesti. Varastolippujen tekstit selkeytetty (Varastossa: alle 50 / 8 kpl...). Korjattu bugi: Tuotetta ei löytynyt -osio jäi näkyviin jos tuote löytyi vasta Firestore-latauksen jälkeen."
