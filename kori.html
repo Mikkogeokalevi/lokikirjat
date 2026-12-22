@@ -56,7 +56,8 @@
   .radio-ryhma { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
   .radio-ryhma label { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: 0; padding: 8px 10px; border: 1px solid var(--raja); border-radius: 8px; cursor: pointer; }
   .radio-ryhma label:has(input:checked) { border-color: var(--vihrea); background: #eef7f0; font-weight: 600; }
-  .radio-ryhma input { accent-color: var(--vihrea); width: 17px; height: 17px; }
+  .radio-ryhma input { accent-color: var(--vihrea); width: 17px; height: 17px; flex-shrink: 0; }
+  .toimitus-selite { display: block; font-size: .8rem; font-weight: 400 !important; color: var(--harmaa); margin-top: 2px; line-height: 1.35; }
   .piilotettu { display: none !important; }
   .osoite-ruudukko { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .osoite-ruudukko .levea { grid-column: 1 / -1; }
@@ -158,9 +159,9 @@
 
     <label>Toimitustapa *</label>
     <div class="radio-ryhma">
-      <label id="postitusValinta"><input type="radio" name="toimitustapa" value="postitus" checked> Postitus kirjeenä <span id="postilisaValinta"></span></label>
-      <label><input type="radio" name="toimitustapa" value="nouto"> Nouto sopimuksen mukaan</label>
-      <label><input type="radio" name="toimitustapa" value="tapaaminen"> Luovutus kätkötapaamisessa / eventissä</label>
+      <label id="postitusValinta"><input type="radio" name="toimitustapa" value="postitus" checked> <span>Postitus kirjeenä <span id="postilisaValinta"></span><span class="toimitus-selite">Tilaus lähetetään kirjeenä Postin mukana — postikulut lisätään tilauksen summaan.</span></span></label>
+      <label><input type="radio" name="toimitustapa" value="nouto"> <span>Nouto sopimuksen mukaan<span class="toimitus-selite">Lokivihkojen tekijä asuu Lahdessa — voit noutaa tilauksen itse tai sopia luovutuksesta lähialueella. Ei postikuluja.</span></span></label>
+      <label><input type="radio" name="toimitustapa" value="tapaaminen"> <span>Luovutus kätkötapaamisessa / eventissä<span class="toimitus-selite">Mikkokalevi pitää säännöllisesti miittejä ja vierailee kätköilyeventeissä — tilauksesi voidaan luovuttaa niissä sopivasti. Ei postikuluja.</span></span></label>
     </div>
 
     <div id="osoiteOsio">
