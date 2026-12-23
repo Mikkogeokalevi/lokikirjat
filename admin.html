@@ -1964,8 +1964,8 @@ function lisaaTuoteRivi(t, avoinna = true) {
       </div>
       <label>Lyhyt kuvaus (näkyy kortilla)</label>
       <input type="text" class="tk-lyhyt" value="${tkeEsc(t.lyhytKuvaus)}" placeholder="esim. nidottu pikkuvihko kansineen">
-      <label>Kuvan tiedostonimi</label>
-      <input type="text" class="tk-kuva" value="${tkeEsc(t.kuva)}" placeholder="esim. esimerkki_tekstikansi.png">
+      <label>Kuvat — useampi pilkulla erotettuna (tuotekortin kuvat vaihtelevat vuorotellen)</label>
+      <input type="text" class="tk-kuva" value="${tkeEsc(t.kuvat && t.kuvat.length ? t.kuvat.join(', ') : t.kuva)}" placeholder="esim. kuvat/valkoinen_vihko.jpeg, kuvat/sininen_vihko.jpeg">
       <div class="tke-cb-rivi">
         <label><input type="checkbox" class="tk-nimimerkki"${t.nimimerkki !== false ? ' checked' : ''}> nimimerkki kysytään</label>
         <label><input type="checkbox" class="tk-kansi"${t.kansi !== false ? ' checked' : ''}> teksti/logo-valinta</label>
@@ -2011,7 +2011,8 @@ function haeTuotteet() {
     nimi: div.querySelector('.tk-nimi').value.trim(),
     hinta: (() => { const v = parseFloat(String(div.querySelector('.tk-hinta').value).replace(',', '.')); return isNaN(v) ? 0 : v; })(),
     lyhytKuvaus: div.querySelector('.tk-lyhyt').value.trim(),
-    kuva: div.querySelector('.tk-kuva').value.trim(),
+    kuva: div.querySelector('.tk-kuva').value.split(',').map(x => x.trim()).filter(Boolean)[0] || '',
+    kuvat: div.querySelector('.tk-kuva').value.split(',').map(x => x.trim()).filter(Boolean),
     tyyppi: div.querySelector('.tk-tyyppi').value,
     nimimerkki: div.querySelector('.tk-nimimerkki').checked,
     kansi: div.querySelector('.tk-kansi').checked,

@@ -69,6 +69,8 @@
   table.hinnasto th, table.hinnasto td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--raja); font-size: .95rem; }
   .hinnasto-alaotsikko { font-size: .95rem; margin: 14px 0 2px; color: var(--vihrea-tumma); }
   table.hinnasto th { color: var(--harmaa); font-weight: 600; font-size: .82rem; text-transform: uppercase; letter-spacing: .03em; }
+  .hinnasto-tuote { display: flex; align-items: center; gap: 8px; }
+  .hinnasto-tn { height: 34px; width: auto; max-width: 72px; object-fit: cover; border-radius: 4px; border: 1px solid var(--raja); flex-shrink: 0; }
   table.paperitaulu { margin-top: 4px; }
   table.paperitaulu td.pp-hinta { text-align: right; white-space: nowrap; }
   .pp-lisa { font-weight: 600; color: #333; }
@@ -244,7 +246,7 @@
 <script type="module">
 import { EUR, normalisoiTuotteet, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
-         paivitaKoriLinkki , suodataLogoKuvat, suodataLogoSisalto } from './kauppa-yhteinen.js';
+         paivitaKoriLinkki , suodataLogoKuvat, suodataLogoSisalto , paperiMyynnissa } from './kauppa-yhteinen.js';
 
 /* ============================================================
    ASETUKSET — TÄYTÄ NÄMÄ ENNEN JULKAISEMAISTA (ohjeet OHJEET.md)
@@ -275,13 +277,31 @@ function esc(t) {
   return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+/* vihkon tuotekuvat johdetaan myynnissa olevien paperien kuvista —
+   yksi syotto (paperin kuva adminissa) riittaa kaikkialle: paperinvalinta,
+   hinnasto, tuotekortti. loppunut/piilotettu vari putoaa automaattisesti pois. */
+function vihkonPaperiKuvat() {
+  const lista = [];
+  (ASETUKSET.paperit || []).filter(paperiMyynnissa).forEach(p => {
+    if (p.kuva && !lista.includes(p.kuva)) lista.push(p.kuva);
+  });
+  return lista;
+}
+
 /* --- Tuotegridi etusivulle --- */
 function piirraTuoteGridi() {
   const nakyvat = ASETUKSET.tuotteet.filter(t => !t.piilossa);
   $('tuoteGridi').innerHTML = nakyvat.map(t => {
-    const kuvat = suodataLogoKuvat(t.kuvat && t.kuvat.length ? t.kuvat : (t.kuva ? [t.kuva] : []), ASETUKSET.logoKaytossa);
+    let kuvatLista = t.kuvat && t.kuvat.length ? t.kuvat : (t.kuva ? [t.kuva] : []);
+    if (t.tyyppi === 'vihko') {
+      // vihkon kuvakierto seuraa automaattisesti myynnissa olevia papereita:
+      // loppunut tai piilotettu vari ei nay kortissa — kuvat syotetaan vain papeririveille
+      const paperiKuvat = vihkonPaperiKuvat();
+      if (paperiKuvat.length) kuvatLista = paperiKuvat;
+    }
+    const kuvat = suodataLogoKuvat(kuvatLista, ASETUKSET.logoKaytossa);
     const kuvaHtml = kuvat.length
-      ? `<div class="tk-kuvat">${kuvat.map((k, i) => `<img src="${esc(k)}" alt="${esc(t.nimi)}"${i === 0 ? ' class="nakyvissa"' : ''}>`).join('')}</div>`
+      ? `<div class="tk-kuvat">${kuvat.map((k, i) => `<img src="${esc(k)}" alt="${esc(t.nimi)}"${i === 0 ? ' class="nakyvissa"' : ''} onerror="this.remove()">`).join('')}</div>`
       : '';
     return `
     <a class="tuote-kortti" href="tuote.html?t=${encodeURIComponent(t.tunnus)}">
@@ -316,8 +336,15 @@ function piirraHinnasto() {
   const nakyvat = ASETUKSET.tuotteet.filter(t => !t.piilossa);
   const paperi = oletusPaperi();
   const paperiSelite = paperi ? ` (${paperi.nimi})` : '';
-  $('hintaRivit').innerHTML = nakyvat.map(t =>
-    `<tr><td>${esc(t.nimi)}${esc(paperiSelite)}</td><td>${EUR.format(t.hinta)}</td></tr>`).join('');
+  $('hintaRivit').innerHTML = nakyvat.map(t => {
+    let eka = t.kuvat && t.kuvat.length ? t.kuvat[0] : (t.kuva || '');
+    if (t.tyyppi === 'vihko') {
+      const pk = vihkonPaperiKuvat();
+      if (pk.length) eka = pk[0];
+    }
+    const kuva = eka ? `<img class="hinnasto-tn" src="${esc(eka)}" alt="" onerror="this.remove()">` : '';
+    return `<tr><td><span class="hinnasto-tuote">${kuva}${esc(t.nimi)}${esc(paperiSelite)}</span></td><td>${EUR.format(t.hinta)}</td></tr>`;
+  }).join('');
   if (ASETUKSET.postitusKaytossa === false) {
     $('postitiedotHinnasto').textContent = 'Toimitus noudolla tai tapaamisessa — ei postikuluja.';
   } else {
@@ -340,7 +367,8 @@ function paivitaPaperitiedotHinnastoon() {
     const hinta = lisa > 0
       ? `<span class="pp-lisa">+${EUR.format(lisa)}/kpl</span>`
       : '<span class="pp-sis">sisältyy hintaan</span>';
-    return `<tr><td>${esc(p.nimi)}</td><td class="pp-hinta">${hinta}</td></tr>`;
+    const tn = p.kuva ? `<img class="hinnasto-tn" src="${esc(p.kuva)}" alt="" onerror="this.remove()">` : '';
+    return `<tr><td><span class="hinnasto-tuote">${tn}${esc(p.nimi)}</span></td><td class="pp-hinta">${hinta}</td></tr>`;
   }).join('');
   $('paperitiedotHinnasto').innerHTML =
     `<table class="hinnasto paperitaulu">
