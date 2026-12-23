@@ -113,6 +113,14 @@
   .kori-rivi .kr-tuote { font-weight: 700; }
   .kori-rivi .kr-lisat { font-size: .8rem; color: var(--harmaa); }
   .kori-rivi .kr-hinta { font-weight: 700; white-space: nowrap; }
+  .kr-stepperi-rivi { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+  .kr-nim { font-weight: 700; font-size: .95rem; overflow-wrap: anywhere; }
+  .kr-stepperi { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
+  .kr-steppi { width: 34px; height: 34px; border: 1px solid var(--raja); background: #fff; border-radius: 7px; font-size: 1.15rem; font-weight: 700; cursor: pointer; color: var(--vihrea-tumma); line-height: 1; padding: 0; }
+  .kr-steppi:hover:not(:disabled) { background: #eef7f0; border-color: var(--vihrea); }
+  .kr-steppi:disabled { color: #c5c5c5; cursor: default; border-color: #e8e8e8; }
+  .kr-luku { min-width: 26px; text-align: center; font-weight: 700; font-size: 1rem; }
+  .kr-kpl { font-size: .8rem; color: var(--harmaa); margin-left: 3px; }
   .kori-rivi .kr-poista {
     background: none; border: none; color: #b03030; font-size: 1.2rem; cursor: pointer;
     padding: 0 4px; line-height: 1;
@@ -362,10 +370,25 @@ function renderKori() {
           ${lippuHtml}${kuvaHtml}
         </div>`;
       }
+      // määrästepperit jokaiselle nimimerkkiriville — vahingossa väärän määrän
+      // kirjannut voi korjata suoraan korissa poistamatta koko erää
+      const stepperiRivit = era.rivit.map((r, ri) => {
+        const maara = Number(r.maara) || 1;
+        return `<div class="kr-stepperi-rivi">
+          <span class="kr-nim">${esc(r.nimimerkki)}</span>
+          <span class="kr-stepperi">
+            <button type="button" class="kr-steppi" data-idx="${i}" data-rivi="${ri}" data-d="-1"${maara <= 1 ? ' disabled' : ''} title="vähennä">−</button>
+            <span class="kr-luku">${maara}</span>
+            <button type="button" class="kr-steppi" data-idx="${i}" data-rivi="${ri}" data-d="1"${maara >= 200 ? ' disabled' : ''} title="lisää">+</button>
+            <span class="kr-kpl">kpl</span>
+          </span>
+        </div>`;
+      }).join('');
       return `<div class="kori-rivi">
         <div class="kr-tiedot">
-          <div class="kr-tuote">${esc(eraNayttoNimi(era))} <span style="font-weight:400">— ${esc(eraRivitTeksti(era))}</span></div>
+          <div class="kr-tuote">${esc(eraNayttoNimi(era))}</div>
           <div class="kr-lisat">nimimerkki ${kansiTeksti} · ${era.maara} kpl × ${EUR.format(h.yksilo)}</div>
+          ${stepperiRivit}
           ${paperiHtml}
         </div>
         <div class="kr-hinta">${EUR.format(h.summa)}</div>
@@ -384,6 +407,20 @@ function renderKori() {
       if (!era) return;
       era.paperi = sel.value;
       tallennaKori(kori);
+      renderKori();
+    }));
+    // määrästepperit — päivittävät rivin määrän ja erän kokonaismäärän
+    lista.querySelectorAll('.kr-steppi').forEach(b => b.addEventListener('click', () => {
+      const era = kori[Number(b.dataset.idx)];
+      if (!era) return;
+      const rivi = era.rivit[Number(b.dataset.rivi)];
+      if (!rivi) return;
+      const uusi = Math.max(1, Math.min(200, (Number(rivi.maara) || 1) + Number(b.dataset.d)));
+      if (uusi === rivi.maara) return;
+      rivi.maara = uusi;
+      era.maara = era.rivit.reduce((yht, r) => yht + (Number(r.maara) || 0), 0);
+      tallennaKori(kori);
+      paivitaKoriLinkki();
       renderKori();
     }));
   }

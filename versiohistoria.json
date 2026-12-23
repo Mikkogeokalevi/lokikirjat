@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.32",
+    "pvm": "23.12.2026",
+    "kuvaus": "Ostoskorissa määrää voi nyt muuttaa suoraan +/- painikkeilla jokaisen nimimerkin kohdalla — vahingossa väärän määrän kirjannut korjaa sen ilman että erää tarvitsee poistaa ja tehdä uusiksi. Adminin välilehdet mobiilissa tasaisesti kolmessa sarakkeessa isoina painikkeina."
+  },
+  {
     "versio": "1.31",
     "pvm": "23.12.2026",
     "kuvaus": "ERÄVARASTO TOIMII NYT OIKEASTI: saldot siirtyivät erilliseen varasto-kokoelmaan — vähennys tapahtuu atomisesti tilauksen mukana (ylimyynti mahdoton, kilpatilannekin turvattu). HUOM: vaatii Firestore-sääntöjen päivityksen — ohje FIRESTORE-SAANNOT.txt. Työn alla -lista nyt FIFO-järjestyksessä (vanhin ylimpänä). Admin mobiilioptimoitu: paperirivit selkeiksi labeloituiksi korteiksi, taulukot scrollautuvat. Tietosuojaseloste (tietosuoja.html) + linkit kauppaan, koriin ja etusivulle. Kassalla maininta ehdoista."
