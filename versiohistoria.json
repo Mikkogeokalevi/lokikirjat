@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.35",
+    "pvm": "23.12.2026",
+    "kuvaus": "Tilaus- ja toimitusehdot omaksi ehdot.html-sivukseen. Molemmat viralliset sivut (ehdot + tietosuoja) ovat nyt yhtenäisessä sivustopohjassa: kausibanneri, navigaatio takaisin kauppaan, ostoskorilinkki ja versiofooter — sama ilme kuin kaupassa. Ehdot-osio poistettiin kauppasivun alareunasta ja kaikki linkit päivitettiin."
+  },
+  {
     "versio": "1.34",
     "pvm": "23.12.2026",
     "kuvaus": "Versionumero näkyy nyt kaikkien sivujen alatunnisteessa ja adminin ylätunnisteessa (haetaan aina tuorein versiohistoriasta, joten näet heti onko viimeisin versio käytössä). Adminin välilehtipalkki jää näkyviin sivun yläreunaan kun sivua kelaa alaspäin."
