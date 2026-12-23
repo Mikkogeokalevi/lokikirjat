@@ -67,7 +67,12 @@
   .esimerkit figure.kapea img { width: auto; max-height: 340px; margin: 0 auto; }
   table.hinnasto { width: 100%; border-collapse: collapse; margin: 8px 0; }
   table.hinnasto th, table.hinnasto td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--raja); font-size: .95rem; }
+  .hinnasto-alaotsikko { font-size: .95rem; margin: 14px 0 2px; color: var(--vihrea-tumma); }
   table.hinnasto th { color: var(--harmaa); font-weight: 600; font-size: .82rem; text-transform: uppercase; letter-spacing: .03em; }
+  table.paperitaulu { margin-top: 4px; }
+  table.paperitaulu td.pp-hinta { text-align: right; white-space: nowrap; }
+  .pp-lisa { font-weight: 600; color: #333; }
+  .pp-sis { color: var(--vihrea); font-size: .88rem; }
 
   label { display: block; font-weight: 600; font-size: .92rem; margin: 14px 0 4px; }
   label .vapaaehtoinen { font-weight: 400; color: var(--harmaa); font-size: .82rem; }
@@ -224,7 +229,8 @@
     <tbody id="hintaRivit"></tbody>
   </table>
   <p class="vinkki" id="postitiedotHinnasto"></p>
-  <p class="vinkki" id="paperitiedotHinnasto"></p>
+  <h3 class="hinnasto-alaotsikko">Paperilaadut</h3>
+  <div id="paperitiedotHinnasto"></div>
   <p class="huomio-pieni">Harrastelijan tekemää — myynti on arvonlisäverotonta vähäistä toimintaa (liikevaihto alle 20&nbsp;000&nbsp;€/vuosi), joten hintoihin ei lisätä arvonlisäveroa.</p>
 </section>
 
@@ -322,12 +328,26 @@ function piirraHinnasto() {
 
 function paivitaPaperitiedotHinnastoon() {
   const paperit = (ASETUKSET.paperit || []).filter(p => !p.piilossa);
-  if (!paperit.length) { $('paperitiedotHinnasto').textContent = ''; return; }
-  const osat = paperit.map(p => {
-    const lisa = Number(p.lisahinta) || 0;
-    return lisa > 0 ? `${p.nimi} (+${EUR.format(lisa)}/kpl)` : `${p.nimi} (sisältyy hintaan)`;
+  if (!paperit.length) { $('paperitiedotHinnasto').innerHTML = ''; return; }
+  // peruspaperi (ei lisahintaa) ensin, loput aakkosjarjestyksessa suomen saantojen mukaan
+  const jarj = [...paperit].sort((a, b) => {
+    const la = Number(a.lisahinta) || 0, lb = Number(b.lisahinta) || 0;
+    if ((la === 0) !== (lb === 0)) return la === 0 ? -1 : 1;
+    return String(a.nimi).localeCompare(String(b.nimi), 'fi');
   });
-  $('paperitiedotHinnasto').textContent = 'Paperilaadut: ' + osat.join(' · ') + ' — valinta tehdään kassalla.';
+  const rivit = jarj.map(p => {
+    const lisa = Number(p.lisahinta) || 0;
+    const hinta = lisa > 0
+      ? `<span class="pp-lisa">+${EUR.format(lisa)}/kpl</span>`
+      : '<span class="pp-sis">sisältyy hintaan</span>';
+    return `<tr><td>${esc(p.nimi)}</td><td class="pp-hinta">${hinta}</td></tr>`;
+  }).join('');
+  $('paperitiedotHinnasto').innerHTML =
+    `<table class="hinnasto paperitaulu">
+      <tr><th>Paperilaatu</th><th style="text-align:right">Lisähinta</th></tr>
+      <tbody>${rivit}</tbody>
+    </table>
+    <p class="vinkki">Paperilaatu valitaan tuotesivulla vihkoa koottaessa.</p>`;
 }
 
 /* hakukoneiden strukturoitu data: tuotelista aina ajantasaisin hinnoin.

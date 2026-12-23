@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.36",
+    "pvm": "23.12.2026",
+    "kuvaus": "Hinnaston paperilaadut uudistettu selkeäksi taulukoksi: peruspaperi ensin merkinnällä \"sisältyy hintaan\", muut aakkosjärjestyksessä lisähintoineen — korvaa luettavaksi käynnyt yhtenäinen rimpsu. Mobiiliviilaukset: radiovalintakorttien nappulat linjautuvat nyt otsikkoriviin monirivisissä korteissa (toimitustavat, paperivalinnat)."
+  },
+  {
     "versio": "1.35",
     "pvm": "23.12.2026",
     "kuvaus": "Tilaus- ja toimitusehdot omaksi ehdot.html-sivukseen. Molemmat viralliset sivut (ehdot + tietosuoja) ovat nyt yhtenäisessä sivustopohjassa: kausibanneri, navigaatio takaisin kauppaan, ostoskorilinkki ja versiofooter — sama ilme kuin kaupassa. Ehdot-osio poistettiin kauppasivun alareunasta ja kaikki linkit päivitettiin."

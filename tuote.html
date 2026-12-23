@@ -73,9 +73,9 @@
   input:focus { outline: 2px solid var(--vihrea); outline-offset: -1px; border-color: transparent; }
   .vinkki { font-size: .82rem; color: var(--harmaa); margin-top: 3px; }
   .radio-ryhma { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
-  .radio-ryhma label { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: 0; padding: 8px 10px; border: 1px solid var(--raja); border-radius: 8px; cursor: pointer; }
+  .radio-ryhma label { display: flex; align-items: flex-start; gap: 8px; font-weight: 400; margin: 0; padding: 8px 10px; border: 1px solid var(--raja); border-radius: 8px; cursor: pointer; }
   .radio-ryhma label:has(input:checked) { border-color: var(--vihrea); background: #eef7f0; font-weight: 600; }
-  .radio-ryhma input { accent-color: var(--vihrea); width: 17px; height: 17px; }
+  .radio-ryhma input { accent-color: var(--vihrea); width: 17px; margin-top: 2px; flex-shrink: 0; height: 17px; }
   .radio-ryhma .paperi-rivikuva { height: 40px; width: auto; border-radius: 4px; border: 1px solid var(--raja); margin-left: auto; }
   .saldo-lippu { display: inline-block; font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 4px; vertical-align: 1px; }
   .saldo-lippu.reilusti { background: #e2f3e6; color: #1e6b2f; }
