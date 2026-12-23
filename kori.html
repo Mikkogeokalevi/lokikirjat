@@ -225,7 +225,7 @@
 
     <button type="submit" class="laheta" id="lahetaNappi">Lähetä tilaus</button>
     <div id="lomakeVirhe" class="virhe-laatikko piilotettu"></div>
-    <p class="huomio-pieni">Tietojasi käytetään vain tilauksen käsittelyyn ja toimitukseen. Tietoja ei luovuteta kolmansille osapuolille.</p>
+    <p class="huomio-pieni">Tilaamalla hyväksyt <a href="kauppa.html#ehdot">tilaus- ja toimitusehdot</a>. Tietojasi käytetään vain tilauksen käsittelyyn ja toimitukseen — lue lisää <a href="tietosuoja.html">tietosuojaselosteesta</a>.</p>
   </form>
 </section>
 
@@ -245,7 +245,7 @@
 </main>
 
 <footer>
-  Lokivihkot tekee <strong>mikkokalevi</strong> · kysymykset: <a id="footerEmail" href="#">sahkoposti</a> · <a href="kauppa.html#ehdot">Tilaus- ja toimitusehdot</a>
+  Lokivihkot tekee <strong>mikkokalevi</strong> · kysymykset: <a id="footerEmail" href="#">sahkoposti</a> · <a href="kauppa.html#ehdot">Tilaus- ja toimitusehdot</a> · <a href="tietosuoja.html">tietosuojaseloste</a>
 </footer>
 
 <script type="module">
@@ -493,14 +493,56 @@ function paivitaAsetuksetNakyviin() {
   renderKori();
 }
 
+/* atomisesti: tilaus ja saldovähennykset samassa transaktiossa — jos paperi ehti
+   loppua, koko tilausta ei synny ja asiakas saa selkeän virheen (ylimyynti mahdotonta).
+   Firestore-säännöt sallivat asiakkaan kirjoittaa varasto-kokoelmaan vain kun saldo
+   pienenee eikä mene alle nollan — tietokanta on lopullinen portinvartija. */
 async function tallennaFirebasen(tilaus) {
   if (!db) return false;
   try {
-    const { collection, addDoc, serverTimestamp } =
+    const { collection, doc, runTransaction, serverTimestamp } =
       await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-    await addDoc(collection(db, 'tilaukset'), { ...tilaus, luotu: serverTimestamp(), tila: 'uusi' });
+    await runTransaction(db, async tx => {
+      // kulut ryhmiteltynä per paperi — kaikki luet ennen kirjoituksia (transaktion vaatimus)
+      const kulut = tilauksenPaperiKulut(tilaus);
+      const paivitykset = [];
+      for (const nimi of Object.keys(kulut)) {
+        const paperi = (ASETUKSET.paperit || []).find(p => p.nimi === nimi);
+        if (!paperi || !paperi.varastoId) continue; // ei seurattu laatu — ei saldotoimenpiteitä
+        const ref = doc(db, 'varasto', paperi.varastoId);
+        const snap = await tx.get(ref);
+        if (!snap.exists()) continue; // migraatio vielä ajamatta — ei estetä tilausta
+        const saldo = Number(snap.data().saldo) || 0;
+        if (saldo - kulut[nimi] < 0) {
+          const err = new Error(nimi);
+          err.koodi = 'VARASTO_LOPPU';
+          throw err;
+        }
+        paivitykset.push({ ref, uusiSaldo: saldo - kulut[nimi] });
+      }
+      const tilausRef = doc(collection(db, 'tilaukset'));
+      tx.set(tilausRef, { ...tilaus, luotu: serverTimestamp(), tila: 'uusi' });
+      paivitykset.forEach(p => tx.update(p.ref, { saldo: p.uusiSaldo }));
+    });
     return true;
   } catch (e) {
+    if (e.koodi === 'VARASTO_LOPPU') throw e;
+    // varaventtiili: jos varasto-kokoelman säännöt puuttuvat vielä (migraatio ajettu
+    // ennen sääntöjen julkaisua), koko transaktio kaatuisi ja tilaus KATOISI.
+    // tilauksen menettäminen on aina pahempi kuin vähennyksen puuttuminen —
+    // tallennetaan tilaus ilman saldotoimenpiteitä ja varoitetaan konsoliin.
+    if (e && e.code === 'permission-denied') {
+      console.warn('VARASTON SÄÄNNÖT PUUTTUVAT — tilaus tallennettu ilman saldovähennystä! Julkaise säännöt ohjeen FIRESTORE-SAANNOT.txt mukaan.', e);
+      try {
+        const { collection, addDoc, serverTimestamp } =
+          await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+        await addDoc(collection(db, 'tilaukset'), { ...tilaus, luotu: serverTimestamp(), tila: 'uusi' });
+        return true;
+      } catch (e2) {
+        console.warn('Firestore-tallennus epäonnistui varareitistäkin:', e2);
+        return false;
+      }
+    }
     console.warn('Firestore-tallennus epäonnistui:', e);
     return false;
   }
@@ -622,38 +664,6 @@ async function lahetaEmail(tilaus, hinta) {
   }
 }
 
-/* --- Paperivaraston vähennys tilauksen yhteydessä ---
-   transaktio estää kilpailevien tilausten ylikirjauksen — saldo ei mene alle nollan */
-async function vahennaPaperiVarasto(tilaus) {
-  // eräkohtainen paperi: kulut ryhmitellään per paperi ja vähennetään yhdessä transaktiossa,
-  // jotta kilpailevat tilaukset eivät kirjoita toistensa yli — saldo ei mene alle nollan
-  const kulut = tilauksenPaperiKulut(tilaus);
-  const nimet = Object.keys(kulut);
-  if (!nimet.length) return;
-  try {
-    const db = await initFirebaseJaDb();
-    if (!db) return;
-    const { doc, runTransaction } =
-      await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-    const ref = doc(db, 'asetukset', 'yleiset');
-    await runTransaction(db, async tx => {
-      const snap = await tx.get(ref);
-      if (!snap.exists()) return;
-      const paperit = ((snap.data().paperit) || []).map(p => ({ ...p }));
-      let muuttui = false;
-      nimet.forEach(nimi => {
-        const idx = paperit.findIndex(p => p.nimi === nimi && typeof p.saldo === 'number');
-        if (idx < 0) return; // ei seurattu laatu — ei tehdä mitään
-        paperit[idx].saldo = Math.max(0, (Number(paperit[idx].saldo) || 0) - kulut[nimi]);
-        muuttui = true;
-      });
-      if (muuttui) tx.update(ref, { paperit });
-    });
-  } catch (e) {
-    console.warn('Paperivaraston vähennys epäonnistui:', e);
-  }
-}
-
 /* --- Validointi ja lähetys --- */
 function virhe(id, viesti) {
   $(id).classList.add('virhe-kentta');
@@ -754,7 +764,24 @@ $('tilauslomake').addEventListener('submit', async ev => {
   nappi.disabled = true;
   nappi.textContent = 'Lähetetään…';
 
-  const [fbOk, emailOk] = await Promise.all([tallennaFirebasen(tilaus), lahetaEmail(tilaus, hinta)]);
+  // tilaus+varastovähennys ensin — vasta onnistuneen tallennuksen jälkeen sähköposti.
+  // varastovirhe: paperi ehti loppua — asiakas voi muuttaa koria ja yrittää uudelleen
+  let fbOk = false;
+  try {
+    fbOk = await tallennaFirebasen(tilaus);
+  } catch (e) {
+    if (e.koodi === 'VARASTO_LOPPU') {
+      nappi.disabled = false;
+      nappi.textContent = 'Lähetä tilaus';
+      const laatikko = $('lomakeVirhe');
+      laatikko.innerHTML = 'Pahoittelut — paperia <strong>' + esc(e.message) + '</strong> ei ole enää riittävästi varastossa tähän tilaukseen: joku ehti tilata sitä juuri ennen sinua. Käy korissa vaihtamassa erän paperi toiseen tai pienennä määrää, ja lähetä tilaus uudelleen.';
+      laatikko.classList.remove('piilotettu');
+      laatikko.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    console.warn('Odottamaton virhe tilauksen tallennuksessa:', e);
+  }
+  const emailOk = await lahetaEmail(tilaus, hinta);
   nappi.disabled = false;
   nappi.textContent = 'Lähetä tilaus';
 
@@ -772,10 +799,6 @@ $('tilauslomake').addEventListener('submit', async ev => {
     laatikko.classList.remove('piilotettu');
     return;
   }
-
-  // varastovähennys: jos tilauksen paperi on seurattu erä, vähennetään saldoa kpl-määrällä
-  // (fire-and-forget — epäonnistuminen ei estä tilausta; admin voi korjata saldon käsin)
-  vahennaPaperiVarasto(tilaus);
 
   // Onnistui — tyhjennä kori, näytä vahvistus ja maksuohjeet
   kori = [];

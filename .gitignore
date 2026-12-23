@@ -1,0 +1,13 @@
+# ============================================================
+# SUOJAVERKKO — tänne julkaistaan vain sivuston toiminnan tiedostot
+# Dokumentaatio, työkalut ja ohjeet kuuluvat ylemmälle lokikirja-tasolle
+# (esim. OHJEET.md, FIRESTORE-SAANNOT.txt, _edit_*.py).
+# git add . ohittaa nämä automaattisesti — ne eivät päädy GitHubiin.
+# ============================================================
+*.md
+*.py
+*.bat
+*.mjs
+*.txt
+# robots.txt ja sitemap.xml ovat poikkeus — ne KUULUVAT julkaisuun (SEO)
+!robots.txt

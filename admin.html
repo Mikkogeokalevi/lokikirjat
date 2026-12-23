@@ -166,6 +166,34 @@
   .lataus { text-align: center; color: var(--harmaa); padding: 24px; }
   .piilotettu { display: none !important; }
   .huom { font-size: .8rem; color: var(--harmaa); margin-top: 6px; }
+  /* Paperirivit — kortteina ja kentät labeloituina: selkeytyy työpöydälläkin,
+     mutta erityisesti kännykän pystynäytöllä jossa yksirivinen pakkaus ei toimi */
+  .paperi-rivi { border: 1px solid var(--raja); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; background: #fdfefd; }
+  .pr-yla { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .pr-yla .paperi-nimi { flex: 1; min-width: 90px; }
+  .pr-nakyvyys { display: flex; align-items: center; gap: 4px; font-size: .78rem; margin: 0; white-space: nowrap; font-weight: 600; color: var(--harmaa); }
+  .pr-nakyvyys input { width: auto; margin: 0; }
+  .pr-ala { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .pr-kentta { display: flex; flex-direction: column; gap: 2px; font-size: .72rem; font-weight: 600; color: var(--harmaa); margin: 0; }
+  .pr-kentta input { width: 82px; padding: 6px 8px; }
+  .pr-kentta.pr-kuva { flex: 1; min-width: 110px; }
+  .pr-kentta.pr-kuva input { width: 100%; }
+  .paperi-lippu { font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; align-self: center; }
+
+  /* Leveät taulukot scrollautuvat vaakasuunnassa kapealla näytöllä */
+  .taulu-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .taulu-scroll .kirjanpito { min-width: 560px; }
+  #kulutLista, #tulotLista { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #kulutLista .kirjanpito, #tulotLista .kirjanpito { min-width: 560px; }
+
+  /* Mobiili — kännykän pystynäyttö */
+  @media (max-width: 720px) {
+    main { padding: 8px; }
+    .osio { padding: 12px; }
+    .tke-rivi2 { grid-template-columns: 1fr; }
+    .välilehdet button { min-width: 0; font-size: .8rem; padding: 8px 4px; }
+    header h1 { font-size: 1rem; }
+  }
 
   @media print {
     header, .välilehdet, .tilanapit, .csv, .tulosta, button { display: none !important; }
@@ -286,14 +314,14 @@
           <div class="laatikko netto"><div class="maara" id="rapNetto">–</div><div class="selite">Netto</div></div>
         </div>
         <h3 style="font-size:.9rem;margin:10px 0 4px">Kulut kategorioittain</h3>
-        <table class="kirjanpito kategoria-summa"><tbody id="rapKategoriat"></tbody></table>
+        <div class="taulu-scroll"><table class="kirjanpito kategoria-summa"><tbody id="rapKategoriat"></tbody></table></div>
         <h3 style="font-size:.9rem;margin:14px 0 4px">Tulot (maksetut tilaukset)</h3>
-        <table class="kirjanpito"><thead><tr><th>Maksupvm</th><th>Tilaus</th><th>Tuote</th><th>Maksutapa</th><th>Viite</th><th style="text-align:right">Summa</th></tr></thead><tbody id="rapTulotLista"></tbody></table>
+        <div class="taulu-scroll"><table class="kirjanpito"><thead><tr><th>Maksupvm</th><th>Tilaus</th><th>Tuote</th><th>Maksutapa</th><th>Viite</th><th style="text-align:right">Summa</th></tr></thead><tbody id="rapTulotLista"></tbody></table></div>
         <h3 style="font-size:.9rem;margin:14px 0 4px">Kulut</h3>
-        <table class="kirjanpito"><thead><tr><th>Pvm</th><th>Kategoria</th><th>Selitys</th><th style="text-align:right">Summa</th></tr></thead><tbody id="rapKulutLista"></tbody></table>
+        <div class="taulu-scroll"><table class="kirjanpito"><thead><tr><th>Pvm</th><th>Kategoria</th><th>Selitys</th><th style="text-align:right">Summa</th></tr></thead><tbody id="rapKulutLista"></tbody></table></div>
         <h3 style="font-size:.9rem;margin:14px 0 4px">Poistetut tilaukset (eivät sisälly tuloihin)</h3>
         <p style="font-size:.78rem;color:#666;margin:0 0 4px">Poistetut tilaukset säilyvät numeroinnin selittämiseksi — poistettua numeroa ei käytetä uudelleen niin kauan kuin tilaus on tallessa. Poistetut-välilehden lopullinen poisto tuhoaa testitilauksen kokonaan, jolloin sen numerokin katoaa sarjasta.</p>
-        <table class="kirjanpito"><thead><tr><th>Tilaus</th><th>Tilaaja</th><th>Poistopvm</th><th>Poiston syy</th></tr></thead><tbody id="rapPoistetutLista"></tbody></table>
+        <div class="taulu-scroll"><table class="kirjanpito"><thead><tr><th>Tilaus</th><th>Tilaaja</th><th>Poistopvm</th><th>Poiston syy</th></tr></thead><tbody id="rapPoistetutLista"></tbody></table></div>
       </div>
     </div>
 
@@ -485,12 +513,12 @@
 </div>
 
 <script type="module">
-import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, osaPaperiNimi } from './kauppa-yhteinen.js';
+import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, osaPaperiNimi, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot } from './kauppa-yhteinen.js';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, getDoc, Timestamp, runTransaction }
+import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, getDoc, getDocs, Timestamp, runTransaction, writeBatch }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 // Sama projekti kuin tilaussivulla
@@ -562,6 +590,7 @@ let tilaukset = [];
 let kulut = [];
 let avauslista = [];
 let kuuntelijat = [];
+let varastoSaldot = {}; // varasto-kokoelman tuoreimmat saldot: { varastoId: saldo }
 
 /* ---------- Kirjautuminen ---------- */
 $('loginNappi').addEventListener('click', async () => {
@@ -654,6 +683,27 @@ function kaynnistaKuuntelijat() {
       kulut = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       piirraKulut();
       piirraRaportti();
+    }),
+    // eräsaldot reaaliajassa — tilauksen vähennykset näkyvät adminissa heti
+    onSnapshot(collection(db, 'varasto'), snap => {
+      varastoSaldot = {};
+      snap.forEach(d => { varastoSaldot[d.id] = Number(d.data().saldo) || 0; });
+      // päivitetään asetuksetDataan näyttöjä (tuotanto, muokkausdialogi) varten
+      (asetuksetData.paperit || []).forEach(p => {
+        if (p.varastoId && typeof varastoSaldot[p.varastoId] === 'number') p.saldo = varastoSaldot[p.varastoId];
+      });
+      // koskemattomat saldokentät seuraavat tuoretta arvoa — käyttäjän
+      // kirjoittamaa arvoa ei koskaan korvata alta
+      document.querySelectorAll('#paperiRivit > div').forEach(div => {
+        const vid = div.dataset.varastoId;
+        const input = div.querySelector('.paperi-saldo');
+        if (!vid || !input || input.dataset.koskettu === '1') return;
+        if (typeof varastoSaldot[vid] === 'number' && input.value !== String(varastoSaldot[vid])) {
+          input.value = varastoSaldot[vid];
+          paivitaPaperiLippu(div);
+        }
+      });
+      paivitaVarastoVaroitukset();
     }),
   ];
 }
@@ -791,29 +841,31 @@ if ($('kopioiAvauslista')) {
    ja myöhemmin poistetaan. palauttaa true jos saldoa palautettiin. */
 async function palautaPaperiVarasto(t) {
   // eräkohtainen paperi: palautetaan kaikki tilauksen kuluttamat erät ryhmiteltynä
-  // yhdessä transaktiossa. merkintä varastoPalautettu estää tuplapalautuksen.
+  // yhdessä transaktiossa. admin on kirjautunut — saldoa saa myös kasvattaa.
+  // jos paperin seuranta on sittemmin poistettu tai se uudelleennyitetty,
+  // palautus ohitetaan — admin näkee saldon ja voi korjata käsin.
   if (!t || t.varastoPalautettu) return false;
   const kulut = tilauksenPaperiKulut(t);
   const nimet = Object.keys(kulut);
   if (!nimet.length) return false;
   try {
     let palautettiin = false;
-    const ref = doc(db, 'asetukset', 'yleiset');
     await runTransaction(db, async tx => {
-      const snap = await tx.get(ref);
-      if (!snap.exists()) return;
-      const paperit = ((snap.data().paperit) || []).map(p => ({ ...p }));
-      let muuttui = false;
+      // kaikki luet ennen kirjoituksia — transaktion vaatimus
+      const ops = [];
       nimet.forEach(nimi => {
-        const idx = paperit.findIndex(p => p.nimi === nimi && typeof p.saldo === 'number');
-        if (idx < 0) return; // ei seurattu laatu — ei ollut vähennettykään
-        paperit[idx].saldo = (Number(paperit[idx].saldo) || 0) + kulut[nimi];
-        muuttui = true;
+        const paperi = ((asetuksetData && asetuksetData.paperit) || []).find(p => p.nimi === nimi && p.varastoId);
+        if (paperi) ops.push({ ref: doc(db, 'varasto', paperi.varastoId), kpl: kulut[nimi] });
       });
-      if (muuttui) {
-        tx.update(ref, { paperit });
-        palautettiin = true;
+      const luetut = [];
+      for (const op of ops) {
+        const snap = await tx.get(op.ref);
+        if (snap.exists()) luetut.push({ op, saldo: Number(snap.data().saldo) || 0 });
       }
+      luetut.forEach(({ op, saldo }) => {
+        tx.update(op.ref, { saldo: saldo + op.kpl });
+        palautettiin = true;
+      });
     });
     return palautettiin;
   } catch (e) {
@@ -1505,6 +1557,8 @@ function piirraTilaukset() {
     return false;
   };
   const tyonalla = aktiiviset.filter(t => !onValmisTilaus(t));
+  // vanhin käsiteltävä ylimpänä — FIFO-työjono: pienin tilausnumero odottaa kauimmin
+  tyonalla.sort((a, b) => (a.numero || 99999) - (b.numero || 99999));
   const valmiitTil = aktiiviset.filter(t => onValmisTilaus(t));
 
   function suodataHaku(lista, hakuId) {
@@ -1757,6 +1811,28 @@ function paivitaVarastoVaroitukset() {
     huomio.style.color = lopussa.length ? '#a02020' : '#9a6a00';
   }
 }
+/* kertaluonteinen migraatio: eräsaldot siirtyvät asetusten paperi-objekteista
+   erilliseen varasto-kokoelmaan. varastoId on pysyvä — uudelleennimeäminen ei
+   katkaise seurantaa. olemassa olevaa varastodokumenttia ei koskaan ylikirjoiteta
+   upotetulla arvolla — muuten jo tehdyt vähennykset palaisisivat vahingossa. */
+async function migroiVarastoSaldot(paperit) {
+  const legacy = paperit.filter(p => typeof p.saldo === 'number');
+  if (!legacy.length) return;
+  try {
+    for (const p of legacy) {
+      varmistaVarastoId(p);
+      const ref = doc(db, 'varasto', p.varastoId);
+      const vSnap = await getDoc(ref);
+      if (!vSnap.exists()) await setDoc(ref, { saldo: p.saldo, nimi: p.nimi });
+      delete p.saldo; // saldo elää nyt varasto-kokoelmassa — upotettu kenttä poistetaan
+    }
+    await setDoc(doc(db, 'asetukset', 'yleiset'), { paperit }, { merge: true });
+    console.log('Varastomigraatio: saldot siirretty varasto-kokoelmaan.');
+  } catch (e) {
+    console.warn('Varastomigraatio epäonnistui — yritetään uudelleen seuraavalla latauksella:', e);
+  }
+}
+
 async function lataaAsetuksetNakyviin() {
   // oletukset samat kuin tilaussivulle leivotut — esitaytetaan vaikka dokumenttia ei viela olisi
   const d0 = {
@@ -1814,8 +1890,14 @@ async function lataaAsetuksetNakyviin() {
       d.alennuskoodit.forEach(k => lisaaAleRivi(k.koodi, k.prosentti));
     }
     if (Array.isArray(d.paperit)) {
+      // migraatio ensin (kertaluonteinen), sitten saldot varasto-kokoelmasta mukaan —
+      // muuten seurattujen paperien saldokentät renderöityisivät tyhjinä
+      await migroiVarastoSaldot(d.paperit);
+      const saldotNyt = await lataaVarastoSaldot(db).catch(() => ({}));
+      const paperitNakyviin = yhdistaVarastoSaldot(d.paperit, saldotNyt);
+      asetuksetData.paperit = paperitNakyviin;
       $('paperiRivit').innerHTML = '';
-      d.paperit.forEach(p => lisaaPaperiRivi(p));
+      paperitNakyviin.forEach(p => lisaaPaperiRivi(p));
     }
     // tuotteet editoriin — migraatio vanhoista kentista jos taulukko puuttuu
     $('tuoteRivit').innerHTML = '';
@@ -1974,16 +2056,19 @@ function lisaaPaperiRivi(p = {}) {
   const saldo = typeof p.saldo === 'number' ? p.saldo : '';
   const kuva = p.kuva || '';
   const div = document.createElement('div');
-  div.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap';
-  div.innerHTML = `<input type="text" class="paperi-nimi" value="${String(nimi).replace(/"/g, '&quot;')}" placeholder="esim. paksumpi laserpaperi" style="width:220px">
-    <span style="font-size:.85rem;white-space:nowrap">+</span>
-    <input type="number" class="paperi-lisa" min="0" step="0.01" value="${lisahinta}" style="width:70px">
-    <span style="font-size:.85rem">€/vihko</span>
-    <input type="number" class="paperi-saldo" min="0" step="1" value="${saldo}" placeholder="saldo" title="Eräsaldon seuranta — tyhjä = ei seurata. Montako vihkoa vastaavaa erää on jäljellä." style="width:70px">
-    <span class="paperi-lippu" style="font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px;white-space:nowrap"></span>
-    <input type="text" class="paperi-kuva" value="${String(kuva).replace(/"/g, '&quot;')}" placeholder="kuva.jpg" title="Tuotekuvan tiedostonimi kaupan kansiosta — näkyy asiakkaalle valinnan yhteydessä" style="width:130px">
-    <label style="font-size:.78rem;color:var(--harmaa);display:flex;align-items:center;gap:3px;margin:0;white-space:nowrap" title="Ota rasti pois kun laatua ei ole varastossa — se piilotetaan tilauslomakkeelta mutta pysyy asetuksissa"><input type="checkbox" class="paperi-nakyvissa"${nakyvissa ? ' checked' : ''} style="width:auto;margin:0"> näkyy</label>
-    <button type="button" class="poista-pieni">poista</button>`;
+  if (p.varastoId) div.dataset.varastoId = p.varastoId;
+  div.className = 'paperi-rivi';
+  div.innerHTML = `<div class="pr-yla">
+      <input type="text" class="paperi-nimi" value="${String(nimi).replace(/"/g, '&quot;')}" placeholder="paperin nimi — esim. paksumpi laserpaperi">
+      <label class="pr-nakyvyys" title="Ota rasti pois kun laatua ei ole varastossa — se piilotetaan tilauslomakkeelta mutta pysyy asetuksissa"><input type="checkbox" class="paperi-nakyvissa"${nakyvissa ? ' checked' : ''}> näkyy</label>
+      <button type="button" class="poista-pieni">poista</button>
+    </div>
+    <div class="pr-ala">
+      <label class="pr-kentta">lisähinta €/vihko<input type="number" class="paperi-lisa" min="0" step="0.01" value="${lisahinta}"></label>
+      <label class="pr-kentta" title="Eräsaldon seuranta — tyhjä = ei seurata. Montako vihkoa vastaavaa erää on jäljellä.">saldo<input type="number" class="paperi-saldo" min="0" step="1" value="${saldo}" placeholder="—"></label>
+      <span class="paperi-lippu"></span>
+      <label class="pr-kentta pr-kuva" title="Tuotekuvan tiedostonimi kaupan kansiosta — näkyy asiakkaalle valinnan yhteydessä">tuotekuva<input type="text" class="paperi-kuva" value="${String(kuva).replace(/"/g, '&quot;')}" placeholder="kuva.jpg"></label>
+    </div>`;
   div.querySelector('.poista-pieni').addEventListener('click', () => { div.remove(); paivitaVarastoVaroitukset(); });
   div.querySelector('.paperi-saldo').addEventListener('input', ev => { ev.target.dataset.koskettu = '1'; paivitaPaperiLippu(div); });
   div.querySelector('.paperi-nakyvissa').addEventListener('change', () => paivitaVarastoVaroitukset());
@@ -2004,6 +2089,7 @@ function haePaperit() {
     // muistetaan onko käyttäjä muokannut saldokenttää — tallennuksessa koskemattomat
     // korvautuvat tuoreella arvolla ettei reaaliaikaisia varastovähennyksiä kirjoiteta yli
     rivi._saldoKoskettu = d.querySelector('.paperi-saldo').dataset.koskettu === '1';
+    if (d.dataset.varastoId) rivi.varastoId = d.dataset.varastoId;
     const kuva = d.querySelector('.paperi-kuva').value.trim();
     if (kuva) rivi.kuva = kuva;
     if (!d.querySelector('.paperi-nakyvissa').checked) rivi.piilossa = true;
@@ -2039,24 +2125,26 @@ $('tuotteetTallenna').addEventListener('click', async () => {
     const paperitTall = haePaperit();
     const logoLisaTall = (() => { const v = parseFloat(String($('asetusLogoLisa').value).replace(',', '.')); return isNaN(v) ? 0 : v; })();
     const logoKaytossaTall = $('asetusLogoKaytossa').checked;
-    // kauppa vähentää eräsaldoja reaaliajassa — haetaan tuoreimmat arvot ja käytetään niitä
-    // riveillä joiden saldokenttää käyttäjä ei ole tässä istunnossa muokannut
-    try {
-      const tuoreSnap = await getDoc(doc(db, 'asetukset', 'yleiset'));
-      if (tuoreSnap.exists()) {
-        const tuorePaperit = (tuoreSnap.data().paperit) || [];
-        paperitTall.forEach(p => {
-          const vastaava = tuorePaperit.find(x => x.nimi === p.nimi);
-          if (vastaava && typeof vastaava.saldo === 'number' && !p._saldoKoskettu && typeof p.saldo === 'number') {
-            p.saldo = vastaava.saldo;
-          }
-        });
+    // eräsaldot kirjoitetaan varasto-kokoelmaan samassa batchissa asetusten kanssa.
+    // koskemattomien rivejen dokumentteja ei kirjoiteta lainkaan — niiden tuoreet
+    // arvot (tilausten mukana tulleet vähennykset) säilyvät ilman erillistä sulautusta.
+    const tuoreetSaldot = await lataaVarastoSaldot(db).catch(() => ({}));
+    const batch = writeBatch(db);
+    paperitTall.forEach(p => {
+      if (typeof p.saldo === 'number') {
+        varmistaVarastoId(p);
+        if (p._saldoKoskettu || typeof tuoreetSaldot[p.varastoId] !== 'number') {
+          batch.set(doc(db, 'varasto', p.varastoId), { saldo: p.saldo, nimi: p.nimi }, { merge: true });
+        }
+      } else if (p.varastoId) {
+        // seuranta poistettu — varastodokumentti siivotaan ja viite katoaa asetuksista
+        batch.delete(doc(db, 'varasto', p.varastoId));
+        delete p.varastoId;
       }
-    } catch (e) {
-      console.warn('Tuoreiden saldojen haku epäonnistui — tallennetaan lomakkeen arvoilla:', e);
-    }
-    paperitTall.forEach(p => { delete p._saldoKoskettu; });
-    await setDoc(doc(db, 'asetukset', 'yleiset'), {
+      delete p.saldo; // saldo ei enää elä asetuksissa — vain varasto-kokoelmassa
+      delete p._saldoKoskettu;
+    });
+    batch.set(doc(db, 'asetukset', 'yleiset'), {
       tuotteet: tuotteetTall,
       hintaPorras: vihkoT ? [{ min: 1, kplHinta: vihkoT.hinta }] : haeHintaPorras(),
       paperit: paperitTall,
@@ -2064,6 +2152,7 @@ $('tuotteetTallenna').addEventListener('click', async () => {
       logoKaytossa: logoKaytossaTall,
       lokipaperiHinta: lpT ? lpT.hinta : 0,
     }, { merge: true });
+    await batch.commit();
     asetuksetData = {
       ...asetuksetData,
       tuotteet: tuotteetTall,
@@ -2073,14 +2162,11 @@ $('tuotteetTallenna').addEventListener('click', async () => {
     };
     $('tuotteetTila').textContent = 'Tuotteet & varasto tallennettu — tilaussivulla voimassa heti.';
     setTimeout(() => { $('tuotteetTila').textContent = ''; }, 4000);
-    // synkataan saldokentät vastaamaan tallennettuja arvoja (tuoreet sulautukset)
-    // ja nollataan koskettu-liput — seuraava tallennus lähtee taas puhtaalta pöydältä
+    // nollataan koskettu-liput — seuraava tallennus lähtee taas puhtaalta pöydältä.
+    // kenttien arvot ovat jo oikein: koskemattomat seurasivat kuuntelijan tuoreita
+    // arvoja ja kosketuissa on käyttäjän syöttämä arvo joka juuri tallennettiin
     document.querySelectorAll('#paperiRivit > div').forEach(div => {
-      const nimi = div.querySelector('.paperi-nimi').value.trim();
-      const tallennettu = paperitTall.find(p => p.nimi === nimi);
-      const input = div.querySelector('.paperi-saldo');
-      if (tallennettu && typeof tallennettu.saldo === 'number') input.value = tallennettu.saldo;
-      delete input.dataset.koskettu;
+      delete div.querySelector('.paperi-saldo').dataset.koskettu;
       paivitaPaperiLippu(div);
     });
     paivitaVarastoVaroitukset();

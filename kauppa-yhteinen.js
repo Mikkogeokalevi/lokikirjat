@@ -39,11 +39,59 @@ export async function lataaAsetuksetDb(db, ASETUKSET) {
     const snap = await getDoc(doc(db, 'asetukset', 'yleiset'));
     if (!snap.exists()) return false;
     Object.assign(ASETUKSET, yhdistaAsetukset(snap.data(), ASETUKSET));
+    // eräsaldot elävät erillisessä varasto-kokoelmassa (asiakkaan täytyy voida
+    // vähentää niitä tilauksen yhteydessä — asetuksiin hän ei saa kirjoittaa).
+    // sulautetaan saldot paperien nimiin — epäonnistuminen ei kaada kauppaa
+    try {
+      const saldot = await lataaVarastoSaldot(db);
+      if (Object.keys(saldot).length) {
+        ASETUKSET.paperit = yhdistaVarastoSaldot(ASETUKSET.paperit, saldot);
+      }
+    } catch (e) {
+      console.warn('Varastosaldojen lataus epäonnistui — näytetään asetusten arvot:', e);
+    }
     return true;
   } catch (e) {
     console.warn('Asetusten lataus epäonnistui — käytetään oletuksia:', e);
     return false;
   }
+}
+
+/* --- Erävarasto erillisessä varasto-kokoelmassa ---
+   Miksi: asiakkaan selaimen täytyy voida vähentää saldoa tilauksen yhteydessä,
+   mutta asetukset/yleiset-dokumenttiin kirjoitus on vain adminille.
+   varasto/<varastoId> -dokumentit: { saldo: numero, nimi: lukunäyttöä varten }.
+   Firestore-säännöt sallivat julkisen päivityksen VAIN kun saldo pienenee
+   eikä mene alle nollan — ylimyynti estyy tietokannan tasolla.
+   varastoId on pysyvä satunnainen tunniste: paperin uudelleennimeäminen
+   ei katkaise saldoseurantaa. */
+export function varmistaVarastoId(paperi) {
+  if (!paperi.varastoId) {
+    paperi.varastoId = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  }
+  return paperi.varastoId;
+}
+
+// hakee kaikki varastosaldot: { varastoId: saldo }
+export async function lataaVarastoSaldot(db) {
+  if (!db) return {};
+  const { collection, getDocs } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+  const snap = await getDocs(collection(db, 'varasto'));
+  const saldot = {};
+  snap.forEach(d => {
+    const v = Number(d.data().saldo);
+    if (!isNaN(v)) saldot[d.id] = v;
+  });
+  return saldot;
+}
+
+// sulauttaa varasto-kokoelman saldot paperilistan saldo-kenttiin (kopioina) —
+// varasto-kokoelman arvo voittaa aina paperiin mahdollisesti upotetun legacy-arvon
+export function yhdistaVarastoSaldot(paperit, saldot) {
+  return (paperit || []).map(p =>
+    p.varastoId && typeof saldot[p.varastoId] === 'number'
+      ? { ...p, saldo: saldot[p.varastoId] }
+      : { ...p });
 }
 
 /* --- Tuotetyypit = tuotantoputket vihkotiedostot-automaatiossa ---
