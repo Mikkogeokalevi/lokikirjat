@@ -20,6 +20,7 @@
   body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #222; background: var(--vaalea); line-height: 1.5; }
   header { background: var(--vihrea); color: #fff; padding: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
   header h1 { font-size: 1.15rem; }
+  .versio-ylatunniste { font-size: .68rem; font-weight: 400; opacity: .8; letter-spacing: .02em; }
   header .ulos { background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 7px; padding: 6px 12px; cursor: pointer; font-size: .85rem; }
   header .ulos:hover { background: rgba(255,255,255,.28); }
   main { max-width: 780px; margin: 0 auto; padding: 14px; }
@@ -35,7 +36,7 @@
   .virhe-teksti { color: var(--punainen); font-size: .85rem; margin-top: 8px; }
 
   /* Vallilehdet */
-  .välilehdet { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .välilehdet { display: flex; gap: 6px; margin-bottom: 0; flex-wrap: wrap; position: sticky; top: 0; z-index: 60; background: var(--vaalea); padding: 8px 0 14px; }
   .välilehdet button { flex: 1; min-width: 100px; padding: 9px 8px; border: 1px solid var(--raja); background: #fff; border-radius: 8px; cursor: pointer; font-size: .92rem; font-weight: 600; color: var(--harmaa); }
   .välilehdet button.aktiivinen { background: var(--vihrea); color: #fff; border-color: var(--vihrea); }
 
@@ -206,7 +207,7 @@
 <body>
 
 <header>
-  <h1>Lokivihkojen hallinta</h1>
+  <h1>Lokivihkojen hallinta <span data-versio class="versio-ylatunniste"></span></h1>
   <button class="ulos piilotettu" id="ulosNappi">Kirjaudu ulos</button>
 </header>
 

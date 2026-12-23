@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.34",
+    "pvm": "23.12.2026",
+    "kuvaus": "Versionumero näkyy nyt kaikkien sivujen alatunnisteessa ja adminin ylätunnisteessa (haetaan aina tuorein versiohistoriasta, joten näet heti onko viimeisin versio käytössä). Adminin välilehtipalkki jää näkyviin sivun yläreunaan kun sivua kelaa alaspäin."
+  },
+  {
     "versio": "1.33",
     "pvm": "23.12.2026",
     "kuvaus": "Peruutetut tilaukset näkyvät nyt kirjanpidossa ja raportilla: kirjanpidon tulolistalla ne ovat harmaana kursiivina olevia muistiorivejä kronologisessa järjestyksessä (summa ei vaikuta yhteensä-laskuun), raportilla on oma Peruutetut tilaukset -osionsa peruutuspäivineen, summineen ja syineen. Kulun voi nyt kirjata myös 0 euron summalla — esim. ilmaiseksi saatu materiaali saadaan muistiin."

@@ -474,3 +474,22 @@ if (typeof document !== 'undefined') {
   else aseta();
 }
 
+// versionumero elementteihin joissa on data-versio-attribuutti — näkyy kaupan footereissa
+// ja adminin ylätunnisteessa. haetaan versiohistoria.json:ista joten se on aina tuorein
+// julkaistu versio; epäonnistuminen jätetään hiljaa (versio ei ole toiminnan kannalta oleellinen)
+if (typeof document !== 'undefined') {
+  const asetaVersio = () => {
+    const paikat = document.querySelectorAll('[data-versio]');
+    if (!paikat.length) return;
+    fetch('versiohistoria.json', { cache: 'no-cache' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        const v = Array.isArray(d) && d[0] && d[0].versio;
+        if (v) paikat.forEach(el => { el.textContent = 'v' + v; });
+      })
+      .catch(() => {});
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', asetaVersio);
+  else asetaVersio();
+}
+
