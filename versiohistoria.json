@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.33",
+    "pvm": "23.12.2026",
+    "kuvaus": "Peruutetut tilaukset näkyvät nyt kirjanpidossa ja raportilla: kirjanpidon tulolistalla ne ovat harmaana kursiivina olevia muistiorivejä kronologisessa järjestyksessä (summa ei vaikuta yhteensä-laskuun), raportilla on oma Peruutetut tilaukset -osionsa peruutuspäivineen, summineen ja syineen. Kulun voi nyt kirjata myös 0 euron summalla — esim. ilmaiseksi saatu materiaali saadaan muistiin."
+  },
+  {
     "versio": "1.32",
     "pvm": "23.12.2026",
     "kuvaus": "Ostoskorissa määrää voi nyt muuttaa suoraan +/- painikkeilla jokaisen nimimerkin kohdalla — vahingossa väärän määrän kirjannut korjaa sen ilman että erää tarvitsee poistaa ja tehdä uusiksi. Adminin välilehdet mobiilissa tasaisesti kolmessa sarakkeessa isoina painikkeina."

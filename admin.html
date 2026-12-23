@@ -323,6 +323,9 @@
         <h3 style="font-size:.9rem;margin:14px 0 4px">Poistetut tilaukset (eivät sisälly tuloihin)</h3>
         <p style="font-size:.78rem;color:#666;margin:0 0 4px">Poistetut tilaukset säilyvät numeroinnin selittämiseksi — poistettua numeroa ei käytetä uudelleen niin kauan kuin tilaus on tallessa. Poistetut-välilehden lopullinen poisto tuhoaa testitilauksen kokonaan, jolloin sen numerokin katoaa sarjasta.</p>
         <div class="taulu-scroll"><table class="kirjanpito"><thead><tr><th>Tilaus</th><th>Tilaaja</th><th>Poistopvm</th><th>Poiston syy</th></tr></thead><tbody id="rapPoistetutLista"></tbody></table></div>
+        <h3 style="font-size:.9rem;margin:14px 0 4px">Peruutetut tilaukset (eivät sisälly tuloihin)</h3>
+        <p style="font-size:.78rem;color:#666;margin:0 0 4px">Peruutetut tilaukset näkyvät tässä auditointiketjun vuoksi — niistä ei kirjattu tuloa. Jos tilaus ehti olla maksettu ennen peruuttamista, rahat palautettiin ja palautus näkyy hyvitysrivinä tuloissa.</p>
+        <div class="taulu-scroll"><table class="kirjanpito"><thead><tr><th>Tilaus</th><th>Tilaaja</th><th>Peruutuspvm</th><th style="text-align:right">Summa</th><th>Syy / maksu</th></tr></thead><tbody id="rapPerututLista"></tbody></table></div>
       </div>
     </div>
 
@@ -2214,7 +2217,7 @@ $('kuluLomake').addEventListener('submit', async ev => {
   ev.preventDefault();
   $('kuluVirhe').textContent = '';
   const summa = parseFloat(String($('kuluSumma').value).replace(',', '.'));
-  if (!(summa > 0)) { $('kuluVirhe').textContent = 'Tarkista summa.'; return; }
+  if (isNaN(summa) || summa < 0) { $('kuluVirhe').textContent = 'Tarkista summa.'; return; }
   try {
     await addDoc(collection(db, 'kulut'), {
       pvm: $('kuluPvm').value,
@@ -2313,6 +2316,22 @@ function piirraTulotKirjanpito() {
       });
     }
   });
+  // perutut tilaukset joita ei koskaan maksettu — näytetään kirjanpidossa harmaana
+  // muistiona kronologisessa järjestyksessä. summa ei vaikuta yhteensä-laskuun:
+  // maksua ei koskaan saapunut eikä mitään palautettu
+  tilaukset.filter(t => paatila(t) === 'peruttu' && !onMaksettu(t) && !t.poistettu).forEach(t => {
+    const aika = vaiheenAika(t, 'peruttu');
+    rivit.push({
+      aikaMs: aika && aika.toDate ? aika.toDate().getTime() : 0,
+      pvm: aika && aika.toDate ? aika.toDate().toLocaleDateString('fi-FI') : '—',
+      tyyppi: 'peruutus',
+      numero: t.numero,
+      tuote: `PERUTTU — ${tuoteSelite(t)} (tilauksen summa ${EUR.format(t.summa || 0)} ei tuloutunut)`,
+      maksutapa: '',
+      viite: t.viite,
+      summa: 0,
+    });
+  });
   if (!rivit.length) {
     $('tulotLista').innerHTML = '<div class="lataus">Ei tuloja vielä.</div>';
     return;
@@ -2321,10 +2340,10 @@ function piirraTulotKirjanpito() {
   const yht = rivit.reduce((a, r) => a + r.summa, 0);
   $('tulotLista').innerHTML = `<table class="kirjanpito"><thead>
     <tr><th>Pvm</th><th>Tilaus</th><th>Tuote</th><th>Maksutapa</th><th>Viite</th><th style="text-align:right">Summa</th></tr></thead>
-    <tbody>${rivit.map(r => `<tr${r.tyyppi === 'hyvitys' ? ' style="color:#b26a00"' : ''}>
+    <tbody>${rivit.map(r => `<tr${r.tyyppi === 'hyvitys' ? ' style="color:#b26a00"' : r.tyyppi === 'peruutus' ? ' style="color:#999;font-style:italic"' : ''}>
       <td>${r.pvm}</td><td>${r.numero ? '#' + r.numero : '—'}</td><td>${esc(r.tuote)}</td><td>${esc(r.maksutapa)}</td>
       <td>${viiteNakyvin(r.viite)}</td>
-      <td class="summa ${r.summa >= 0 ? 'tulo' : 'kulu'}">${EUR.format(r.summa)}</td>
+      <td class="summa ${r.tyyppi === 'peruutus' ? '' : r.summa >= 0 ? 'tulo' : 'kulu'}">${r.tyyppi === 'peruutus' ? '—' : EUR.format(r.summa)}</td>
     </tr>`).join('')}
     <tr><td colspan="5" style="font-weight:700">Yhteensä (tulot − hyvitykset)</td><td class="summa tulo" style="font-weight:700">${EUR.format(yht)}</td></tr>
     </tbody></table>`;
@@ -2421,6 +2440,27 @@ function piirraRaportti() {
     const pvm = poistoAika && poistoAika.aika && poistoAika.aika.toDate ? poistoAika.aika.toDate().toLocaleDateString('fi-FI') : '—';
     return `<tr><td>${t.numero ? '#' + t.numero : '—'}</td><td>${esc(t.nimi || '—')}</td><td>${pvm}</td><td>${esc(t.poistoSelite || '—')}</td></tr>`;
   }).join('') : '<tr><td colspan=4>Ei poistettuja tilauksia.</td></tr>';
+
+  // perutut tilaukset — vuosirajaus peruutuspäivän mukaan. poistetut ovat jo omassa
+  // listassaan joten niitä ei toisteta tässä
+  const rapPerutut = tilaukset.filter(t => {
+    if (paatila(t) !== 'peruttu' || t.poistettu) return false;
+    const aika = vaiheenAika(t, 'peruttu');
+    const d = aika && aika.toDate ? aika.toDate() : null;
+    return d ? d.getFullYear() === vuosi : true; // päivämäärätön vanha peruutus näytetään aina
+  }).sort((a, b) => {
+    const aa = vaiheenAika(a, 'peruttu'), bb = vaiheenAika(b, 'peruttu');
+    const am = aa && aa.toDate ? aa.toDate().getTime() : 0;
+    const bm = bb && bb.toDate ? bb.toDate().getTime() : 0;
+    return bm - am;
+  });
+  $('rapPerututLista').innerHTML = rapPerutut.length ? rapPerutut.map(t => {
+    const aika = vaiheenAika(t, 'peruttu');
+    const pvm = aika && aika.toDate ? aika.toDate().toLocaleDateString('fi-FI') : '—';
+    const maksuTila = onMaksettu(t) ? 'maksu palautettu hyvityksenä' : 'ei maksua';
+    const syy = t.peruutusSelite ? esc(t.peruutusSelite) + ' · ' : '';
+    return `<tr><td>${t.numero ? '#' + t.numero : '—'}</td><td>${esc(t.nimi || '—')}</td><td>${pvm}</td><td style="text-align:right">${EUR.format(t.summa || 0)}</td><td style="font-size:.8rem">${syy}${maksuTila}</td></tr>`;
+  }).join('') : '<tr><td colspan=5>Ei peruutettuja tilauksia.</td></tr>';
 }
 $('raporttiVuosi').addEventListener('change', piirraRaportti);
 
