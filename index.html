@@ -193,7 +193,7 @@
 
 <script type="module">
   // kausibanneri automaattisesti — sama logiikka kuin kaupassa
-  import { initFirebaseJaDb, lataaAsetuksetDb } from './kauppa-yhteinen.js';
+  import { initFirebaseJaDb, lataaAsetuksetDb, paperiMyynnissa } from './kauppa-yhteinen.js';
 
   /* --- avausilmoitus-lomake: tallentaa osoitteen Firestoreen ---
      adminissa on Avauslista-välilehti josta osoitteet voi kopioida */
@@ -260,6 +260,23 @@
       const db = await initFirebaseJaDb();
       const A = { logoKaytossa: true };
       const ladattu = await lataaAsetuksetDb(db, A);
+      if (ladattu) {
+        // lokivihko-kortin vuorokuvat myynnissa olevien paperien tuotekuvista —
+        // sama johto kuin kaupassa: loppunut/piilotettu vari ei nay.
+        // jos kuvia ei ole konfiguroitu, esimerkkikuvat jaavat voimaan.
+        const varikuvat = [];
+        (A.paperit || []).filter(paperiMyynnissa).forEach(p => {
+          if (p.kuva && !varikuvat.some(vk => vk.kuva === p.kuva)) varikuvat.push({ kuva: p.kuva, nimi: p.nimi });
+        });
+        if (varikuvat.length) {
+          const lokivihkoKortti = document.querySelector('.sneak .esittelyrivi .kortti .kuvat');
+          if (lokivihkoKortti) {
+            lokivihkoKortti.innerHTML = varikuvat.map((vk, i) =>
+              `<img src="${vk.kuva}" alt="Lokivihko — ${vk.nimi.replace(/"/g, '&quot;')}"${i === 0 ? ' class="nakyvissa"' : ''} onerror="this.remove()">`
+            ).join('');
+          }
+        }
+      }
       if (ladattu && A.logoKaytossa === false) {
         document.body.classList.add('logo-pois');
         document.querySelectorAll('img.logo-maininta').forEach(img => {
