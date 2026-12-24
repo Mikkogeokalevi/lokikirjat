@@ -462,7 +462,7 @@
 
       <div class="osio">
         <h2>Kertakäyttökoodit</h2>
-        <p class="huom">Lahjakoodit ja avauskoodit — <strong>jokainen käy vain kerran</strong>: kun asiakas tilaa koodilla, se merkitään käytetyksi automaattisesti tilauksen yhteydessä. Yllä olevat prosenttikoodit sen sijaan käyvät monta kertaa. Koodiin ei voi törmätä arvaamalla, koska satunnainen loppuosa on pitkä ja listausta ei sallita asiakkaille.</p>
+        <p class="huom">Lahjakoodit ja avauskoodit — <strong>jokainen käy vain kerran</strong>: kun asiakas tilaa koodilla, se merkitään käytetyksi automaattisesti tilauksen yhteydessä. Yllä olevat prosenttikoodit sen sijaan käyvät monta kertaa. Koodiin ei voi törmätä arvaamalla, koska satunnainen loppuosa on pitkä ja listausta ei sallita asiakkaille. Kun lähetät koodin asiakkaalle, merkitse vastaanottaja riville — sininen rivi tarkoittaa "lähetetty, odottaa käyttöä".</p>
         <div class="kulu-lomake" style="align-items:end">
           <div>
             <label for="koodiTyyppi">Tyyppi</label>
@@ -2368,12 +2368,25 @@ async function lataaKoodit() {
         const kuollut = k.kaytetty || (k.tyyppi === 'euro' && (Number(k.saldo) || 0) <= 0);
         const poisto = kuollut ? '' : '<button type="button" class="poista-pieni koodi-poista" data-id="' + esc(k.id) + '">poista</button>';
         const koodiTyyli = kuollut ? 'text-decoration:line-through;color:var(--harmaa)' : 'font-weight:600';
-        return '<tr style="border-bottom:1px solid #e5e0d5">' +
+        // vastaanottaja-merkinta: elavalle koodille input+lahetysmerkinta, kuolleelle pelkka teksti.
+        // kun vastaanottaja on merkitty, rivi korostuu himmean sinisena = "lahetetty, odottaa kayttoa"
+        const vr = k.vastaanottaja || '';
+        const vastaanottajaSolu = kuollut
+          ? '<span style="color:var(--harmaa)">' + esc(vr) + '</span>'
+          : '<span style="display:flex;gap:4px;align-items:center">' +
+            '<input type="text" class="koodi-vr" data-id="' + esc(k.id) + '" value="' + esc(vr) + '" placeholder="kenelle lahetetty" style="width:130px;font-size:.82rem;padding:3px 6px">' +
+            '<button type="button" class="poista-pieni koodi-vr-tallenna" data-id="' + esc(k.id) + '" title="Tallenna vastaanottaja — merkitsee koodin lahetetyksi">' + (vr ? 'tallenna' : 'merkitse lähetetyksi') + '</button>' +
+            '</span>';
+        const riviTyyli = vr && !kuollut
+          ? 'border-bottom:1px solid #e5e0d5;background:#eef4fb'
+          : 'border-bottom:1px solid #e5e0d5';
+        return '<tr style="' + riviTyyli + '">' +
           '<td style="padding:5px 8px 5px 0;font-family:monospace;' + koodiTyyli + '">' + esc(k.id) + '</td>' +
           '<td style="padding:5px 8px 5px 0">' + arvoTeksti + '</td>' +
           '<td style="padding:5px 8px 5px 0">' + esc(k.selite || '') + '</td>' +
           '<td style="padding:5px 8px 5px 0">' + luotu + '</td>' +
           '<td style="padding:5px 8px 5px 0">' + koodiTilaTeksti(k) + '</td>' +
+          '<td style="padding:5px 8px 5px 0">' + vastaanottajaSolu + '</td>' +
           '<td style="padding:5px 0">' + poisto + '</td>' +
         '</tr>';
       }).join('') + '</table>';
@@ -2385,6 +2398,25 @@ async function lataaKoodit() {
           lataaKoodit();
         } catch (e) {
           alert('Poisto epäonnistui: ' + e.message);
+          b.disabled = false;
+        }
+      });
+    });
+    lista.querySelectorAll('.koodi-vr-tallenna').forEach(b => {
+      b.addEventListener('click', async () => {
+        const input = lista.querySelector('.koodi-vr[data-id="' + b.dataset.id + '"]');
+        const vr = input ? input.value.trim() : '';
+        b.disabled = true;
+        try {
+          // vastaanottaja on adminin oma muistiinpano — admin-kirjoitus ei koske
+          // asiakkaiden kulutussaantoja, joten saantoja ei tarvitse paivittaa
+          await updateDoc(doc(db, 'koodit', b.dataset.id), {
+            vastaanottaja: vr,
+            vastaanottajaAika: serverTimestamp(),
+          });
+          lataaKoodit();
+        } catch (e) {
+          alert('Tallennus epäonnistui: ' + e.message);
           b.disabled = false;
         }
       });

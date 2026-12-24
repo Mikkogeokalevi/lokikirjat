@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.44",
+    "pvm": "24.12.2026",
+    "kuvaus": "Kertakäyttökoodien kampanjaseuranta: jokaiselle koodiriville voi nyt merkitä vastaanottajan (sähköposti/nimi) — rivi korostuu sinisenä merkiksi \"lähetetty, odottaa käyttöä\". Näet yhdellä silmäyksellä mitkä avauskoodit on jo postitettu ja kenelle, ja mitkä odottavat vielä lähetystä. Merkintä on adminin oma muistiinpano eikä näy asiakkaalle; Firestore-sääntöjä ei tarvinnut päivittää tätä varten."
+  },
+  {
     "versio": "1.43",
     "pvm": "24.12.2026",
     "kuvaus": "Kertakäyttökoodit ja lahjakortit. Adminin Asetukset-välilehden uusi Kertakäyttökoodit-osio luo koodeja sarjana (prosenttialennus tai euromääräinen lahjakortti, 1-50 kerralla, oma etuliite ja muistiinpano) — tuoreet koodit kopioituvat automaattisesti leikepöydälle sähköpostia varten. Prosenttikoodi kuluu kerralla; lahjakortti on saldollinen eli käyttämätön osa säilyy koodilla myöhempää tilausta varten ja koodi kuolee vasta nollassa. Kulutus tapahtuu atomisesti tilaustransaktiossa — kaksinkertainen käyttö tai saldon ylikulutus on mahdotonta. Adminin lista näyttää tilat (käyttämätön/osittain käytetty/käytetty) ja saldot, käyttämättömät voi kopioida ja poistaa. Kassalla lahjakoodi tarkistetaan taustalla ja alennus katetaan tilauksen summaan. Huom: vaatii koodit-kokoelman Firestore-säännöt (FIRESTORE-SAANNOT.txt) ennen käyttöä — ilman niitä koodit näyttäytyvät asiakkaalle tuntemattomina."
