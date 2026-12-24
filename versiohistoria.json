@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.41",
+    "pvm": "24.12.2026",
+    "kuvaus": "Avausportti: kauppa/tuote/kori-sivut ohjaavat nyt kävijät automaattisesti takaisin \"avautuu pian\" -etusivulle niin kauan kuin kauppa ei ole auki — kukaan ei pääse tilaamaan ennen avausta vaikka tuntisi osoitteen. Avaaminen tapahtuu yhdellä rastilla adminin Asetukset-välilehden \"Kauppa auki asiakkaille\" -kytkimestä. Omistaja ja testaajat pääsevät kauppaan milloin tahansa osoitteella kauppa.html?esikatselu — selain muistaa valinnan jatkossa. Etusivun testiversio-linkki poistettu. Jos asetusten lataus epäonnistuu, portti pysyy turvallisesti kiinni."
+  },
+  {
     "versio": "1.40",
     "pvm": "23.12.2026",
     "kuvaus": "Avauslistan kampanjajako: lista on nyt tulojärjestyksessä numerointineen — 10 ensimmäistä uniikkia osoitetta korostuu vihreänä alennuskoodi-merkin kera. Kopiointi kahdella napilla: \"Kopioi 10 ensimmäistä\" (alennuskoodi-postia varten) ja \"Kopioi loput 11. alkaen\" — plus pieni kopioi kaikki -nappi. Duplikaatti-ilmoittautuminen ei syö alennuspaikkaa: sama osoite lasketaan vain kerran ensimmäisen ilmoittautumisen mukaisella paikalla."

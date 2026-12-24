@@ -543,3 +543,22 @@ export function kirjaaKaynti(sivu) {
     }, 800);
   } catch (e) { /* sessionStorage voi olla estetty — jätetään kirjaaamatta */ }
 }
+
+/* --- Kaupan avausportti ---
+   ennen kaupan avaamista kauppa/tuote/kori-sivut ohjaavat takaisin etusivulle.
+   avaus tapahtuu administa: asetukset/yleiset.kauppaAuki = true.
+   epaonnistunut asetusten lataus = portti pysyy kiinni (turvallinen suunta).
+   omistajan esikatselu: avaa mika tahansa kaupan sivu osoitteella ?esikatselu —
+   lipun asettava sivu muistaa sen selaimen muistissa (localStorage) ja kauppa
+   toimii sinulle normaalisti. poisto: ?esikatselu-ei */
+export function kauppaPortti(ASETUKSET) {
+  try {
+    const prm = new URLSearchParams(location.search);
+    if (prm.has('esikatselu')) localStorage.setItem('kv-esikatselu', '1');
+    if (prm.has('esikatselu-ei')) localStorage.removeItem('kv-esikatselu');
+    if (localStorage.getItem('kv-esikatselu')) return true;
+  } catch (e) { /* muisti estetty — kohdellaan kuin ei lippua */ }
+  if (ASETUKSET.kauppaAuki === true) return true;
+  location.replace('index.html');
+  return false;
+}

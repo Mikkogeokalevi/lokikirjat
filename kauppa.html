@@ -246,7 +246,7 @@
 <script type="module">
 import { EUR, normalisoiTuotteet, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
-         paivitaKoriLinkki , suodataLogoKuvat, suodataLogoSisalto , paperiMyynnissa, kirjaaKaynti } from './kauppa-yhteinen.js';
+         paivitaKoriLinkki , suodataLogoKuvat, suodataLogoSisalto , paperiMyynnissa, kirjaaKaynti, kauppaPortti } from './kauppa-yhteinen.js';
 kirjaaKaynti('kauppa');
 
 
@@ -424,7 +424,9 @@ async function initFirebase() {
   db = await initFirebaseJaDb();
 }
 async function lataaAsetukset() {
-  if (await lataaAsetuksetDb(db, ASETUKSET)) paivitaAsetuksetNakyviin();
+  const lad = await lataaAsetuksetDb(db, ASETUKSET);
+  if (!kauppaPortti(ASETUKSET)) return;
+  if (lad) paivitaAsetuksetNakyviin();
 }
 
 /* --- Alustus --- */

@@ -407,6 +407,12 @@
       <div class="osio">
         <h2>Asetukset</h2>
         <p class="huom">Nämä tallentuvat tietokantaan ja tilaussivu hakee ne automaattisesti — muutokset näkyvät asiakkaille heti.</p>
+        <div style="background:#fff8e0;border:2px solid #e8c840;border-radius:10px;padding:12px 16px;margin-bottom:16px">
+          <label style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem">
+            <input type="checkbox" id="asetusKauppaAuki" style="width:20px;height:20px"> Kauppa auki asiakkaille
+          </label>
+          <div class="huom" style="margin-top:4px">Kun rasti on <strong>pois</strong>, kauppa/tuote/kori-sivut ohjaavat kävijät takaisin "avautuu pian" -etusivulle — kukaan ei pääse tilaamaan ennen avausta. <strong>Laita rasti vasta kun avaat kaupan virallisesti.</strong> Sinä itse pääset aina esikatseluun avaamalla kaupan osoitteella <code>kauppa.html?esikatselu</code> — selain muistaa tämän jatkossa.</div>
+        </div>
         <div class="kulu-lomake">
           <div class="levea">
             <label for="asetusEmail">Tilauspostien osoite</label>
@@ -2038,6 +2044,7 @@ async function lataaAsetuksetNakyviin() {
   $('asetusMpNumero').value = d0.mobilepayNumero;
   $('asetusLogoLisa').value = d0.logoLisahinta;
   $('asetusLogoKaytossa').checked = d0.logoKaytossa !== false;
+  $('asetusKauppaAuki').checked = d0.kauppaAuki === true;
   $('aleRivit').innerHTML = '';
   d0.alennuskoodit.forEach(k => lisaaAleRivi(k.koodi, k.prosentti));
   $('paperiRivit').innerHTML = '';
@@ -2055,6 +2062,7 @@ async function lataaAsetuksetNakyviin() {
     $('asetusMpNumero').value = d.mobilepayNumero || '';
     $('asetusLogoLisa').value = d.logoLisahinta ?? 0.5;
     $('asetusLogoKaytossa').checked = d.logoKaytossa !== false;
+    $('asetusKauppaAuki').checked = d.kauppaAuki === true;
     asetuksetData = { ...asetuksetData, ...d };
     if (Array.isArray(d.alennuskoodit)) {
       $('aleRivit').innerHTML = '';
@@ -2358,6 +2366,7 @@ $('asetusTallenna').addEventListener('click', async () => {
       mobilepayKaytossa: $('asetusMpKaytossa').checked,
       postitusKaytossa: $('asetusPostitusKaytossa').checked,
       mobilepayNumero: $('asetusMpNumero').value.trim(),
+      kauppaAuki: $('asetusKauppaAuki').checked,
       alennuskoodit: haeAleKoodit(),
     }, { merge: true });
     asetuksetData = {
@@ -2368,6 +2377,7 @@ $('asetusTallenna').addEventListener('click', async () => {
       maksunsaaja: $('asetusSaaja').value.trim(),
       mobilepayNumero: $('asetusMpNumero').value.trim(),
       postitusKaytossa: $('asetusPostitusKaytossa').checked,
+      kauppaAuki: $('asetusKauppaAuki').checked,
       alennuskoodit: haeAleKoodit(),
     };
     $('asetusTila').textContent = 'Asetukset tallennettu — tilaussivulla voimassa heti.';

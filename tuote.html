@@ -209,7 +209,7 @@
 <script type="module">
 import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, eraHinta,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb, paivitaKoriLinkki,
-         suodataLogoSisalto, suodataLogoKuvat, paperiMyynnissa, paperiSaldoTeksti, kirjaaKaynti } from './kauppa-yhteinen.js';
+         suodataLogoSisalto, suodataLogoKuvat, paperiMyynnissa, paperiSaldoTeksti, kirjaaKaynti, kauppaPortti } from './kauppa-yhteinen.js';
 kirjaaKaynti('tuote');
 
 
@@ -406,6 +406,7 @@ document.querySelectorAll('input[name=kansityyppi]').forEach(el => el.addEventLi
 (async () => {
   const db = await initFirebaseJaDb();
   const ladattu = await lataaAsetuksetDb(db, ASETUKSET);
+  if (!kauppaPortti(ASETUKSET)) return;
   if (ladattu) {
     $('footerEmail').textContent = ASETUKSET.email;
     $('footerEmail').href = 'mailto:' + ASETUKSET.email;
