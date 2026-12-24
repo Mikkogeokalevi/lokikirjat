@@ -231,6 +231,7 @@
       <button data-valilehti="poistetut">Poistetut</button>
       <button data-valilehti="kirjanpito">Kirjanpito</button>
       <button data-valilehti="raportti">Raportti</button>
+      <button data-valilehti="kaynnit">Kävijät</button>
       <button data-valilehti="tuotteet">Tuotteet &amp; varasto <span id="varastoHuomio"></span></button>
       <button data-valilehti="avauslista">Avauslista</button>
       <button data-valilehti="asetukset">Asetukset</button>
@@ -327,6 +328,23 @@
         <h3 style="font-size:.9rem;margin:14px 0 4px">Peruutetut tilaukset (eivät sisälly tuloihin)</h3>
         <p style="font-size:.78rem;color:#666;margin:0 0 4px">Peruutetut tilaukset näkyvät tässä auditointiketjun vuoksi — niistä ei kirjattu tuloa. Jos tilaus ehti olla maksettu ennen peruuttamista, rahat palautettiin ja palautus näkyy hyvitysrivinä tuloissa.</p>
         <div class="taulu-scroll"><table class="kirjanpito"><thead><tr><th>Tilaus</th><th>Tilaaja</th><th>Peruutuspvm</th><th style="text-align:right">Summa</th><th>Syy / maksu</th></tr></thead><tbody id="rapPerututLista"></tbody></table></div>
+      </div>
+    </div>
+
+    <div id="valilehti-kaynnit" class="piilotettu">
+      <div class="osio">
+        <h2>Kävijätilastot</h2>
+        <p class="huom">Kaupan oma kävijälaskuri — ei kolmansia osapuolia, ei evästeitä. <strong>Kävijä</strong> = yksi selainistunto (voi sisältää usean sivulatauksen), <strong>lataus</strong> = yksittäinen sivunlataus. Lähde kertoo mistä kävijä saapui — facebook.com tarkoittaa mainostasi. Botit suodatetaan automaattisesti.</p>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+          <button id="paivitaKaynnit" class="nappi" style="background:var(--vihrea,#2a7a2a);color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer">Päivitä luvut</button>
+          <span id="kaynnitHuom" style="font-size:.85rem;color:var(--harmaa)"></span>
+        </div>
+        <div id="kaynnitYhteenveto"></div>
+        <div id="kaynnitPaivat" style="margin-top:14px"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px">
+          <div id="kaynnitLahteet"></div>
+          <div id="kaynnitSivut"></div>
+        </div>
       </div>
     </div>
 
@@ -523,7 +541,7 @@ import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TU
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, getDoc, getDocs, Timestamp, runTransaction, writeBatch }
+import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, getDoc, getDocs, limit, Timestamp, runTransaction, writeBatch }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 // Sama projekti kuin tilaussivulla
@@ -884,13 +902,127 @@ document.querySelectorAll('.välilehdet button').forEach(b => {
   b.addEventListener('click', () => {
     document.querySelectorAll('.välilehdet button').forEach(x => x.classList.remove('aktiivinen'));
     b.classList.add('aktiivinen');
-    for (const v of ['tilaukset', 'valmiit', 'poistetut', 'kirjanpito', 'raportti', 'tuotteet', 'avauslista', 'asetukset', 'versiot']) {
+    for (const v of ['tilaukset', 'valmiit', 'poistetut', 'kirjanpito', 'raportti', 'kaynnit', 'tuotteet', 'avauslista', 'asetukset', 'versiot']) {
       $('valilehti-' + v).classList.toggle('piilotettu', v !== b.dataset.valilehti);
     }
     if (b.dataset.valilehti === 'raportti') piirraRaportti();
+    if (b.dataset.valilehti === 'kaynnit') lataaKaynnit();
     if (b.dataset.valilehti === 'versiot') lataaVersiot();
   });
 });
+
+/* ---------- Kävijätilastot ----------
+   luetaan kaynnit-kokoelma vain kun välilehti avataan tai Päivitä-nappia painetaan —
+   jatkuvaa kuuntelua ei tarvita ja lukukertoja säästyy */
+let kaynnitLadattuKerran = false;
+async function lataaKaynnit() {
+  if (kaynnitLadattuKerran) return;
+  kaynnitLadattuKerran = true;
+  await paivitaKaynnitTilastot();
+}
+
+async function paivitaKaynnitTilastot() {
+  const huom = $('kaynnitHuom');
+  huom.textContent = 'Ladataan…';
+  try {
+    const q = query(collection(db, 'kaynnit'), orderBy('aika', 'desc'), limit(2000));
+    const snap = await getDocs(q);
+    const kaynnit = snap.docs.map(d => d.data()).filter(k => k.aika && k.aika.toDate);
+    if (!kaynnit.length) {
+      huom.textContent = 'Ei käyntejä vielä — laskuri alkaa kerätä dataa kun Firestore-säännöt on päivitetty.';
+      $('kaynnitYhteenveto').innerHTML = '';
+      $('kaynnitPaivat').innerHTML = '';
+      $('kaynnitLahteet').innerHTML = '';
+      $('kaynnitSivut').innerHTML = '';
+      return;
+    }
+    piirraKaynnit(kaynnit);
+    const viimeisin = kaynnit[0].aika.toDate();
+    huom.textContent = kaynnit.length + ' sivulatausta yhteensä — viimeisin ' +
+      viimeisin.toLocaleDateString('fi-FI') + ' klo ' + viimeisin.toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' }) +
+      (snap.size >= 2000 ? ' (näytetään 2000 viimeisintä)' : '');
+  } catch (e) {
+    console.warn('Käyntien lataus epäonnistui:', e);
+    huom.textContent = 'Lataus epäonnistui — onko Firestore-sääntöihin lisätty kaynnit-lohko? (ohje: FIRESTORE-SAANNOT.txt)';
+  }
+}
+
+function piirraKaynnit(kaynnit) {
+  const pvAvain = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const nyt = new Date();
+  const raja7 = new Date(nyt); raja7.setDate(raja7.getDate() - 7);
+  const raja30 = new Date(nyt); raja30.setDate(raja30.getDate() - 30);
+
+  // kayttajat = uniikit istunnot; lataukset = rivit
+  const istunnot7 = new Set(), istunnot30 = new Set(), istunnotKaikki = new Set();
+  kaynnit.forEach(k => {
+    const d = k.aika.toDate();
+    istunnotKaikki.add(k.istunto);
+    if (d >= raja7) istunnot7.add(k.istunto);
+    if (d >= raja30) istunnot30.add(k.istunto);
+  });
+
+  $('kaynnitYhteenveto').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+      ${[
+        ['Kävijöitä 7 vrk', istunnot7.size],
+        ['Kävijöitä 30 vrk', istunnot30.size],
+        ['Kävijöitä yhteensä', istunnotKaikki.size],
+        ['Sivulatauksia yhteensä', kaynnit.length],
+      ].map(([nimi, luku]) => `
+        <div style="background:#f2f7f2;border:1px solid var(--raja,#ddd);border-radius:8px;padding:10px 12px;text-align:center">
+          <div style="font-size:1.5rem;font-weight:700;color:var(--vihrea,#2a7a2a)">${luku}</div>
+          <div style="font-size:.8rem;color:var(--harmaa)">${nimi}</div>
+        </div>`).join('')}
+    </div>`;
+
+  // paivittainen taulukko — viimeiset 14 kaynti-paivaa
+  const pvKartta = {};
+  kaynnit.forEach(k => {
+    const avain = pvAvain(k.aika.toDate());
+    if (!pvKartta[avain]) pvKartta[avain] = { latauksia: 0, istunnot: new Set() };
+    pvKartta[avain].latauksia++;
+    pvKartta[avain].istunnot.add(k.istunto);
+  });
+  const paivat = Object.keys(pvKartta).sort().reverse().slice(0, 14);
+  $('kaynnitPaivat').innerHTML = `
+    <h3 style="margin:0 0 6px">Kävijät päivittäin</h3>
+    <table class="taulu" style="width:100%;border-collapse:collapse">
+      <tr><th style="text-align:left">Päivä</th><th style="text-align:right">Kävijöitä</th><th style="text-align:right">Latauksia</th></tr>
+      ${paivat.map(avain => {
+        const [vv, kk, pp] = avain.split('-');
+        return `<tr><td>${pp}.${kk}.${vv}</td>
+          <td style="text-align:right"><strong>${pvKartta[avain].istunnot.size}</strong></td>
+          <td style="text-align:right">${pvKartta[avain].latauksia}</td></tr>`;
+      }).join('')}
+    </table>`;
+
+  // lahteet — mista saavuttiin (sisaiset sivuston siirtymat eriteltyna)
+  const lahdeKartta = {};
+  kaynnit.forEach(k => { const l = k.lahde || 'suora'; lahdeKartta[l] = (lahdeKartta[l] || 0) + 1; });
+  const lahteet = Object.entries(lahdeKartta).sort((a, b) => b[1] - a[1]);
+  $('kaynnitLahteet').innerHTML = `
+    <h3 style="margin:0 0 6px">Mistä saavuttu</h3>
+    <table class="taulu" style="width:100%;border-collapse:collapse">
+      ${lahteet.map(([l, n]) => {
+        const selite = l === 'suora' ? 'suora (kirjoitettu osoite / QR-koodi)' :
+                       l === 'sisäinen' ? 'sisäinen (sivustolla klikattu edelleen)' : esc(l);
+        return `<tr><td>${selite}</td><td style="text-align:right"><strong>${n}</strong></td></tr>`;
+      }).join('')}
+    </table>`;
+
+  // sivut — mitka sivuista kiinnostavat
+  const sivuKartta = {};
+  kaynnit.forEach(k => { const sv = k.sivu || '?'; sivuKartta[sv] = (sivuKartta[sv] || 0) + 1; });
+  const sivut = Object.entries(sivuKartta).sort((a, b) => b[1] - a[1]);
+  $('kaynnitSivut').innerHTML = `
+    <h3 style="margin:0 0 6px">Ladatut sivut</h3>
+    <table class="taulu" style="width:100%;border-collapse:collapse">
+      ${sivut.map(([sv, n]) => `<tr><td>${esc(sv)}</td><td style="text-align:right"><strong>${n}</strong></td></tr>`).join('')}
+    </table>`;
+}
+
+$('paivitaKaynnit').addEventListener('click', paivitaKaynnitTilastot);
 
 /* ---------- Versiohistoria ---------- */
 let versiotLadattu = false;

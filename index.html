@@ -193,7 +193,9 @@
 
 <script type="module">
   // kausibanneri automaattisesti — sama logiikka kuin kaupassa
-  import { initFirebaseJaDb, lataaAsetuksetDb, paperiMyynnissa } from './kauppa-yhteinen.js';
+  import { initFirebaseJaDb, lataaAsetuksetDb, paperiMyynnissa, kirjaaKaynti } from './kauppa-yhteinen.js';
+kirjaaKaynti('etusivu');
+
 
   /* --- avausilmoitus-lomake: tallentaa osoitteen Firestoreen ---
      adminissa on Avauslista-välilehti josta osoitteet voi kopioida */

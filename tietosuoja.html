@@ -86,6 +86,7 @@
     <li>Tilaus- ja maksutiedot: kirjanpitolain edellyttämä aika, tyypillisesti <strong>kuusi vuotta</strong> tilikauden päättymisestä.</li>
     <li>Peruutettujen ja poistettujen tilausten tiedot voidaan poistaa aikaisemmin, jos niitä ei enää tarvita kirjanpitoon.</li>
     <li>Avausilmoituslista: kunnes kauppa avataan ja ilmoitus lähetetään, tai kunnes pyydät poistoa.</li>
+    <li>Kävijälaskurin tilastot: nimettömiä ja yhteenvetoluonteisia — säilytetään toistaiseksi, koska yksittäisiä henkilöitä ei niistä voi tunnistaa.</li>
   </ul>
 
   <h2>5. Oikeutesi</h2>
@@ -100,8 +101,10 @@
   <p>Ota yhteyttä osoitteeseen <a href="mailto:mikkogeokalevi@gmail.com">mikkogeokalevi@gmail.com</a> — vastaan pyyntöihin viimeistään kuukauden sisällä.</p>
   <p>Jos koet henkilötietojesi käsittelyn rikkovan lakia, voit tehdä valituksen valvontaviranomaiselle: <strong>Tietosuojavaltuutetun toimisto</strong>, <a href="https://tietosuoja.fi">tietosuoja.fi</a>.</p>
 
-  <h2>6. Evästeet ja selaimen muisti</h2>
-  <p>Kauppa ei käytä seurantaevästeitä, analytiikkaa eikä kolmannen osapuolen mainoskenttiä. Ainoa tallennus on selaimen paikallinen muisti (localStorage), johon ostoskorisi sisältö tallentuu omalla laitteellasi — se on teknisesti välttämätön kaupan toiminnalle, eikä sitä lähetetä minnekään.</p>
+  <h2>6. Evästeet, selaimen muisti ja kävijälaskuri</h2>
+  <p>Kauppa ei käytä seurantaevästeitä, kolmannen osapuolen analytiikkaa eikä mainoskenttiä.</p>
+  <p><strong>Oma kävijälaskuri.</strong> Sivustolla on itse rakennettu, yksinkertainen kävijälaskuri, jonka tiedot näkee ainoastaan rekisterinpitäjä. Jokaisesta sivunlatauksesta tallentuu kaupan omaan tietokantaan neljä tietoa: ajankohta, ladattu sivu, tulolähde (esimerkiksi facebook.com tai "suora") sekä satunnaisesti arvottu istuntotunniste. Tunnisteen avulla laskuri osaa erottaa yhden kävijän useat sivulataukset eri kävijöistä — se tallentuu selaimen väliaikaiseen muistiin (sessionStorage) ja katoaa, kun suljet selaimen. Laskuri <strong>ei</strong> tallenna IP-osoitettasi, selain- tai laitetietojasi, evästeitä tai muuta henkilökohtaisesti tunnistettavaa — yksittäistä kävijää ei voida tunnistaa eikä käyntiä voida liittää tilaukseen tai henkilöön. Tietoja ei luovuteta kolmansille osapuolille, ja niitä käytetään vain sivuston kävijämäärien seuraamiseen.</p>
+  <p>Ostoskorisi sisältö tallentuu selaimen paikalliseen muistiin (localStorage) omalla laitteellasi — se on teknisesti välttämätön kaupan toiminnalle, eikä sitä lähetetä minnekään.</p>
 
   <h2>7. Tietoturva</h2>
   <p>Tilaukset näkee ainoastaan rekisterinpitäjä kirjautumalla salasanalla suojattuun hallintanäkymään. Tietokannan käyttöoikeudet on rajattu palvelinpuolella siten, että ulkopuoliset eivät voi lukea tilaustietoja.</p>

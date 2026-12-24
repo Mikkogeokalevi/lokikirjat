@@ -246,7 +246,9 @@
 <script type="module">
 import { EUR, normalisoiTuotteet, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
-         paivitaKoriLinkki , suodataLogoKuvat, suodataLogoSisalto , paperiMyynnissa } from './kauppa-yhteinen.js';
+         paivitaKoriLinkki , suodataLogoKuvat, suodataLogoSisalto , paperiMyynnissa, kirjaaKaynti } from './kauppa-yhteinen.js';
+kirjaaKaynti('kauppa');
+
 
 /* ============================================================
    ASETUKSET — TÄYTÄ NÄMÄ ENNEN JULKAISEMAISTA (ohjeet OHJEET.md)

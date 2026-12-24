@@ -261,7 +261,9 @@ import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, tyhjennaKori,
          eraHinta, eraRivitTeksti, tilausOsat, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
          luoViite, viiteNakyvin, paivitaKoriLinkki, paperiMyynnissa, paperiSaldoTeksti,
-         tilauksenPaperiKulut, osaPaperiNimi } from './kauppa-yhteinen.js';
+         tilauksenPaperiKulut, osaPaperiNimi, kirjaaKaynti } from './kauppa-yhteinen.js';
+kirjaaKaynti('kori');
+
 
 const CONFIG = KAUPPA_CONFIG;
 

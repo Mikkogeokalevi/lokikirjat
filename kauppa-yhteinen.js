@@ -23,9 +23,10 @@ export const KAUPPA_CONFIG = {
 export async function initFirebaseJaDb() {
   if (!KAUPPA_CONFIG.firebase.apiKey || !KAUPPA_CONFIG.firebase.projectId) return null;
   try {
-    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+    const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
     const { getFirestore } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-    return getFirestore(initializeApp(KAUPPA_CONFIG.firebase));
+    const app = getApps().length ? getApps()[0] : initializeApp(KAUPPA_CONFIG.firebase);
+    return getFirestore(app);
   } catch (e) {
     console.warn('Firebase-alustus epäonnistui:', e);
     return null;
@@ -493,3 +494,43 @@ if (typeof document !== 'undefined') {
   else asetaVersio();
 }
 
+/* --- Oma kävijälaskuri ---
+   kirjoittaa kaynnit-kokoelmaan yhden dokumentin per sivulataus:
+   { aika, sivu, lahde, istunto }. Tietoisesti minimaalista:
+   ei ip-osoitetta, ei selaintietoja, ei evästeitä — istunto on
+   satunnainen tunniste sessionStoragessa joka katoaa selaimen sulkeutuessa.
+   fire-and-forget: virheet eivät näy asiakkaalle eivätkä kaada sivua.
+   botit suodatetaan karkeasti ettei hakukonerobottien liikenne vääristä. */
+export function kirjaaKaynti(sivu) {
+  try {
+    if (/bot|crawl|spider|slurp|headless|lighthouse|preview/i.test(navigator.userAgent)) return;
+    if (!sessionStorage.getItem('kv-istunto')) {
+      sessionStorage.setItem('kv-istunto', 'i' + Math.random().toString(36).slice(2, 12));
+    }
+    const istunto = sessionStorage.getItem('kv-istunto');
+    let lahde = 'suora';
+    if (document.referrer) {
+      try {
+        let host = new URL(document.referrer).hostname.replace(/^www\./, '');
+        // facebookin variantit yhteen — mobiili ja redirect-palvelut ovat samaa mainosliikennetta
+        if (/(^|\.)facebook\.com$/.test(host)) host = 'facebook.com';
+        lahde = host.includes('mikkogeokalevi.github.io') ? 'sisäinen' : host;
+      } catch (e) { /* virheellinen referrer — jää suoraan */ }
+    }
+    // viive ja fire-and-forget — ei saa hidastaa sivun latautumista
+    setTimeout(async () => {
+      try {
+        const db = await initFirebaseJaDb();
+        if (!db) return;
+        const { collection, addDoc, serverTimestamp } =
+          await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+        await addDoc(collection(db, 'kaynnit'), {
+          aika: serverTimestamp(),
+          sivu: String(sivu).slice(0, 30),
+          lahde: String(lahde).slice(0, 200),
+          istunto,
+        });
+      } catch (e) { /* hiljaa — laskuri ei ole koskaan asiakkaan ongelma */ }
+    }, 800);
+  } catch (e) { /* sessionStorage voi olla estetty — jätetään kirjaaamatta */ }
+}

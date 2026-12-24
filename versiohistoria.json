@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.38",
+    "pvm": "23.12.2026",
+    "kuvaus": "Oma kävijälaskuri: kaupan sivut (etusivu, kauppa, tuote, kori) kirjaavat nyt jokaisen sivunlatauksen kaynnit-kokoelmaan — ajankohta, sivu, tulolähde (facebook.com yms. yhdistettyinä, sisäiset siirtymät eriteltyinä) ja satunnainen istuntotunniste. Adminissa uusi Kävijät-välilehti: kävijämäärät 7/30 vrk ja yhteensä, kävijät päivittäin, lähteet ja ladatuimmat sivut. Laskuri on täysin omassa tietokannassa ilman kolmansia osapuolia, evästeitä tai IP-osoitteita — tiedot näkee vain admin. Toimii sellaisenaan myös kaupan avautumisen jälkeen. Bottisuodatus ohittaa hakukonerobotit. Huom: vaatii Firestore-sääntöjen päivityksen (kaynnit-lohko, ohje FIRESTORE-SAANNOT.txt). Tietosuojaselosteen osiot 4 ja 6 päivitetty kuvaamaan laskuri."
+  },
+  {
     "versio": "1.37",
     "pvm": "23.12.2026",
     "kuvaus": "Tuotekuvat näkyviin kauppaan. Tuotesivun paperinvalinnassa näkyy kunkin värin tuotekuva valittavan rivin vieressä, hinnaston tuote- ja papeririveillä on pienet pikkukuvat (paperitaulukko toimii samalla visuaalisena värivalikoimana), ja etusivun Lokivihko-tuotekortin kuvat vaihtelevat vuorotellen väreittäin. Sama värikuvakierto näkyy myös avautuu pian -etusivun Maistiaiset-kortissa — sinne se korvaa vanhat esimerkkimockupit automaattisesti kun paperikuvat on syötetty. Kortin kuvakierto johdetaan automaattisesti myynnissä olevien paperien kuvista: loppunut tai piilotettu väri ei näy kortissa, eikä kuvia tarvitse syöttää kuin kerran — paperin kuva -kenttään adminin Tuotteet & varasto -välilehdellä. Adminin tuotteen kuvakenttä hyväksyy nyt myös usean kuvan pilkulla erotettuna (esim. lokipaperin etu- ja takapuoli). Pikkukuvat piilotetaan automaattisesti jos tiedostonimeen tulee kirjoitusvirhe — rikkinäistä kuvaketta ei näytetä asiakkaalle."
