@@ -503,6 +503,15 @@ if (typeof document !== 'undefined') {
    botit suodatetaan karkeasti ettei hakukonerobottien liikenne vääristä. */
 export function kirjaaKaynti(sivu) {
   try {
+    // opt-out: omistajan laitteet eivät vääristä lukuja — asetetaan kerran
+    // avaamalla mika tahansa sivu osoitteella ?laskuri=pois (per selain/laite).
+    // takaisin paalle: ?laskuri=paalle
+    try {
+      const prm = new URLSearchParams(location.search).get('laskuri');
+      if (prm === 'pois') localStorage.setItem('kv-pois', '1');
+      if (prm === 'paalle') localStorage.removeItem('kv-pois');
+      if (localStorage.getItem('kv-pois')) return;
+    } catch (e) { /* localStorage estetty — jatketaan normaalisti */ }
     if (/bot|crawl|spider|slurp|headless|lighthouse|preview/i.test(navigator.userAgent)) return;
     if (!sessionStorage.getItem('kv-istunto')) {
       sessionStorage.setItem('kv-istunto', 'i' + Math.random().toString(36).slice(2, 12));

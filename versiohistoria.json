@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.39",
+    "pvm": "23.12.2026",
+    "kuvaus": "Kävijälaskurin opt-out: omistajan laitteet voi jättää laskurin ulkopuolelle avaamalla minkä tahansa kaupan sivun osoitteella ?laskuri=pois — asetus säilyy selaimen muistissa pysyvästi, joten omat sivunseurannat eivät vääristä tilastoja. Takaisin päälle osoitteella ?laskuri=paalle."
+  },
+  {
     "versio": "1.38",
     "pvm": "23.12.2026",
     "kuvaus": "Oma kävijälaskuri: kaupan sivut (etusivu, kauppa, tuote, kori) kirjaavat nyt jokaisen sivunlatauksen kaynnit-kokoelmaan — ajankohta, sivu, tulolähde (facebook.com yms. yhdistettyinä, sisäiset siirtymät eriteltyinä) ja satunnainen istuntotunniste. Adminissa uusi Kävijät-välilehti: kävijämäärät 7/30 vrk ja yhteensä, kävijät päivittäin, lähteet ja ladatuimmat sivut. Laskuri on täysin omassa tietokannassa ilman kolmansia osapuolia, evästeitä tai IP-osoitteita — tiedot näkee vain admin. Toimii sellaisenaan myös kaupan avautumisen jälkeen. Bottisuodatus ohittaa hakukonerobotit. Huom: vaatii Firestore-sääntöjen päivityksen (kaynnit-lohko, ohje FIRESTORE-SAANNOT.txt). Tietosuojaselosteen osiot 4 ja 6 päivitetty kuvaamaan laskuri."
