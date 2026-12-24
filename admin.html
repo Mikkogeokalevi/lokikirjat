@@ -459,6 +459,46 @@
         <button class="paa" id="asetusTallenna">Tallenna asetukset</button>
         <div id="asetusTila" style="font-size:.85rem;color:var(--vihrea-tumma);margin-top:6px"></div>
       </div>
+
+      <div class="osio">
+        <h2>Kertakäyttökoodit</h2>
+        <p class="huom">Lahjakoodit ja avauskoodit — <strong>jokainen käy vain kerran</strong>: kun asiakas tilaa koodilla, se merkitään käytetyksi automaattisesti tilauksen yhteydessä. Yllä olevat prosenttikoodit sen sijaan käyvät monta kertaa. Koodiin ei voi törmätä arvaamalla, koska satunnainen loppuosa on pitkä ja listausta ei sallita asiakkaille.</p>
+        <div class="kulu-lomake" style="align-items:end">
+          <div>
+            <label for="koodiTyyppi">Tyyppi</label>
+            <select id="koodiTyyppi">
+              <option value="prosentti">alennus %</option>
+              <option value="euro">lahjakortti €</option>
+            </select>
+          </div>
+          <div style="max-width:90px">
+            <label for="koodiArvo">Arvo</label>
+            <input type="number" id="koodiArvo" min="1" step="1" value="20">
+          </div>
+          <div style="max-width:90px">
+            <label for="koodiLkm">Montako</label>
+            <input type="number" id="koodiLkm" min="1" max="50" step="1" value="10">
+          </div>
+          <div style="max-width:110px">
+            <label for="koodiEtuliite">Etuliite</label>
+            <input type="text" id="koodiEtuliite" value="AVAUS" maxlength="8" style="text-transform:uppercase">
+          </div>
+          <div class="levea">
+            <label for="koodiSelite">Muistiinpano (ei näy asiakkaalle)</label>
+            <input type="text" id="koodiSelite" placeholder="esim. avauskoodit 12/2026 — 10 ensimmäiselle">
+          </div>
+          <div>
+            <button type="button" class="paa" id="koodiLuo">Luo koodit</button>
+          </div>
+        </div>
+        <div id="koodiLuontiTila" style="font-size:.85rem;color:var(--vihrea-tumma);margin-top:6px"></div>
+        <div style="display:flex;gap:10px;align-items:center;margin:12px 0 8px">
+          <button type="button" id="kooditKopioi" style="background:none;border:1px solid var(--vihrea);color:var(--vihrea-tumma);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:.85rem;font-weight:600">kopioi käyttämättömät leikepöydälle</button>
+          <button type="button" id="kooditPaivita" style="background:none;border:1px solid var(--harmaa);color:var(--harmaa);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:.85rem">päivitä lista</button>
+          <span id="kooditLkm" style="font-size:.85rem;color:var(--harmaa)"></span>
+        </div>
+        <div id="kooditLista" class="lataus">Avaa välilehti — lista latautuu automaattisesti.</div>
+      </div>
     </div>
 
     <div id="valilehti-versiot" class="piilotettu">
@@ -953,6 +993,7 @@ document.querySelectorAll('.välilehdet button').forEach(b => {
     if (b.dataset.valilehti === 'raportti') piirraRaportti();
     if (b.dataset.valilehti === 'kaynnit') lataaKaynnit();
     if (b.dataset.valilehti === 'versiot') lataaVersiot();
+    if (b.dataset.valilehti === 'asetukset') lataaKoodit();
   });
 });
 
@@ -2222,6 +2263,151 @@ function haeAleKoodit() {
     prosentti: Math.min(100, Math.max(1, parseInt(d.querySelector('.ale-prosentti').value) || 0)),
   })).filter(k => k.koodi && k.prosentti > 0);
 }
+
+/* ---------- Kertakäyttökoodit ----------
+   koodit-kokoelma: doc-id = koodi isolla kirjoitettuna.
+   asiakas voi vain hakea tuntemallaan koodilla (listaus estetty säännöissä),
+   ja kulutus tapahtuu atomisesti tilaustransaktiossa kori.html:ssa.
+   prosenttikoodi kuluu kerralla; eurokoodi (lahjakortti) on saldollinen —
+   saldo vahenee kaytetyn maaran verran ja koodi kuolee vasta nollassa.
+   aakkoset ilman sekoittuvia merkkejä (0/O, 1/I) — tasan 32 kpl,
+   joten crypto-satunnaisuus jakautuu tasaisesti ilman modulo-vinoumaa. */
+const KOODI_AAKKOSET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function arvoKoodiLoppu() {
+  const arr = new Uint32Array(6);
+  crypto.getRandomValues(arr);
+  let loppu = '';
+  for (let i = 0; i < 6; i++) loppu += KOODI_AAKKOSET[arr[i] % 32];
+  return loppu;
+}
+
+let kooditVarmus = [];   // viimeksi ladattu lista kopioimista varten
+
+$('koodiLuo').addEventListener('click', async () => {
+  const tyyppi = $('koodiTyyppi').value;
+  const arvo = parseFloat(String($('koodiArvo').value).replace(',', '.'));
+  const lkm = Math.min(50, Math.max(1, parseInt($('koodiLkm').value) || 1));
+  const etuliite = $('koodiEtuliite').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'KOODI';
+  const selite = $('koodiSelite').value.trim();
+  const tila = $('koodiLuontiTila');
+  if (!arvo || arvo <= 0) { tila.textContent = 'Anna arvoksi positiivinen luku.'; return; }
+  if (tyyppi === 'prosentti' && arvo > 100) { tila.textContent = 'Prosentti ei voi olla yli 100.'; return; }
+  tila.textContent = 'Luodaan…';
+  try {
+    const batch = writeBatch(db);
+    const koodit = [];
+    const kaytetytLoput = new Set();
+    for (let i = 0; i < lkm; i++) {
+      let loppu = arvoKoodiLoppu();
+      while (kaytetytLoput.has(loppu)) loppu = arvoKoodiLoppu();
+      kaytetytLoput.add(loppu);
+      const koodi = etuliite + '-' + loppu;
+      koodit.push(koodi);
+      batch.set(doc(db, 'koodit', koodi), {
+        tyyppi, arvo, selite,
+        saldo: tyyppi === 'euro' ? arvo : null,
+        kaytetty: false,
+        luotu: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+    // tuoreet koodit suoraan leikepöydälle — ne menevät yleensä heti viestiin
+    try {
+      await navigator.clipboard.writeText(koodit.join('\n'));
+      tila.textContent = lkm + ' koodia luotu ja kopioitu leikepöydälle — valmista liittää sähköpostiin!';
+    } catch (clip) {
+      tila.textContent = lkm + ' koodia luotu — kopioi ne listasta alempaa.';
+    }
+    setTimeout(() => { tila.textContent = ''; }, 8000);
+    lataaKoodit();
+  } catch (e) {
+    tila.textContent = 'Luonti epäonnistui: ' + e.message;
+  }
+});
+
+function koodiTilaTeksti(k) {
+  if (k.tyyppi === 'euro') {
+    const saldo = Number(k.saldo) || 0;
+    if (k.kaytetty || saldo <= 0) return '<span style="color:var(--harmaa)">käytetty</span>';
+    if (saldo < (Number(k.arvo) || 0)) return '<span style="color:#9a6a00;font-weight:700">osittain käytetty</span>';
+    return '<span style="color:var(--vihrea-tumma);font-weight:700">käyttämätön</span>';
+  }
+  return k.kaytetty
+    ? '<span style="color:var(--harmaa)">käytetty</span>'
+    : '<span style="color:var(--vihrea-tumma);font-weight:700">käyttämätön</span>';
+}
+
+async function lataaKoodit() {
+  const lista = $('kooditLista');
+  lista.textContent = 'Ladataan…';
+  try {
+    const q = query(collection(db, 'koodit'), orderBy('luotu', 'desc'), limit(200));
+    const snap = await getDocs(q);
+    const koodit = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    kooditVarmus = koodit;
+    const elavat = koodit.filter(k => !k.kaytetty && (k.tyyppi !== 'euro' || (Number(k.saldo) || 0) > 0));
+    $('kooditLkm').textContent = koodit.length
+      ? koodit.length + ' koodia, joista eläviä ' + elavat.length
+      : '';
+    if (!koodit.length) {
+      lista.innerHTML = '<span class="huom">Ei vielä kertakäyttökoodeja — luo ensimmäiset yllä.</span>';
+      return;
+    }
+    lista.innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:.88rem">' +
+      koodit.map(k => {
+        const luotu = k.luotu && k.luotu.toDate ? k.luotu.toDate().toLocaleDateString('fi-FI') : '—';
+        let arvoTeksti;
+        if (k.tyyppi === 'euro') {
+          const fmt = x => Number(x).toFixed(2).replace('.', ',') + ' €';
+          arvoTeksti = fmt(k.arvo);
+          if ((Number(k.saldo) || 0) < (Number(k.arvo) || 0)) arvoTeksti += ' <span style="color:var(--harmaa)">(saldo ' + fmt(k.saldo) + ')</span>';
+        } else {
+          arvoTeksti = k.arvo + ' %';
+        }
+        const kuollut = k.kaytetty || (k.tyyppi === 'euro' && (Number(k.saldo) || 0) <= 0);
+        const poisto = kuollut ? '' : '<button type="button" class="poista-pieni koodi-poista" data-id="' + esc(k.id) + '">poista</button>';
+        const koodiTyyli = kuollut ? 'text-decoration:line-through;color:var(--harmaa)' : 'font-weight:600';
+        return '<tr style="border-bottom:1px solid #e5e0d5">' +
+          '<td style="padding:5px 8px 5px 0;font-family:monospace;' + koodiTyyli + '">' + esc(k.id) + '</td>' +
+          '<td style="padding:5px 8px 5px 0">' + arvoTeksti + '</td>' +
+          '<td style="padding:5px 8px 5px 0">' + esc(k.selite || '') + '</td>' +
+          '<td style="padding:5px 8px 5px 0">' + luotu + '</td>' +
+          '<td style="padding:5px 8px 5px 0">' + koodiTilaTeksti(k) + '</td>' +
+          '<td style="padding:5px 0">' + poisto + '</td>' +
+        '</tr>';
+      }).join('') + '</table>';
+    lista.querySelectorAll('.koodi-poista').forEach(b => {
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        try {
+          await deleteDoc(doc(db, 'koodit', b.dataset.id));
+          lataaKoodit();
+        } catch (e) {
+          alert('Poisto epäonnistui: ' + e.message);
+          b.disabled = false;
+        }
+      });
+    });
+  } catch (e) {
+    lista.innerHTML = '<span class="huom">Lataus epäonnistui: ' + esc(e.message) + ' — jos näin käy ensimmäisellä kerralla, koodit-kokoelman Firestore-säännöt puuttuvat vielä (katso FIRESTORE-SAANNOT.txt).</span>';
+  }
+}
+
+$('kooditPaivita').addEventListener('click', lataaKoodit);
+
+$('kooditKopioi').addEventListener('click', async ev => {
+  const elavat = kooditVarmus.filter(k => !k.kaytetty && (k.tyyppi !== 'euro' || (Number(k.saldo) || 0) > 0)).map(k => k.id);
+  const palauta = () => setTimeout(() => { ev.target.textContent = 'kopioi käyttämättömät leikepöydälle'; }, 2500);
+  if (!elavat.length) { ev.target.textContent = 'ei eläviä koodeja'; palauta(); return; }
+  try {
+    await navigator.clipboard.writeText(elavat.join('\n'));
+    ev.target.textContent = 'kopioitu ' + elavat.length + ' koodia!';
+  } catch (e) {
+    ev.target.textContent = 'kopiointi epäonnistui';
+  }
+  palauta();
+});
 
 // paperin saldolipun päivitys adminissa — sama porrastus kuin asiakas näkee kaupassa
 function paivitaPaperiLippu(div) {

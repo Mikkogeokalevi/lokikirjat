@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.43",
+    "pvm": "24.12.2026",
+    "kuvaus": "Kertakäyttökoodit ja lahjakortit. Adminin Asetukset-välilehden uusi Kertakäyttökoodit-osio luo koodeja sarjana (prosenttialennus tai euromääräinen lahjakortti, 1-50 kerralla, oma etuliite ja muistiinpano) — tuoreet koodit kopioituvat automaattisesti leikepöydälle sähköpostia varten. Prosenttikoodi kuluu kerralla; lahjakortti on saldollinen eli käyttämätön osa säilyy koodilla myöhempää tilausta varten ja koodi kuolee vasta nollassa. Kulutus tapahtuu atomisesti tilaustransaktiossa — kaksinkertainen käyttö tai saldon ylikulutus on mahdotonta. Adminin lista näyttää tilat (käyttämätön/osittain käytetty/käytetty) ja saldot, käyttämättömät voi kopioida ja poistaa. Kassalla lahjakoodi tarkistetaan taustalla ja alennus katetaan tilauksen summaan. Huom: vaatii koodit-kokoelman Firestore-säännöt (FIRESTORE-SAANNOT.txt) ennen käyttöä — ilman niitä koodit näyttäytyvät asiakkaalle tuntemattomina."
+  },
+  {
     "versio": "1.42",
     "pvm": "24.12.2026",
     "kuvaus": "Etusivu reagoi nyt kaupan tilaan: kun kauppa on auki, pääosoite ohjaa kävijät automaattisesti suoraan kauppaan. Uusi taukoviesti-toiminto lomaa varten — adminin Asetukset-välilehdellä voi kirjoittaa vapaamuotoisen viestin (esim. \"Lomalla 10.–24.7.\"), joka näkyy etusivulla aina kun kauppa on kiinni: kävijä näkee viestin ilmoittautumislomakkeen sijaan. Kaupan avaaminen ja sulkeminen on siis yhden rastin operaatio. Korjaus: v1.41:n avauskytkin ei olisi avannut kauppaa koskaan — asetusten whitelist-suodatus hukkasi kauppaAuki-kentän; nyt sekä kauppaAuki että taukoViesti välittyvät oikein kaikille sivuille."

@@ -290,13 +290,62 @@ function esc(t) {
   return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+/* --- kertakayttokoodit (lahjakoodit/avauskoodit) ---
+   elavat koodit-kokoelmassa, doc-id = koodi isolla. listaus on admin-only,
+   joten asiakas voi vain hakea tuntemallaan koodilla — enumerointi estetty.
+   kulutus tapahtuu atomisesti tilaustransaktiossa. */
+let kertaTila = null;   // {syote, tila: ladataan|ok|kaytetty|eiloydy, tyyppi, arvo}
+let kertaHakuNro = 0;
+
 // palauttaa null jos kentta tyhja, {ok:true,...} jos kelvollinen koodi, {ok:false} jos tuntematon
 function aktiivinenAlennus() {
   const syote = ($('alennuskoodi') ? $('alennuskoodi').value : '').trim().toUpperCase();
   if (!syote) return null;
   const loytyi = (ASETUKSET.alennuskoodit || []).find(k => String(k.koodi).toUpperCase() === syote);
-  if (!loytyi) return { ok: false };
-  return { ok: true, koodi: String(loytyi.koodi).toUpperCase(), prosentti: Number(loytyi.prosentti) || 0 };
+  if (loytyi) return { ok: true, koodi: String(loytyi.koodi).toUpperCase(), prosentti: Number(loytyi.prosentti) || 0, euro: 0, kerta: false };
+  if (kertaTila && kertaTila.syote === syote) {
+    if (kertaTila.tila === 'ok') {
+      return {
+        ok: true, koodi: syote, kerta: true,
+        prosentti: kertaTila.tyyppi === 'prosentti' ? kertaTila.arvo : 0,
+        euro: kertaTila.tyyppi === 'euro' ? kertaTila.saldo : 0,
+        euroArvo: kertaTila.tyyppi === 'euro' ? kertaTila.arvo : 0,
+      };
+    }
+    if (kertaTila.tila === 'kaytetty') return { ok: false, kaytetty: true };
+    if (kertaTila.tila === 'ladataan') return { ok: false, ladataan: true };
+    return { ok: false };
+  }
+  return { ok: false };
+}
+
+// taustahaku koodit-kokoelmaan — ohitetaan vanhentuneet vastaukset numeroinnilla
+async function tarkistaKertaKoodiTaustalla(syote) {
+  const nro = ++kertaHakuNro;
+  kertaTila = { syote, tila: 'ladataan' };
+  laskeJaNaytaHinta();
+  try {
+    const db = await initFirebaseJaDb();
+    const { doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+    const snap = await getDoc(doc(db, 'koodit', syote));
+    if (nro !== kertaHakuNro) return;
+    if (!snap.exists()) {
+      kertaTila = { syote, tila: 'eiloydy' };
+    } else {
+      const d = snap.data();
+      const onEuro = d.tyyppi === 'euro';
+      const saldo = onEuro ? (Number(d.saldo) || 0) : null;
+      if (d.kaytetty || (onEuro && saldo <= 0)) {
+        kertaTila = { syote, tila: 'kaytetty' };
+      } else {
+        kertaTila = { syote, tila: 'ok', tyyppi: onEuro ? 'euro' : 'prosentti', arvo: Number(d.arvo) || 0, saldo };
+      }
+    }
+  } catch (e) {
+    if (nro !== kertaHakuNro) return;
+    kertaTila = { syote, tila: 'eiloydy' };
+  }
+  laskeJaNaytaHinta();
 }
 
 /* --- eräkohtainen paperivalinta ---
@@ -447,8 +496,12 @@ function laskeJaNaytaHinta() {
   const valisumma = tuotteetYht + postit;
   const ale = aktiivinenAlennus();
   let aleEuro = 0;
-  if (ale && ale.ok) aleEuro = Math.round(valisumma * ale.prosentti) / 100;
-  const summa = Math.round((valisumma - aleEuro) * 100) / 100;
+  if (ale && ale.ok) {
+    // eurokoodi (lahjakortti) vahentaa euroina katolla, prosenttikoodi kuten ennen
+    aleEuro = ale.euro ? Math.min(Number(ale.euro) || 0, valisumma) : Math.round(valisumma * ale.prosentti) / 100;
+    aleEuro = Math.round(aleEuro * 100) / 100;
+  }
+  const summa = Math.max(0, Math.round((valisumma - aleEuro) * 100) / 100);
   const palaute = $('alennusPalaute');
   if (palaute) {
     if (!ale) {
@@ -456,11 +509,15 @@ function laskeJaNaytaHinta() {
     } else if (ale.ok) {
       palaute.classList.remove('piilotettu', 'huono');
       palaute.classList.add('ok');
-      palaute.textContent = `Koodi ${ale.koodi} käytössä — alennus ${ale.prosentti} %`;
+      palaute.textContent = ale.euro
+        ? `Lahjakoodi ${ale.koodi} käytössä — saldoa ${EUR.format(ale.euro)}, käyttämätön osa säilyy koodilla`
+        : `Koodi ${ale.koodi} käytössä — alennus ${ale.prosentti} %`;
     } else {
       palaute.classList.remove('piilotettu', 'ok');
       palaute.classList.add('huono');
-      palaute.textContent = 'Tuntematon koodi — tarkista kirjoitusasu';
+      palaute.textContent = ale.kaytetty ? 'Tämä koodi on jo käytetty.'
+        : ale.ladataan ? 'Tarkistetaan koodia…'
+        : 'Tuntematon koodi — tarkista kirjoitusasu';
     }
   }
   if (!kori.length) {
@@ -470,12 +527,12 @@ function laskeJaNaytaHinta() {
       <table>
         ${rivitHtml.join('')}
         ${posti ? `<tr><td>Postikulut</td><td>${EUR.format(postit)}</td></tr>` : ''}
-        ${aleEuro ? `<tr class="ale-rivi"><td>Alennus ${ale.koodi} (−${ale.prosentti} %)</td><td>−${EUR.format(aleEuro)}</td></tr>` : ''}
+        ${aleEuro ? `<tr class="ale-rivi"><td>${ale && ale.euro ? 'Lahjakoodi' : 'Alennus'} ${ale.koodi}${ale && ale.euro ? '' : ` (−${ale.prosentti} %)`}</td><td>−${EUR.format(aleEuro)}</td></tr>` : ''}
         <tr><td><span class="summa">Yhteensä</span></td><td><span class="summa">${EUR.format(summa)}</span></td></tr>
       </table>
       ${paperiLisaYht ? `<div style="font-size:.78rem;color:var(--harmaa);margin-top:4px">erien hintoihin sisältyy paperilisät yhteensä ${EUR.format(paperiLisaYht)}</div>` : ''}`;
   }
-  return { maara: maaraYht, postit, summa, aleKoodi: ale && ale.ok ? ale.koodi : '', aleProsentti: ale && ale.ok ? ale.prosentti : 0, aleEuro, tuotteetYht };
+  return { maara: maaraYht, postit, summa, aleKoodi: ale && ale.ok ? ale.koodi : '', aleProsentti: ale && ale.ok ? ale.prosentti : 0, aleEuro, aleKerta: !!(ale && ale.ok && ale.kerta), tuotteetYht };
 }
 
 /* --- Ehdolliset kentät --- */
@@ -561,13 +618,50 @@ async function tallennaFirebasen(tilaus) {
         }
         paivitykset.push({ ref, uusiSaldo: saldo - kulut[nimi] });
       }
+      // kertakäyttökoodin kulutus samassa transaktiossa — monikäyttökoodit
+      // (asetusten alennuskoodit) eivät kulutu lainkaan.
+      // prosenttikoodi: kuluu kerralla. eurokoodi: saldo vahenee käytetyn määrän
+      // verran ja koodi kuolee vasta nollassa — käyttämätön osa säilyy asiakkaalla.
+      let koodiRef = null;
+      let koodiKulutus = null;
+      if (tilaus.kertaKoodi && tilaus.alennuskoodi) {
+        koodiRef = doc(db, 'koodit', tilaus.alennuskoodi);
+        const csnap = await tx.get(koodiRef);
+        if (!csnap.exists()) {
+          const err = new Error(tilaus.alennuskoodi);
+          err.koodi = 'KOODI_KAYTETTY';
+          throw err;
+        }
+        const cd = csnap.data();
+        if (cd.tyyppi === 'euro') {
+          const saldoNyt = Number(cd.saldo) || 0;
+          const tarve = Number(tilaus.alennusEuro) || 0;
+          if (cd.kaytetty || saldoNyt + 0.001 < tarve) {
+            const err = new Error(tilaus.alennuskoodi);
+            err.koodi = 'KOODI_KAYTETTY';
+            throw err;
+          }
+          const jaljella = Math.round((saldoNyt - tarve) * 100) / 100;
+          koodiKulutus = { saldo: jaljella, kaytetty: jaljella <= 0.001 };
+        } else {
+          if (cd.kaytetty) {
+            const err = new Error(tilaus.alennuskoodi);
+            err.koodi = 'KOODI_KAYTETTY';
+            throw err;
+          }
+          koodiKulutus = { kaytetty: true };
+        }
+      }
       const tilausRef = doc(collection(db, 'tilaukset'));
       tx.set(tilausRef, { ...tilaus, luotu: serverTimestamp(), tila: 'uusi' });
       paivitykset.forEach(p => tx.update(p.ref, { saldo: p.uusiSaldo }));
+      if (koodiRef && koodiKulutus) {
+        tx.update(koodiRef, { ...koodiKulutus, kaytettyTilaus: tilausRef.id, kaytettyAika: serverTimestamp() });
+      }
     });
     return true;
   } catch (e) {
-    if (e.koodi === 'VARASTO_LOPPU') throw e;
+    if (e.koodi === 'VARASTO_LOPPU' || e.koodi === 'KOODI_KAYTETTY') throw e;
     // varaventtiili: jos varasto-kokoelman säännöt puuttuvat vielä (migraatio ajettu
     // ennen sääntöjen julkaisua), koko transaktio kaatuisi ja tilaus KATOISI.
     // tilauksen menettäminen on aina pahempi kuin vähennyksen puuttuminen —
@@ -635,7 +729,7 @@ function rakennaKuitti(tilaus, hinta) {
     osatTeksti,
     `Yhteensä: ${tilaus.maara} kpl`,
     `Toimitus: ${tilaus.toimitustapa}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
-    tilaus.alennuskoodi ? `Alennuskoodi: ${tilaus.alennuskoodi} (−${tilaus.alennusProsentti} %)` : ``,
+    tilaus.alennuskoodi ? `Alennuskoodi: ${tilaus.alennuskoodi} (−${tilaus.alennusProsentti ? tilaus.alennusProsentti + ' %' : EUR.format(tilaus.alennusEuro || 0)})` : ``,
     ``,
     `MAKSUOHJEET`,
     ...maksuohjeTekstit(tilaus, hinta.summa),
@@ -674,7 +768,7 @@ async function lahetaEmail(tilaus, hinta) {
     `Toimitus: ${tilaus.toimitustapa}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
     `Maksu: ${tilaus.maksutapa}`,
     `Summa: ${EUR.format(hinta.summa)}`,
-    tilaus.alennuskoodi ? `Alennuskoodi: ${tilaus.alennuskoodi} (−${tilaus.alennusProsentti} %)` : ``,
+    tilaus.alennuskoodi ? `Alennuskoodi: ${tilaus.alennuskoodi} (−${tilaus.alennusProsentti ? tilaus.alennusProsentti + ' %' : EUR.format(tilaus.alennusEuro || 0)})` : ``,
     ``,
     `Tilaaja: ${tilaus.nimi}`,
     `Email: ${tilaus.email}`,
@@ -796,6 +890,8 @@ $('tilauslomake').addEventListener('submit', async ev => {
     summa: hinta.summa,
     alennuskoodi: hinta.aleKoodi || null,
     alennusProsentti: hinta.aleProsentti || 0,
+    alennusEuro: hinta.aleEuro || 0,
+    kertaKoodi: hinta.aleKerta || false,
     logoLisa: osat.some(o => o.kansityyppi === 'logo') ? (Number(ASETUKSET.logoLisahinta) || 0) : 0,
   };
   // yksittäistuotteiselle tilaukselle vanha tuote-kenttä yhteensopivuuden vuoksi
@@ -811,6 +907,17 @@ $('tilauslomake').addEventListener('submit', async ev => {
   try {
     fbOk = await tallennaFirebasen(tilaus);
   } catch (e) {
+    if (e.koodi === 'KOODI_KAYTETTY') {
+      nappi.disabled = false;
+      nappi.textContent = 'Lähetä tilaus';
+      kertaTila = { syote: String(e.message).toUpperCase(), tila: 'kaytetty' };
+      laskeJaNaytaHinta();
+      const laatikko2 = $('lomakeVirhe');
+      laatikko2.innerHTML = 'Koodi <strong>' + esc(e.message) + '</strong> ehdittiin valitettavasti käyttää jo — hinta on laskettu uudelleen ilman sitä. Jos tämä on mielestäsi virhe, ole yhteydessä ennen tilausta.';
+      laatikko2.classList.remove('piilotettu');
+      laatikko2.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     if (e.koodi === 'VARASTO_LOPPU') {
       nappi.disabled = false;
       nappi.textContent = 'Lähetä tilaus';
@@ -883,7 +990,14 @@ $('logoEmailTeksti').textContent = ASETUKSET.email;
 paivitaKoriLinkki();
 paivitaNakyvyydet();
 renderKori();
-$('alennuskoodi').addEventListener('input', laskeJaNaytaHinta);
+$('alennuskoodi').addEventListener('input', () => {
+  laskeJaNaytaHinta();
+  const syote = $('alennuskoodi').value.trim().toUpperCase();
+  const monikaytto = (ASETUKSET.alennuskoodit || []).some(k => String(k.koodi).toUpperCase() === syote);
+  if (syote.length >= 5 && !monikaytto && (!kertaTila || kertaTila.syote !== syote)) {
+    tarkistaKertaKoodiTaustalla(syote);
+  }
+});
 $('kuittiNappi').addEventListener('click', () => {
   if (!viimeisinKuitti) return;
   const blob = new Blob(['﻿' + viimeisinKuitti.teksti], { type: 'text/plain;charset=utf-8' });
