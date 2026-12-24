@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.42",
+    "pvm": "24.12.2026",
+    "kuvaus": "Etusivu reagoi nyt kaupan tilaan: kun kauppa on auki, pääosoite ohjaa kävijät automaattisesti suoraan kauppaan. Uusi taukoviesti-toiminto lomaa varten — adminin Asetukset-välilehdellä voi kirjoittaa vapaamuotoisen viestin (esim. \"Lomalla 10.–24.7.\"), joka näkyy etusivulla aina kun kauppa on kiinni: kävijä näkee viestin ilmoittautumislomakkeen sijaan. Kaupan avaaminen ja sulkeminen on siis yhden rastin operaatio. Korjaus: v1.41:n avauskytkin ei olisi avannut kauppaa koskaan — asetusten whitelist-suodatus hukkasi kauppaAuki-kentän; nyt sekä kauppaAuki että taukoViesti välittyvät oikein kaikille sivuille."
+  },
+  {
     "versio": "1.41",
     "pvm": "24.12.2026",
     "kuvaus": "Avausportti: kauppa/tuote/kori-sivut ohjaavat nyt kävijät automaattisesti takaisin \"avautuu pian\" -etusivulle niin kauan kuin kauppa ei ole auki — kukaan ei pääse tilaamaan ennen avausta vaikka tuntisi osoitteen. Avaaminen tapahtuu yhdellä rastilla adminin Asetukset-välilehden \"Kauppa auki asiakkaille\" -kytkimestä. Omistaja ja testaajat pääsevät kauppaan milloin tahansa osoitteella kauppa.html?esikatselu — selain muistaa valinnan jatkossa. Etusivun testiversio-linkki poistettu. Jos asetusten lataus epäonnistuu, portti pysyy turvallisesti kiinni."

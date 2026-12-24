@@ -391,6 +391,8 @@ export function yhdistaAsetukset(d, ASETUKSET) {
   if (Array.isArray(d.paperit)) A.paperit = d.paperit.filter(p => p && p.nimi);
   if (typeof d.logoLisahinta === 'number') A.logoLisahinta = d.logoLisahinta;
   if (typeof d.logoKaytossa === 'boolean') A.logoKaytossa = d.logoKaytossa;
+  if (typeof d.kauppaAuki === 'boolean') A.kauppaAuki = d.kauppaAuki;
+  if (typeof d.taukoViesti === 'string') A.taukoViesti = d.taukoViesti;
   if (typeof d.lokipaperiHinta === 'number') A.lokipaperiHinta = d.lokipaperiHinta;
   if (d.mobilepayNumero) A.mobilepayNumero = d.mobilepayNumero;
   if (Array.isArray(d.hintaPorras) && d.hintaPorras.length && d.hintaPorras.every(p => p.min >= 1 && p.kplHinta >= 0)) {

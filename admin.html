@@ -412,6 +412,11 @@
             <input type="checkbox" id="asetusKauppaAuki" style="width:20px;height:20px"> Kauppa auki asiakkaille
           </label>
           <div class="huom" style="margin-top:4px">Kun rasti on <strong>pois</strong>, kauppa/tuote/kori-sivut ohjaavat kävijät takaisin "avautuu pian" -etusivulle — kukaan ei pääse tilaamaan ennen avausta. <strong>Laita rasti vasta kun avaat kaupan virallisesti.</strong> Sinä itse pääset aina esikatseluun avaamalla kaupan osoitteella <code>kauppa.html?esikatselu</code> — selain muistaa tämän jatkossa.</div>
+          <div style="margin-top:10px">
+            <label for="asetusTaukoViesti" style="font-weight:700;display:block;margin-bottom:4px">Taukoviesti (valinnainen)</label>
+            <textarea id="asetusTaukoViesti" rows="2" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:8px;border:1px solid #c8b860" placeholder="esim. Lomalla 10.–24.7. — kauppa aukeaa taas heti palattuani!"></textarea>
+            <div class="huom" style="margin-top:4px">Kun kauppa on kiinni (rasti pois) ja tässä on tekstiä, kävijät näkevät tämän viestisi etusivulla "avautuu pian" -näkymän sijaan — sopii esim. lomatauolle. Voit kirjoittaa viestin valmiiksi etukäteen: se näkyy vain kun kauppa on kiinni. Tyhjä kenttä = tavallinen avautuu pian -näkymä.</div>
+          </div>
         </div>
         <div class="kulu-lomake">
           <div class="levea">
@@ -2045,6 +2050,7 @@ async function lataaAsetuksetNakyviin() {
   $('asetusLogoLisa').value = d0.logoLisahinta;
   $('asetusLogoKaytossa').checked = d0.logoKaytossa !== false;
   $('asetusKauppaAuki').checked = d0.kauppaAuki === true;
+  $('asetusTaukoViesti').value = d0.taukoViesti || '';
   $('aleRivit').innerHTML = '';
   d0.alennuskoodit.forEach(k => lisaaAleRivi(k.koodi, k.prosentti));
   $('paperiRivit').innerHTML = '';
@@ -2063,6 +2069,7 @@ async function lataaAsetuksetNakyviin() {
     $('asetusLogoLisa').value = d.logoLisahinta ?? 0.5;
     $('asetusLogoKaytossa').checked = d.logoKaytossa !== false;
     $('asetusKauppaAuki').checked = d.kauppaAuki === true;
+    $('asetusTaukoViesti').value = d.taukoViesti || '';
     asetuksetData = { ...asetuksetData, ...d };
     if (Array.isArray(d.alennuskoodit)) {
       $('aleRivit').innerHTML = '';
@@ -2367,6 +2374,7 @@ $('asetusTallenna').addEventListener('click', async () => {
       postitusKaytossa: $('asetusPostitusKaytossa').checked,
       mobilepayNumero: $('asetusMpNumero').value.trim(),
       kauppaAuki: $('asetusKauppaAuki').checked,
+      taukoViesti: $('asetusTaukoViesti').value.trim(),
       alennuskoodit: haeAleKoodit(),
     }, { merge: true });
     asetuksetData = {
@@ -2378,6 +2386,7 @@ $('asetusTallenna').addEventListener('click', async () => {
       mobilepayNumero: $('asetusMpNumero').value.trim(),
       postitusKaytossa: $('asetusPostitusKaytossa').checked,
       kauppaAuki: $('asetusKauppaAuki').checked,
+      taukoViesti: $('asetusTaukoViesti').value.trim(),
       alennuskoodit: haeAleKoodit(),
     };
     $('asetusTila').textContent = 'Asetukset tallennettu — tilaussivulla voimassa heti.';

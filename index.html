@@ -129,7 +129,7 @@
 </header>
 
 <main>
-  <div class="pian">
+  <div class="pian" id="avautuuPian">
     <span class="huutomerkki">Avautuu pian!</span>
     <h2>Verkkokauppa on viimeistelyvaiheessa</h2>
     <p>Tänne on tulossa lokivihkojen verkkokauppa — tilaa geokätkön lokivihkoja
@@ -149,6 +149,13 @@
       <div class="avaus-virhe" id="avausVirhe" style="display:none"></div>
       <p class="avaus-pieni">Osoitettasi käytetään vain tähän yhteen avausilmoitukseen — ei uutiskirjettä, ei mainontaa. <a href="tietosuoja.html" style="color:inherit">Tietosuojaseloste</a></p>
     </div>
+  </div>
+
+  <div class="pian" id="taukoPian" style="display:none">
+    <span class="huutomerkki" style="background:#e07020">Kauppa tauolla</span>
+    <h2>Kauppa on väliaikaisesti kiinni</h2>
+    <p id="taukoViestiTeksti" style="white-space:pre-line"></p>
+    <p class="piakkain-teksti">Tervetuloa uudelleen — tilaukset aukeavat taas pian!</p>
   </div>
 
   <div class="sneak">
@@ -183,7 +190,7 @@
     </ul>
   </div>
 
-  <p class="yhteys">Kysymykset jo ennen avausta? <a href="mailto:mikkogeokalevi@gmail.com">mikkogeokalevi@gmail.com</a></p>
+  <p class="yhteys"><span id="yhteysJohdanto">Kysymykset jo ennen avausta?</span> <a href="mailto:mikkogeokalevi@gmail.com">mikkogeokalevi@gmail.com</a></p>
 </main>
 
 <footer>
@@ -262,6 +269,21 @@ kirjaaKaynti('etusivu');
       const db = await initFirebaseJaDb();
       const A = { logoKaytossa: true };
       const ladattu = await lataaAsetuksetDb(db, A);
+      // kaupan tila ohjaa etusivun käytöstä:
+      //  - auki: ohjataan kävijä suoraan kauppaan (etusivu on pelkkä ovimatkija)
+      //  - kiinni + taukoviesti: tauko-näkymä ilmoittautumislomakkeen sijaan
+      //  - kiinni ilman viestiä: tavallinen "avautuu pian" (ennen avausta)
+      if (ladattu && A.kauppaAuki === true) { location.replace('kauppa.html'); return; }
+      if (ladattu) {
+        const tauko = (A.taukoViesti || '').trim();
+        if (tauko) {
+          document.getElementById('avautuuPian').style.display = 'none';
+          document.getElementById('taukoViestiTeksti').textContent = tauko;
+          document.getElementById('taukoPian').style.display = '';
+          const yj = document.getElementById('yhteysJohdanto');
+          if (yj) yj.textContent = 'Kysymykset tauon aikanakin?';
+        }
+      }
       if (ladattu) {
         // lokivihko-kortin vuorokuvat myynnissa olevien paperien tuotekuvista —
         // sama johto kuin kaupassa: loppunut/piilotettu vari ei nay.
