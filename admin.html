@@ -394,7 +394,9 @@
         <h2>Avausilmoitusten lista</h2>
         <p class="huom">Nämä ovat etusivun "ilmoita kun kauppa avautuu" -lomakkeen kautta jätettyjä sähköpostiosoitteita — eivät tilauksia. Kun avaat kaupan, kopioi osoitteet ja lähetä niille viesti (laita osoitteet gmailissa Bcc/piilokopio-kenttään niin ne eivät näy muille vastaanottajille).</p>
         <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
-          <button id="kopioiAvauslista" class="nappi" style="background:var(--vihrea,#2a7a2a);color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer">Kopioi osoitteet leikepöydälle</button>
+          <button id="kopioiAvausEka" class="nappi" style="background:var(--vihrea,#2a7a2a);color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer">Kopioi 10 ensimmäistä</button>
+          <button id="kopioiAvausLoput" class="nappi" style="background:#4a6a8a;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer">Kopioi loput (11. alkaen)</button>
+          <button id="kopioiAvauslista" class="nappi" style="background:none;color:var(--harmaa);border:1px solid var(--raja,#ccc);padding:8px 12px;border-radius:6px;cursor:pointer;font-size:.85rem">kopioi kaikki</button>
           <span id="avausLkm" style="font-size:.85rem;color:var(--harmaa)"></span>
         </div>
         <div id="avausLista"><div class="lataus">Ladataan…</div></div>
@@ -815,6 +817,25 @@ function piirraPoistetut() {
 }
 
 /* ---------- Avauslista ---------- */
+/* uniikit osoitteet tulojärjestyksessä — sama osoite kahdesti ei syö kahta
+   alennuspaikkaa: ensimmäinen ilmoittautuminen määrää sijainnin jonossa */
+function avausUniikitJarjestyksessa() {
+  const jarj = [...avauslista].sort((a, b) => {
+    const aa = a.luotu && a.luotu.toDate ? a.luotu.toDate().getTime() : Infinity;
+    const bb = b.luotu && b.luotu.toDate ? b.luotu.toDate().getTime() : Infinity;
+    return aa - bb;
+  });
+  const nahty = new Set();
+  const uniikit = [];
+  jarj.forEach(t => {
+    const email = (t.email || '').toLowerCase().trim();
+    if (!email || nahty.has(email)) return;
+    nahty.add(email);
+    uniikit.push({ email, luotu: t.luotu, id: t.id });
+  });
+  return uniikit;
+}
+
 function piirraAvauslista() {
   if (!$('avausLista')) return;
   if (!avauslista.length) {
@@ -823,40 +844,53 @@ function piirraAvauslista() {
     return;
   }
   const pvmFmt = a => (a && a.toDate) ? aikaTeksti(a) : '—';
-  $('avausLista').innerHTML = avauslista.map(t =>
-    `<div class="tilauskortti" style="margin-bottom:6px;padding:10px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-      <span style="font-weight:600">${esc(t.email || '(ei osoitetta)')}</span>
+  const uniikit = avausUniikitJarjestyksessa();
+  $('avausLista').innerHTML = uniikit.map((t, i) => {
+    const ekaKymmeneen = i < 10;
+    return `<div class="tilauskortti" style="margin-bottom:6px;padding:10px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;${ekaKymmeneen ? 'background:#eef7ee;border-color:#b8d8b8' : ''}">
+      <span style="min-width:30px;font-weight:700;color:${ekaKymmeneen ? 'var(--vihrea,#2a7a2a)' : 'var(--harmaa)'}">${i + 1}.</span>
+      <span style="font-weight:600">${esc(t.email)}</span>
+      ${ekaKymmeneen ? '<span style="font-size:.72rem;font-weight:700;background:var(--vihrea,#2a7a2a);color:#fff;padding:1px 8px;border-radius:999px">alennuskoodi</span>' : ''}
       <span style="font-size:.78rem;color:var(--harmaa);margin-left:auto">${pvmFmt(t.luotu)}</span>
       <button data-id="${t.id}" class="avaus-poista" style="background:none;border:1px solid var(--raja,#ccc);border-radius:5px;padding:2px 9px;cursor:pointer;color:var(--punainen,#c00);font-size:.8rem">poista</button>
-    </div>`).join('');
-  const uniikit = [...new Set(avauslista.map(t => (t.email || '').toLowerCase()).filter(Boolean))];
-  $('avausLkm').textContent = `${avauslista.length} ilmoittautumista, ${uniikit.length} uniikkia osoitetta`;
+    </div>`;
+  }).join('');
+  $('avausLkm').textContent = `${avauslista.length} ilmoittautumista, ${uniikit.length} uniikkia osoitetta — numerointi tulojärjestyksessä, vihreät saavat alennuskoodin`;
   document.querySelectorAll('.avaus-poista').forEach(b => b.addEventListener('click', async () => {
     if (!confirm('Poistetaanko tämä osoite avauslistalta?')) return;
     await deleteDoc(doc(db, 'tilaukset', b.dataset.id)).catch(e => alert('Poisto epäonnistui: ' + e.message));
   }));
 }
 
-// kopioi-nappi: uniikit osoitteet pilkulla erotettuna — gmailin bcc-kenttään sopivassa muodossa
-if ($('kopioiAvauslista')) {
-  $('kopioiAvauslista').addEventListener('click', async () => {
-    const uniikit = [...new Set(avauslista.map(t => (t.email || '').toLowerCase()).filter(Boolean))];
-    if (!uniikit.length) { alert('Listalla ei ole vielä osoitteita.'); return; }
-    const teksti = uniikit.join(', ');
-    try {
-      await navigator.clipboard.writeText(teksti);
-    } catch (e) {
-      const ta = document.createElement('textarea');
-      ta.value = teksti;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-    }
-    $('kopioiAvauslista').textContent = `Kopioitu! (${uniikit.length} osoitetta)`;
-    setTimeout(() => { $('kopioiAvauslista').textContent = 'Kopioi osoitteet leikepöydälle'; }, 3000);
+// kopio-napit: uniikit osoitteet tulojärjestyksessä pilkulla erotettuna — gmailin bcc-kenttään sopivassa muodossa
+async function kopioiLeikepoydalle(teksti) {
+  try {
+    await navigator.clipboard.writeText(teksti);
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = teksti;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+}
+
+function kytkeAvausKopio(nappiId, valitse, oletusTeksti) {
+  const nappi = $(nappiId);
+  if (!nappi) return;
+  nappi.addEventListener('click', async () => {
+    const uniikit = avausUniikitJarjestyksessa().map(t => t.email);
+    const valitut = valitse(uniikit);
+    if (!valitut.length) { alert('Ei osoitteita tässä ryhmässä vielä.'); return; }
+    await kopioiLeikepoydalle(valitut.join(', '));
+    nappi.textContent = `Kopioitu! (${valitut.length} osoitetta)`;
+    setTimeout(() => { nappi.textContent = oletusTeksti; }, 3000);
   });
 }
+kytkeAvausKopio('kopioiAvausEka', u => u.slice(0, 10), 'Kopioi 10 ensimmäistä');
+kytkeAvausKopio('kopioiAvausLoput', u => u.slice(10), 'Kopioi loput (11. alkaen)');
+kytkeAvausKopio('kopioiAvauslista', u => u, 'kopioi kaikki');
 
 /* ---------- Paperivaraston palautus peruutuksessa/poistossa ----------
    jos tilauksen paperi on seurattu erä, palautetaan saldoa tilauksen kpl-määrällä.
