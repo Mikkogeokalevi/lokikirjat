@@ -452,6 +452,24 @@
             <div class="huom" style="margin-top:2px">Ota rasti pois jos haluat piilottaa postitusvaihtoehdon tilauslomakkeelta — esim. kunnes postikulut on varmistettu.</div>
           </div>
         </div>
+        <div style="margin-top:16px;border-top:1px solid #e5e0d5;padding-top:12px">
+          <label style="font-weight:700">Automaattinen tilausvahvistus asiakkaalle (EmailJS)</label>
+          <div class="huom" style="margin:4px 0 8px">Kun nämä kolme kenttää on täytetty, asiakas saa tilauksen jälkeen välittömästi automaattisen vahvistusviestin maksuohjeineen — sinun henkilökohtainen "maksu saapunut" -viestisi tulee sen jälkeen kuten ennenkin. Avaimet saat EmailJS-tilin perustamisen jälkeen (ohje erikseen) — ne ovat julkisia eivätkä salaisuuksia, koska ne näkyvät kaupan koodissa joka tapauksessa. Tyhjät kentät = automaattivahvistus pois käytöstä.</div>
+          <div class="kulu-lomake">
+            <div class="levea">
+              <label for="asetusEmailjsService">Service ID</label>
+              <input type="text" id="asetusEmailjsService" placeholder="esim. service_abc123">
+            </div>
+            <div class="levea">
+              <label for="asetusEmailjsTemplate">Template ID</label>
+              <input type="text" id="asetusEmailjsTemplate" placeholder="esim. template_xyz456">
+            </div>
+            <div class="levea">
+              <label for="asetusEmailjsKey">Public Key</label>
+              <input type="text" id="asetusEmailjsKey" placeholder="esim. AbCdEfGhIjKlMnOp">
+            </div>
+          </div>
+        </div>
         <label style="margin-top:14px">Alennuskoodit</label>
         <div id="aleRivit"></div>
         <button type="button" id="lisaaAleRivi" style="background:none;border:1px dashed var(--vihrea);color:var(--vihrea-tumma);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:.88rem;font-weight:600">+ lisää koodi</button>
@@ -2092,6 +2110,9 @@ async function lataaAsetuksetNakyviin() {
   $('asetusLogoKaytossa').checked = d0.logoKaytossa !== false;
   $('asetusKauppaAuki').checked = d0.kauppaAuki === true;
   $('asetusTaukoViesti').value = d0.taukoViesti || '';
+  $('asetusEmailjsService').value = d0.emailjsServiceId || '';
+  $('asetusEmailjsTemplate').value = d0.emailjsTemplateId || '';
+  $('asetusEmailjsKey').value = d0.emailjsPublicKey || '';
   $('aleRivit').innerHTML = '';
   d0.alennuskoodit.forEach(k => lisaaAleRivi(k.koodi, k.prosentti));
   $('paperiRivit').innerHTML = '';
@@ -2111,6 +2132,9 @@ async function lataaAsetuksetNakyviin() {
     $('asetusLogoKaytossa').checked = d.logoKaytossa !== false;
     $('asetusKauppaAuki').checked = d.kauppaAuki === true;
     $('asetusTaukoViesti').value = d.taukoViesti || '';
+    $('asetusEmailjsService').value = d.emailjsServiceId || '';
+    $('asetusEmailjsTemplate').value = d.emailjsTemplateId || '';
+    $('asetusEmailjsKey').value = d.emailjsPublicKey || '';
     asetuksetData = { ...asetuksetData, ...d };
     if (Array.isArray(d.alennuskoodit)) {
       $('aleRivit').innerHTML = '';
@@ -2593,6 +2617,9 @@ $('asetusTallenna').addEventListener('click', async () => {
       mobilepayNumero: $('asetusMpNumero').value.trim(),
       kauppaAuki: $('asetusKauppaAuki').checked,
       taukoViesti: $('asetusTaukoViesti').value.trim(),
+      emailjsServiceId: $('asetusEmailjsService').value.trim(),
+      emailjsTemplateId: $('asetusEmailjsTemplate').value.trim(),
+      emailjsPublicKey: $('asetusEmailjsKey').value.trim(),
       alennuskoodit: haeAleKoodit(),
     }, { merge: true });
     asetuksetData = {
@@ -2605,6 +2632,9 @@ $('asetusTallenna').addEventListener('click', async () => {
       postitusKaytossa: $('asetusPostitusKaytossa').checked,
       kauppaAuki: $('asetusKauppaAuki').checked,
       taukoViesti: $('asetusTaukoViesti').value.trim(),
+      emailjsServiceId: $('asetusEmailjsService').value.trim(),
+      emailjsTemplateId: $('asetusEmailjsTemplate').value.trim(),
+      emailjsPublicKey: $('asetusEmailjsKey').value.trim(),
       alennuskoodit: haeAleKoodit(),
     };
     $('asetusTila').textContent = 'Asetukset tallennettu — tilaussivulla voimassa heti.';

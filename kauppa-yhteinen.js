@@ -393,6 +393,9 @@ export function yhdistaAsetukset(d, ASETUKSET) {
   if (typeof d.logoKaytossa === 'boolean') A.logoKaytossa = d.logoKaytossa;
   if (typeof d.kauppaAuki === 'boolean') A.kauppaAuki = d.kauppaAuki;
   if (typeof d.taukoViesti === 'string') A.taukoViesti = d.taukoViesti;
+  if (typeof d.emailjsServiceId === 'string') A.emailjsServiceId = d.emailjsServiceId;
+  if (typeof d.emailjsTemplateId === 'string') A.emailjsTemplateId = d.emailjsTemplateId;
+  if (typeof d.emailjsPublicKey === 'string') A.emailjsPublicKey = d.emailjsPublicKey;
   if (typeof d.lokipaperiHinta === 'number') A.lokipaperiHinta = d.lokipaperiHinta;
   if (d.mobilepayNumero) A.mobilepayNumero = d.mobilepayNumero;
   if (Array.isArray(d.hintaPorras) && d.hintaPorras.length && d.hintaPorras.every(p => p.min >= 1 && p.kplHinta >= 0)) {

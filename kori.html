@@ -246,7 +246,7 @@
 
   <p style="margin-top:12px"><button type="button" id="kuittiNappi" class="kuitti-nappi">⬇ Tallenna kuitti tiedostona</button></p>
   <p class="huomio-pieni">Kuitti sisältää maksuohjeet ja tilauksen tiedot — säilytä se kunnes olet saanut tilauksesi.<br>
-  Vahvistan tilauksesi sähköpostitse pian — jos kuva logoksi on tulossa erikseen, lähetä se vastaamalla vahvistusviestiin.</p>
+  Kun maksusi on saapunut, vahvistan sen sinulle vielä henkilökohtaisesti ja aloitan valmistuksen — jos kuva logoksi on tulossa erikseen, lähetä se vastaamalla vahvistusviestiin.</p>
   <p style="margin-top:14px"><a href="kauppa.html" class="tyhja-linkki">← takaisin kauppaan</a></p>
 </section>
 
@@ -256,6 +256,7 @@
   Lokivihkot tekee <strong>mikkokalevi</strong> · kysymykset: <a id="footerEmail" href="#">sahkoposti</a> · <a href="ehdot.html">Tilaus- ja toimitusehdot</a> · <a href="tietosuoja.html">tietosuojaseloste</a> · <span data-versio></span>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4.4.1/dist/email.min.js"></script>
 <script type="module">
 import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, tyhjennaKori,
          eraHinta, eraRivitTeksti, tilausOsat, yhdistaAsetukset,
@@ -276,6 +277,9 @@ const ASETUKSET = {
   mobilepayNumero: 'TÄYTÄ-NUMERO',
   postitusKaytossa: true,
   alennuskoodit: [],
+  emailjsServiceId: '',
+  emailjsTemplateId: '',
+  emailjsPublicKey: '',
   paperit: [{ nimi: 'normaali toimistopaperi', lisahinta: 0 }],
   logoLisahinta: 0.5,
   logoKaytossa: true,
@@ -799,6 +803,56 @@ async function lahetaEmail(tilaus, hinta) {
   }
 }
 
+/* --- Automaattinen tilausvahvistus asiakkaalle (EmailJS) ---
+   Lahetetaan aina vasta kun tilaus on varmistettu tallentuneeksi — epaonnistuminen
+   ei koskaan kaada tilausta vaan palautetaan false ja vahvistusteksti mukautuu.
+   Avaimet tulevat asetuksista (admin -> Asetukset); jos ne puuttuvat, ei tehda mitan. */
+let emailjsAlustettu = false;
+async function lahetaVahvistusAsiakkaalle(tilaus, hinta) {
+  const pk = ASETUKSET.emailjsPublicKey, sid = ASETUKSET.emailjsServiceId, tid = ASETUKSET.emailjsTemplateId;
+  if (!pk || !sid || !tid) return false;
+  if (typeof emailjs === 'undefined') return false;
+  try {
+    if (!emailjsAlustettu) {
+      emailjs.init({ publicKey: pk });
+      emailjsAlustettu = true;
+    }
+    // rivitys <br>:na koska EmailJS-mallissa kaytetaan kolmoissulkeita {{{}}} —
+    // ne injektoivat raaka-html:aa, joten asiakkaan syottamat tiedot escapetetaan esc():lla
+    const tuoteRivit = tilausOsat(tilaus).flatMap(osa => {
+      const t = osa.tunnus ? haeTuote(ASETUKSET.tuotteet, osa.tunnus) : null;
+      const nimi = esc(t ? t.nimi : (osa.nimi || 'tuote'));
+      const paperi = osaPaperiNimi(osa, tilaus);
+      const kansi = osa.kansityyppi === 'logo' ? 'logokansi' : 'tekstikansi';
+      return [
+        `${nimi} (${kansi}${paperi ? ', paperi: ' + esc(paperi) : ''}):`,
+        ...osa.rivit.map(r => `&nbsp;&nbsp;${esc(r.nimimerkki)} — ${r.maara} kpl`),
+      ];
+    }).join('<br>');
+    const onLogo = tilausOsat(tilaus).some(o => o.kansityyppi === 'logo');
+    const toimitus = tilaus.toimitustapa +
+      (tilaus.osoite ? ' — ' + tilaus.osoite : '') +
+      (tilaus.tapaaminenTiedot ? ' — ' + tilaus.tapaaminenTiedot : '');
+    await emailjs.send(sid, tid, {
+      to_email: tilaus.email,
+      nimi: tilaus.nimi,
+      tuotteet: tuoteRivit,
+      summa: EUR.format(hinta.summa),
+      viite: viiteNakyvin(tilaus.viite),
+      toimitus,
+      maksuohjeet: maksuohjeTekstit(tilaus, hinta.summa).map(esc).join('<br>'),
+      lisatiedot: esc(tilaus.lisatiedot || '').replace(/\n/g, '<br>'),
+      logoHuomio: onLogo
+        ? 'Tilauksesi sisältää logokannen — lähetä logokuva vastaamalla tähän viestiin (kuva tulostetaan noin 76 x 14 mm kokoisena, mieluiten vähintään 900 x 165 pikseliä).'
+        : '',
+    });
+    return true;
+  } catch (e) {
+    console.warn('EmailJS-vahvistus epäonnistui:', e);
+    return false;
+  }
+}
+
 /* --- Validointi ja lähetys --- */
 function virhe(id, viesti) {
   $(id).classList.add('virhe-kentta');
@@ -930,6 +984,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
     console.warn('Odottamaton virhe tilauksen tallennuksessa:', e);
   }
   const emailOk = await lahetaEmail(tilaus, hinta);
+  const vahvistusOk = await lahetaVahvistusAsiakkaalle(tilaus, hinta);
   nappi.disabled = false;
   nappi.textContent = 'Lähetä tilaus';
 
@@ -979,6 +1034,10 @@ $('tilauslomake').addEventListener('submit', async ev => {
   }
   if (!emailOk) {
     $('vahvistusTeksti').textContent = 'Tilaus tallentui, mutta sähköposti-ilmoitus epäonnistui — näen tilauksesi silti.';
+  } else if (vahvistusOk) {
+    $('vahvistusTeksti').textContent = 'Tilausvahvistus ja maksuohjeet on lähetetty osoitteeseen ' + email + ' — jos viesti ei näy muutamassa minuutissa, tarkista roskapostikansio.';
+  } else {
+    $('vahvistusTeksti').textContent = 'Tilauksesi on vastaanotettu — vahvistan sen sähköpostitse pian.';
   }
   $('vahvistusOsio').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
