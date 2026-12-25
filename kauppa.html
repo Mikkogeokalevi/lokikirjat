@@ -309,7 +309,7 @@ function piirraTuoteGridi() {
     <a class="tuote-kortti" href="tuote.html?t=${encodeURIComponent(t.tunnus)}">
       ${kuvaHtml}
       <div class="tk-nimi">${esc(t.nimi)}</div>
-      <div class="tk-hinta">${EUR.format(t.hinta)}/kpl</div>
+      <div class="tk-hinta">${t.summat && t.summat.length ? 'alk. ' + EUR.format(Math.min(...t.summat)) : EUR.format(t.hinta) + '/kpl'}</div>
       <div class="tk-kuvaus">${esc(t.lyhytKuvaus)}</div>
     </a>`;
   }).join('');
@@ -345,7 +345,10 @@ function piirraHinnasto() {
       if (pk.length) eka = pk[0];
     }
     const kuva = eka ? `<img class="hinnasto-tn" src="${esc(eka)}" alt="" onerror="this.remove()">` : '';
-    return `<tr><td><span class="hinnasto-tuote">${kuva}${esc(t.nimi)}${esc(paperiSelite)}</span></td><td>${EUR.format(t.hinta)}</td></tr>`;
+    const hintaT = t.summat && t.summat.length
+      ? EUR.format(Math.min(...t.summat)) + ' – ' + EUR.format(Math.max(...t.summat))
+      : EUR.format(t.hinta);
+    return `<tr><td><span class="hinnasto-tuote">${kuva}${esc(t.nimi)}${esc(paperiSelite)}</span></td><td>${hintaT}</td></tr>`;
   }).join('');
   if (ASETUKSET.postitusKaytossa === false) {
     $('postitiedotHinnasto').textContent = 'Toimitus noudolla tai tapaamisessa — ei postikuluja.';

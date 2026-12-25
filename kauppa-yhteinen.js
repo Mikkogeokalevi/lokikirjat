@@ -217,6 +217,7 @@ export function normalisoiTuote(t) {
     nimimerkki: t.nimimerkki !== false,
     kansi: t.kansi !== false,
     piilossa: t.piilossa === true,
+    summat: Array.isArray(t.summat) ? t.summat.map(Number).filter(x => x > 0) : null,
     sisaltoHtml: String(t.sisaltoHtml || ''),
     kuvat: Array.isArray(t.kuvat) && t.kuvat.length ? t.kuvat.map(String) : null,
   };
@@ -345,14 +346,28 @@ export function suodataLogoKuvat(kuvat, logoKaytossa) {
 /* --- Erän hintalaskenta ---
    era: {tunnus, maara, kansityyppi} — tuote: luettelosta, paperi: {lisahinta}, logoLisa asetuksista */
 export function eraHinta(era, tuote, paperiLisaKpl, logoLisaKpl) {
-  const perus = tuote ? tuote.hinta : 0;
+  // lahjakortin summavariantti: asiakas valitsi kortin arvon tuotesivulla —
+  // se on kappalehinta kokonaan (ei paperi-/logolisia paperittomalle tuotteelle)
+  const perus = Number(era.summa) > 0 ? Number(era.summa) : (tuote ? tuote.hinta : 0);
   const logoL = era.kansityyppi === 'logo' ? (logoLisaKpl || 0) : 0;
   const yksilo = perus + (paperiLisaKpl || 0) + logoL;
   return { perus, paperiLisa: paperiLisaKpl || 0, logoLisa: logoL, yksilo, summa: Math.round(yksilo * era.maara * 100) / 100 };
 }
 
 export function eraRivitTeksti(era) {
-  return era.rivit.map(r => `${r.nimimerkki} ×${r.maara}`).join(', ');
+  const nimet = (era.rivit || []).filter(r => r.nimimerkki);
+  if (!nimet.length) {
+    // nimimerkiton erä (lahjakortti tms.) — summa kertoo variantin, muuten pelkkä lukumäärä
+    if (Number(era.summa) > 0) return `arvo ${EUR.format(era.summa)}`;
+    return `${era.maara} kpl`;
+  }
+  return nimet.map(r => `${r.nimimerkki} ×${r.maara}`).join(', ');
+}
+
+/* toimitustavan selkokielinen nimi kuittiin ja sähköposteihin — raaka-arvo
+   (postitus/nouto/tapaaminen/pdf) on asiakkaalle kryptinen erityisesti pdf:n osalta */
+export function toimitustapaTeksti(tt) {
+  return { postitus: 'postitus pakettina', nouto: 'nouto sopimuksen mukaan', tapaaminen: 'luovutus tapaamisessa', pdf: 'PDF-tiedostona sähköpostitse' }[tt] || tt;
 }
 
 /* --- Tilauksen erien normalisointi — toimii seka uusille ostoskoritilauksille

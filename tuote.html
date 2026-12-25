@@ -162,6 +162,11 @@
       <div class="vinkki">Kirjoita nimimerkki täsmälleen oikealla kirjainkoolla — esim. <em>mikkokalevi</em> tulostuu pienillä. Halutessasi useita eri nimimerkkejä: lisää erä koriin, palaa sitten tälle sivulle ja lisää toinen.</div>
     </div>
 
+    <div id="summaOsio" class="piilotettu">
+      <label>Valitse arvo *</label>
+      <div class="radio-ryhma" id="summaValinnat"></div>
+    </div>
+
     <div id="maaraOsio" class="piilotettu">
       <label for="pelkkaMaara">Määrä *</label>
       <input type="number" id="pelkkaMaara" min="1" max="200" value="1" style="max-width:110px">
@@ -301,18 +306,20 @@ function nykyinenEra() {
     return { rivit, maara, kansityyppi };
   }
   const maara = Math.max(1, parseInt($('pelkkaMaara').value) || 1);
-  return { rivit: [{ nimimerkki: '', maara }], maara, kansityyppi };
+  const summaRadio = document.querySelector('input[name=lahjasumma]:checked');
+  const summa = summaRadio ? Number(summaRadio.value) : 0;
+  return { rivit: [{ nimimerkki: '', maara }], maara, kansityyppi, summa };
 }
 
 function paivitaEra() {
   if (!tuote) return;
-  const { maara, kansityyppi } = nykyinenEra();
+  const { maara, kansityyppi, summa } = nykyinenEra();
   const el = $('eraHinta');
   if (!maara) {
     el.innerHTML = 'Kirjoita nimimerkki ja määrä — näet erän hinnan tässä.';
     return;
   }
-  const h = eraHinta({ maara, kansityyppi }, tuote, valitunPaperiLisa(), Number(ASETUKSET.logoLisahinta) || 0);
+  const h = eraHinta({ maara, kansityyppi, summa }, tuote, valitunPaperiLisa(), Number(ASETUKSET.logoLisahinta) || 0);
   const osat = [`perushinta ${EUR.format(h.perus)}`];
   if (h.paperiLisa) osat.push(`paperilisä +${EUR.format(h.paperiLisa)}`);
   if (h.logoLisa) osat.push(`logolisä +${EUR.format(h.logoLisa)}`);
@@ -325,7 +332,7 @@ $('lisaaKoriin').addEventListener('click', () => {
   if (!tuote) return;
   const virheLaatikko = $('konfVirhe');
   virheLaatikko.classList.add('piilotettu');
-  const { rivit, maara, kansityyppi } = nykyinenEra();
+  const { rivit, maara, kansityyppi, summa } = nykyinenEra();
   if (tuote.nimimerkki) {
     if (!rivit.length) {
       virheLaatikko.textContent = 'Kirjoita vähintään yksi nimimerkki ennen koriin lisäämistä.';
@@ -347,6 +354,7 @@ $('lisaaKoriin').addEventListener('click', () => {
     kansityyppi: tuote.kansi ? kansityyppi : 'teksti',
     paperi: valittuPaperi() ? valittuPaperi().nimi : null,
     maara,
+    summa: summa || undefined,
   });
   tallennaKori(kori);
   paivitaKoriMaara();
@@ -373,13 +381,24 @@ function piirraTuote() {
   $('tuoteEsittely').classList.remove('piilotettu');
   document.title = tuote.nimi + ' — Lokivihkot';
   $('tuoteOtsikko').textContent = tuote.nimi;
-  $('tuoteHinta').textContent = EUR.format(tuote.hinta) + '/kpl';
+  $('tuoteHinta').textContent = (tuote.summat && tuote.summat.length)
+    ? 'alk. ' + EUR.format(Math.min(...tuote.summat))
+    : EUR.format(tuote.hinta) + '/kpl';
   $('tuoteLyhyt').textContent = tuote.lyhytKuvaus;
   $('tuoteSisalto').innerHTML = suodataLogoSisalto(tuote.sisaltoHtml || '', ASETUKSET.logoKaytossa);
   $('konfigurointiOsio').classList.remove('piilotettu');
   // tuotteen ominaisuudet ohjaavat konfiguraattoria
   $('nimimerkkiOsio').classList.toggle('piilotettu', !tuote.nimimerkki);
   $('maaraOsio').classList.toggle('piilotettu', tuote.nimimerkki);
+  // summavariantit (lahjakortti) — arvo valitaan radiolla, oletuksena edullisin
+  const summat = (tuote.summat || []).slice().sort((a, b) => a - b);
+  $('summaOsio').classList.toggle('piilotettu', !summat.length);
+  if (summat.length) {
+    $('summaValinnat').innerHTML = summat.map((arvo, i) =>
+      `<label><input type="radio" name="lahjasumma" value="${arvo}"${i === 0 ? ' checked' : ''}> ${EUR.format(arvo)}</label>`
+    ).join('');
+    document.querySelectorAll('input[name=lahjasumma]').forEach(el => el.addEventListener('change', paivitaEra));
+  }
   $('kansiOsio').classList.toggle('piilotettu', !tuote.kansi);
   // logokansi piiloon kun ominaisuus ei ole käytössä — palaa automaattisesti kun kytkin laitetaan takaisin
   const logoRadio = document.querySelector('input[name=kansityyppi][value=logo]');

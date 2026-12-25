@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.48",
+    "pvm": "25.12.2026",
+    "kuvaus": "Lahjakortti täysveriseksi kauppatuotteeksi: summavariantit yhdessä tuotteessa (10/15/20 € yms. — tuote-editoriin summavaihtoehdot-kenttä, asiakas valitsee arvon tuotesivulla radiolla, hinta ja kuitti seuraavat valintaa). PDF-toimitus sähköpostiin uutena toimitustapana kun korissa pelkkiä lahjakortteja — ei postikuluja, ei osoitepakotusta. Kassalla kenelle/keneltä-kentät lahjakorttitilauksiin — tulostuvat kuitille, tilausilmoitukseen, vahvistusmailiin ja adminin tilauskorttiin + vihkotiedostot-automaation käsittelyohjeeseen (arvo, nimet ja pdf-erikoistoimitus korostettuna). Toimitustavat selkokielelle kuiteissa ja maileissa (pdf näkyi aiemmin raa'asti). Etusivun kortti ja hinnasto näyttävät alk./välihinnan summavarianteille."
+  },
+  {
     "versio": "1.47",
     "pvm": "25.12.2026",
     "kuvaus": "Lahjakortti uutena tuotetyyppinä: kauppa tukee nyt paperittomia tuotteita joilla ei ole nimimerkki-/kansi-/paperivalintoja eikä varastokulutusta — tuotesivulla pelkkä määräkenttä ja kuitti/vahvistus renderöityvät siististi ilman paperitekstejä. Adminin tuote-editorissa uusi tyyppivalinta 'lahjakortti'; vihkotiedostot-automaatio ohittaa paperittomat erät ja näyttää niille manuaalisen käsittelyohjeen."

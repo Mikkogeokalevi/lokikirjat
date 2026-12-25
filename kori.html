@@ -165,11 +165,27 @@
       <div class="vinkki">Lähetä kuva tilauksen jälkeen sähköpostitse osoitteeseen <span id="logoEmailTeksti"></span> — kerro tässä esim. milloin lähetät tai jos kuva on jo lähetetty. Kuva tulostetaan noin 76 × 14 mm kokoisena — suositeltava kuvakoko on vähintään 900 × 165 pikseliä (mieluummin isompi), muoto vaakasuuntainen. Jos korissa on useita logolla varustettuja eriä, sama kuva käytetään kaikkiin — kerro lisätiedoissa jos haluat toisin.</div>
     </div>
 
+    <div id="lahjaOsio" class="piilotettu">
+      <h3>Lahjakortin tiedot</h3>
+      <div class="osoite-ruudukko">
+        <div>
+          <label for="lahjaKenelle">Kenelle kortti annetaan</label>
+          <input type="text" id="lahjaKenelle" placeholder="esim. Matti">
+        </div>
+        <div>
+          <label for="lahjaKenelta">Keneltä se on</label>
+          <input type="text" id="lahjaKenelta" placeholder="esim. Maija">
+        </div>
+      </div>
+      <div class="vinkki">Nimet tulostetaan korttiin valmiiksi — jätä tyhjäksi jos haluat kirjoittaa ne käsin. Useammalle eri saajalle: kerro lisätiedoissa kumpi kortti menee kenellekin.</div>
+    </div>
+
     <label>Toimitustapa *</label>
     <div class="radio-ryhma">
       <label id="postitusValinta"><input type="radio" name="toimitustapa" value="postitus" checked> <span>Postitus pakettina <span id="postilisaValinta"></span><span class="toimitus-selite">Tilaus toimitetaan pakettina — kuljetus hoituu Postin, Matkahuollon tai PostNordin kautta tilanteen mukaan. Postikulut lisätään tilauksen summaan.</span></span></label>
       <label><input type="radio" name="toimitustapa" value="nouto"> <span>Nouto sopimuksen mukaan<span class="toimitus-selite">Lokivihkojen tekijä asuu Lahdessa — voit noutaa tilauksen itse tai sopia luovutuksesta lähialueella. Ei postikuluja.</span></span></label>
       <label><input type="radio" name="toimitustapa" value="tapaaminen"> <span>Luovutus kätkötapaamisessa / eventissä<span class="toimitus-selite">Mikkokalevi pitää säännöllisesti miittejä ja vierailee kätköilyeventeissä — tilauksesi voidaan luovuttaa niissä sopivasti. Ei postikuluja.</span></span></label>
+      <label id="pdfValinta" class="piilotettu"><input type="radio" name="toimitustapa" value="pdf"> <span>Lahjakortti PDF-tiedostona sähköpostiin<span class="toimitus-selite">Saat lahjakortin PDF-tiedostona sähköpostiisi heti maksun vahvistuttua — tulosta itse tai lähetä eteenpäin lahjansaajalle. Ei postikuluja. Vaihtoehto näkyy vain kun korissasi on pelkkiä lahjakortteja.</span></span></label>
     </div>
 
     <div id="osoiteOsio">
@@ -262,7 +278,7 @@ import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, tyhjennaKori,
          eraHinta, eraRivitTeksti, tilausOsat, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
          luoViite, viiteNakyvin, paivitaKoriLinkki, paperiMyynnissa, paperiSaldoTeksti,
-         tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti } from './kauppa-yhteinen.js';
+         tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti } from './kauppa-yhteinen.js';
 kirjaaKaynti('kori');
 
 
@@ -493,6 +509,7 @@ function renderKori() {
   const onLogo = kori.some(e => e.kansityyppi === 'logo');
   $('logoOsio').classList.toggle('piilotettu', !onLogo);
   laskeJaNaytaHinta();
+  paivitaNakyvyydet();
 }
 
 function laskeJaNaytaHinta() {
@@ -550,7 +567,26 @@ function laskeJaNaytaHinta() {
 }
 
 /* --- Ehdolliset kentät --- */
+function koriOnPelkkiaLahjakortteja() {
+  return kori.length > 0 && kori.every(era => !eraKayttaaPaperia(era));
+}
+function koriSisaltaaLahjakortteja() {
+  return kori.some(era => !eraKayttaaPaperia(era));
+}
+
 function paivitaNakyvyydet() {
+  // pdf-toimitus vain kun kori on pelkkiä lahjakortteja — fyysiset tuotteet vaativat aina toimituksen
+  const pdfOk = koriOnPelkkiaLahjakortteja();
+  $('pdfValinta').classList.toggle('piilotettu', !pdfOk);
+  if (!pdfOk) {
+    const v = document.querySelector('input[name=toimitustapa]:checked');
+    if (v && v.value === 'pdf') {
+      const postitusOk = ASETUKSET.postitusKaytossa !== false;
+      document.querySelector(`input[name=toimitustapa][value=${postitusOk ? 'postitus' : 'nouto'}]`).checked = true;
+    }
+  }
+  // kenelle/keneltä-kentät näkyviin kun korissa on lahjakortti — pdf-kori tai fyysinen kortti kummassakin
+  $('lahjaOsio').classList.toggle('piilotettu', !koriSisaltaaLahjakortteja());
   const tt = document.querySelector('input[name=toimitustapa]:checked').value;
   $('osoiteOsio').classList.toggle('piilotettu', tt !== 'postitus');
   $('tapaaminenOsio').classList.toggle('piilotettu', tt !== 'tapaaminen');
@@ -728,8 +764,9 @@ function rakennaKuitti(tilaus, hinta) {
     const t = osa.tunnus ? haeTuote(ASETUKSET.tuotteet, osa.tunnus) : null;
     const tuote = t ? t.nimi : (osa.nimi || (osa.tuote === 'lokipaperi' ? 'Lokipaperi' : 'Lokivihko'));
     if (!tyyppiKayttaaPaperia(osa.tyyppi || (t && t.tyyppi) || 'vihko')) {
-      // paperiton tuote (lahjakortti tms.) — ei nimimerkki-/paperitekstejä kuitille
-      return `  ${tuote} — ${osa.maara} kpl`;
+      // paperiton tuote (lahjakortti tms.) — ei nimimerkki-/paperitekstejä kuitille, arvo näkyviin
+      const arvo = Number(osa.summa) > 0 ? ` (arvo ${EUR.format(osa.summa)})` : '';
+      return `  ${tuote}${arvo} — ${osa.maara} kpl`;
     }
     const nimet = osa.rivit.map(r => `    ${r.nimimerkki} — ${r.maara} kpl`).join('\n');
     const paperiOsa = osaPaperiNimi(osa, tilaus) ? ' — paperi: ' + osaPaperiNimi(osa, tilaus) : '';
@@ -746,7 +783,8 @@ function rakennaKuitti(tilaus, hinta) {
     `TILAUS`,
     osatTeksti,
     `Yhteensä: ${tilaus.maara} kpl`,
-    `Toimitus: ${tilaus.toimitustapa}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
+    `Toimitus: ${toimitustapaTeksti(tilaus.toimitustapa)}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
+    tilaus.lahjaKenelle || tilaus.lahjaKenelta ? `Lahjakortti — kenelle: ${tilaus.lahjaKenelle || '—'} / keneltä: ${tilaus.lahjaKenelta || '—'}` : ``,
     tilaus.alennuskoodi ? `Alennuskoodi: ${tilaus.alennuskoodi} (−${tilaus.alennusProsentti ? tilaus.alennusProsentti + ' %' : EUR.format(tilaus.alennusEuro || 0)})` : ``,
     ``,
     `MAKSUOHJEET`,
@@ -767,6 +805,11 @@ async function lahetaEmail(tilaus, hinta) {
   const tuoteRivit = tilausOsat(tilaus).flatMap(osa => {
     const t = osa.tunnus ? haeTuote(ASETUKSET.tuotteet, osa.tunnus) : null;
     const nimi = (t ? t.nimi : (osa.nimi || 'tuote')).toUpperCase();
+    if (!tyyppiKayttaaPaperia(osa.tyyppi || (t && t.tyyppi) || 'vihko')) {
+      // paperiton erä (lahjakortti tms.) — yksi rivi, arvo näkyviin koska se ohjaa koodin luontia
+      const arvo = Number(osa.summa) > 0 ? ` — ARVO ${EUR.format(osa.summa)}` : '';
+      return [`  ${nimi}${arvo} — ${osa.maara} kpl`];
+    }
     const paperi = osaPaperiNimi(osa, tilaus);
     return [
       `  ${nimi} — nimimerkki ${osa.kansityyppi === 'logo' ? 'LOGOLLA' : 'tekstillä'}${paperi ? ' — PAPERI: ' + paperi.toUpperCase() : ''}:`,
@@ -783,7 +826,7 @@ async function lahetaEmail(tilaus, hinta) {
     ...tuoteRivit,
     `Kansi: ${tilaus.kansityyppi === 'logo' ? 'LOGO (' + (tilaus.logoTiedot || 'kuva tulossa') + ')' : 'teksti'}`,
     `Määrä: ${tilaus.maara} kpl`,
-    `Toimitus: ${tilaus.toimitustapa}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
+    `Toimitus: ${toimitustapaTeksti(tilaus.toimitustapa)}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
     `Maksu: ${tilaus.maksutapa}`,
     `Summa: ${EUR.format(hinta.summa)}`,
     tilaus.alennuskoodi ? `Alennuskoodi: ${tilaus.alennuskoodi} (−${tilaus.alennusProsentti ? tilaus.alennusProsentti + ' %' : EUR.format(tilaus.alennusEuro || 0)})` : ``,
@@ -791,6 +834,7 @@ async function lahetaEmail(tilaus, hinta) {
     `Tilaaja: ${tilaus.nimi}`,
     `Email: ${tilaus.email}`,
     `Puhelin: ${tilaus.puhelin || '—'}`,
+    tilaus.lahjaKenelle || tilaus.lahjaKenelta ? `LAHJAKORTTI — kenelle: ${tilaus.lahjaKenelle || '—'} / keneltä: ${tilaus.lahjaKenelta || '—'}` : '',
     tilaus.lisatiedot ? `\nLisätiedot: ${tilaus.lisatiedot}` : '',
     ``,
     `---`,
@@ -803,7 +847,7 @@ async function lahetaEmail(tilaus, hinta) {
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({
         access_key: CONFIG.web3formsKey,
-        subject: `Tilaus: ${tilaus.nimi} — ${tilaus.nimimerkki} (${tilaus.maara} kpl)`,
+        subject: `Tilaus: ${tilaus.nimi} — ${tilaus.nimimerkki || tilausOsat(tilaus).map(o => o.nimi || o.tunnus).join(' + ')} (${tilaus.maara} kpl)`,
         from_name: 'Lokivihkosivu',
         replyto: tilaus.email,
         message: rivit,
@@ -837,8 +881,9 @@ async function lahetaVahvistusAsiakkaalle(tilaus, hinta) {
       const t = osa.tunnus ? haeTuote(ASETUKSET.tuotteet, osa.tunnus) : null;
       const nimi = esc(t ? t.nimi : (osa.nimi || 'tuote'));
       if (!tyyppiKayttaaPaperia(osa.tyyppi || (t && t.tyyppi) || 'vihko')) {
-        // paperiton tuote (lahjakortti tms.) — yksi rivi ilman kansi/paperi-tekstejä
-        return [`${nimi} — ${osa.maara} kpl`];
+        // paperiton tuote (lahjakortti tms.) — yksi rivi ilman kansi/paperi-tekstejä, arvo mukaan
+        const arvo = Number(osa.summa) > 0 ? ` (arvo ${EUR.format(osa.summa)})` : '';
+        return [`${nimi}${arvo} — ${osa.maara} kpl`];
       }
       const paperi = osaPaperiNimi(osa, tilaus);
       const kansi = osa.kansityyppi === 'logo' ? 'logokansi' : 'tekstikansi';
@@ -848,9 +893,10 @@ async function lahetaVahvistusAsiakkaalle(tilaus, hinta) {
       ];
     }).join('<br>');
     const onLogo = tilausOsat(tilaus).some(o => o.kansityyppi === 'logo');
-    const toimitus = tilaus.toimitustapa +
-      (tilaus.osoite ? ' — ' + tilaus.osoite : '') +
-      (tilaus.tapaaminenTiedot ? ' — ' + tilaus.tapaaminenTiedot : '');
+    const toimitus = toimitustapaTeksti(tilaus.toimitustapa) +
+      (tilaus.osoite ? ' — ' + esc(tilaus.osoite) : '') +
+      (tilaus.tapaaminenTiedot ? ' — ' + esc(tilaus.tapaaminenTiedot) : '') +
+      (tilaus.lahjaKenelle || tilaus.lahjaKenelta ? ` — lahjakortti kenelle ${esc(tilaus.lahjaKenelle || '—')} / keneltä ${esc(tilaus.lahjaKenelta || '—')}` : '');
     await emailjs.send(sid, tid, {
       to_email: tilaus.email,
       nimi: tilaus.nimi,
@@ -937,6 +983,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
       rivit: era.rivit.map(r => ({ nimimerkki: r.nimimerkki, maara: r.maara })),
       kansityyppi: era.kansityyppi,
       maara: era.maara,
+      summa: Number(era.summa) > 0 ? Number(era.summa) : undefined,
       paperi: eraKayttaaPaperia(era) ? (eraPaperi(era).nimi || null) : null,
     };
   });
@@ -954,6 +1001,8 @@ $('tilauslomake').addEventListener('submit', async ev => {
     maara: hinta.maara,
     toimitustapa: tt,
     osoite, tapaaminenTiedot,
+    lahjaKenelle: koriSisaltaaLahjakortteja() ? $('lahjaKenelle').value.trim() : '',
+    lahjaKenelta: koriSisaltaaLahjakortteja() ? $('lahjaKenelta').value.trim() : '',
     osOsoite: tt === 'postitus' ? { nimi: $('osNimi').value.trim(), katu: $('osKatu').value.trim(), postinro: $('osPostinro').value.trim(), postitmp: $('osPostitmp').value.trim() } : null,
     nimi, email,
     puhelin: $('puhelin').value.trim(),
@@ -1039,7 +1088,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
       Numero: <span class="tilinumero">${ASETUKSET.mobilepayNumero}</span><br>
       Summa: <strong>${EUR.format(hinta.summa)}</strong><br>
       Viesti: <em>${viiteNakyvin(tilaus.viite)}</em><br><br>
-      Tilauksesi valmistuu ja ${tilaus.toimitustapa === 'postitus' ? 'postitetaan' : 'luovutetaan sovitusti'}, kun maksu on saapunut.`;
+      Tilauksesi valmistuu ja ${tilaus.toimitustapa === 'postitus' ? 'postitetaan' : tilaus.toimitustapa === 'pdf' ? 'lähetetään sähköpostiisi' : 'luovutetaan sovitusti'}, kun maksu on saapunut.`;
   } else {
     $('maksuohje').innerHTML = `
       <strong>Maksa tilisiirtona</strong><br>
@@ -1048,7 +1097,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
       Summa: <strong>${EUR.format(hinta.summa)}</strong><br>
       Viitenumero: <span class="tilinumero"><strong>${viiteNakyvin(tilaus.viite)}</strong></span><br><br>
       Kirjoita viitenumero huolellisesti — sen perusteella yhdistän maksun tilaukseesi.<br>
-      Tilauksesi valmistuu ja ${tilaus.toimitustapa === 'postitus' ? 'postitetaan' : 'luovutetaan sovitusti'}, kun maksu on saapunut.`;
+      Tilauksesi valmistuu ja ${tilaus.toimitustapa === 'postitus' ? 'postitetaan' : tilaus.toimitustapa === 'pdf' ? 'lähetetään sähköpostiisi' : 'luovutetaan sovitusti'}, kun maksu on saapunut.`;
   }
   if (!emailOk) {
     $('vahvistusTeksti').textContent = 'Tilaus tallentui, mutta sähköposti-ilmoitus epäonnistui — näen tilauksesi silti.';

@@ -1350,9 +1350,16 @@ function vtTulostusOhje(t) {
     const nimi = osaNimi(osa, tuotteet);
     const tyyppiOsa = osaTyyppi(osa, tuotteet);
     if (!tyyppiKayttaaPaperia(tyyppiOsa)) {
-      // lahjakortti tms. — ei tiedostoja, kasitellaan kasin
-      return '<div class="vt-kpl-rivi" style="background:#fdf6e0"><strong>' + esc(nimi) + ' — ' + osa.maara + ' kpl:</strong> ' +
-        'ei tulostustiedostoja — tulosta kortti lahjakortti-generaattorilla (tyokalut/lahjakortti.html) ja luo lunastuskoodi Kertakäyttökoodit-osiossa.</div>';
+      // lahjakortti tms. — ei tiedostoja, kasitellaan kasin — arvo ja nimet ohjeisiin koska ne ohjaavat työtä
+      const arvoT = Number(osa.summa) > 0 ? ' — ARVO ' + EUR.format(osa.summa) + ' per kortti' : '';
+      const nimetT = (t.lahjaKenelle || t.lahjaKenelta)
+        ? ' Kenelle: ' + esc(t.lahjaKenelle || '—') + ' / keneltä: ' + esc(t.lahjaKenelta || '—') + '.'
+        : ' Kenelle/keneltä-kentät jätetään tyhjiksi (asiakas täyttää käsin).';
+      const pdfT = t.toimitustapa === 'pdf'
+        ? ' TOIMITUS PDF:NÄ — tulosta kortti PDF:ksi generaattorilla ja lähetä tiedosto asiakkaan sähköpostiin, älä postita!'
+        : '';
+      return '<div class="vt-kpl-rivi" style="background:#fdf6e0"><strong>' + esc(nimi) + arvoT + ' — ' + osa.maara + ' kpl:</strong> ' +
+        'ei tulostustiedostoja — tulosta kortti lahjakortti-generaattorilla (tyokalut/lahjakortti.html) ja luo lunastuskoodi Kertakäyttökoodit-osiossa (eurotyyppi, saldo = kortin arvo).' + nimetT + pdfT + '</div>';
     }
     if (tyyppiOsa === 'lokipaperi') {
       const paperiOsaLp = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
@@ -1534,6 +1541,11 @@ function avaaKuittiIkkuna(t) {
   const tuotteetKuittiin = (asetuksetData && asetuksetData.tuotteet) || [];
   const rivit = tilausOsat(t).map(osa => {
     const osanNimi = osaNimi(osa, tuotteetKuittiin);
+    if (!tyyppiKayttaaPaperia(osaTyyppi(osa, tuotteetKuittiin))) {
+      // paperiton erä (lahjakortti tms.) — ei nimimerkkirivejä, arvo näkyviin
+      const arvoK = Number(osa.summa) > 0 ? ` (arvo ${EUR.format(osa.summa)})` : '';
+      return `<tr><td colspan="2" style="padding-top:6px"><strong>${esc(osanNimi)}</strong>${arvoK}</td></tr><tr><td>&nbsp;&nbsp;lahjakortti</td><td class="oikea">${osa.maara} kpl</td></tr>`;
+    }
     const kansiT = osa.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstillä';
     const nimet = osa.rivit.map(r => `<tr><td>&nbsp;&nbsp;${esc(r.nimimerkki)}</td><td class="oikea">${r.maara} kpl</td></tr>`).join('');
     const paperiK = osaPaperiNimi(osa, t);
@@ -1829,6 +1841,12 @@ function piirraTilaukset() {
     const osatKorttiin = tilausOsat(t);
     const vihkoRivit = osatKorttiin.map(osa => {
       const osanNimi = osaNimi(osa, tuotteetKorttiin);
+      const osanTyyppi = osaTyyppi(osa, tuotteetKorttiin);
+      if (!tyyppiKayttaaPaperia(osanTyyppi)) {
+        // paperiton erä (lahjakortti tms.) — arvo ja määrä selvillä, ei tuotantotietoja
+        const arvoT = Number(osa.summa) > 0 ? ` — arvo ${EUR.format(osa.summa)}` : '';
+        return `<div style="font-size:.8rem;font-weight:700;color:#7a4a00;margin-top:5px;background:#fdf6e0;padding:3px 6px;border-radius:4px">${esc(osanNimi)}${arvoT} — ${osa.maara} kpl · käsitellään käsin</div>`;
+      }
       const kansiT = osa.kansityyppi === 'logo' ? 'logokansi — ' + (t.logoTiedot || 'kuva tulossa') : 'tekstikansi';
       // paperi eräkohtaisesti — vanhoissa tilauksissa tilauksen yhteinen, muuten oletus
       const paperiNimi = osaPaperiNimi(osa, t) || 'normaali paperi';
@@ -1857,6 +1875,7 @@ function piirraTilaukset() {
       `Toimitus: ${t.toimitustapa}${t.tapaaminenTiedot ? ' — ' + t.tapaaminenTiedot : ''}`,
       t.maksutapa ? `Maksu: ${t.maksutapa}` : '',
       `Yhteys: ${t.email}${t.puhelin ? ' · ' + t.puhelin : ''}`,
+      t.lahjaKenelle || t.lahjaKenelta ? `LAHJAKORTTI — kenelle: ${t.lahjaKenelle || '—'} / keneltä: ${t.lahjaKenelta || '—'}` : '',
       t.lisatiedot ? `Lisätiedot: ${t.lisatiedot}` : '',
       t.alennuskoodi ? `Alennuskoodi: ${t.alennuskoodi} (−${t.alennusProsentti || 0} %)` : '',
     ].filter(Boolean).join('\n');
@@ -2216,6 +2235,8 @@ function lisaaTuoteRivi(t, avoinna = true) {
           <option value="lahjakortti"${t.tyyppi === 'lahjakortti' ? ' selected' : ''}>lahjakortti (ei tuotantoputkea)</option>
         </select></div>
       </div>
+      <label>Summavaihtoehdot € — pilkulla erotettuna, vain lahjakortille (esim. 10, 15, 20) — tyhjä = ei summavalintaa</label>
+      <input type="text" class="tk-summat" value="${tkeEsc((t.summat || []).join(', '))}" placeholder="esim. 10, 15, 20">
       <label>Lyhyt kuvaus (näkyy kortilla)</label>
       <input type="text" class="tk-lyhyt" value="${tkeEsc(t.lyhytKuvaus)}" placeholder="esim. nidottu pikkuvihko kansineen">
       <label>Kuvat — useampi pilkulla erotettuna (tuotekortin kuvat vaihtelevat vuorotellen)</label>
@@ -2268,6 +2289,7 @@ function haeTuotteet() {
     kuva: div.querySelector('.tk-kuva').value.split(',').map(x => x.trim()).filter(Boolean)[0] || '',
     kuvat: div.querySelector('.tk-kuva').value.split(',').map(x => x.trim()).filter(Boolean),
     tyyppi: div.querySelector('.tk-tyyppi').value,
+    summat: div.querySelector('.tk-summat').value.split(',').map(x => parseFloat(x.trim().replace(',', '.'))).filter(x => !isNaN(x) && x > 0),
     nimimerkki: div.querySelector('.tk-nimimerkki').checked,
     kansi: div.querySelector('.tk-kansi').checked,
     piilossa: !div.querySelector('.tk-nakyy').checked,
