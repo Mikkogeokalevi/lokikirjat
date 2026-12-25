@@ -789,7 +789,7 @@ async function lahetaEmail(tilaus, hinta) {
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({
         access_key: CONFIG.web3formsKey,
-        subject: `Tilaus: ${tilaus.nimimerkki} (${tilaus.maara} kpl)`,
+        subject: `Tilaus: ${tilaus.nimi} — ${tilaus.nimimerkki} (${tilaus.maara} kpl)`,
         from_name: 'Lokivihkosivu',
         replyto: tilaus.email,
         message: rivit,
