@@ -607,7 +607,7 @@
 </div>
 
 <script type="module">
-import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, osaPaperiNimi, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot } from './kauppa-yhteinen.js';
+import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot } from './kauppa-yhteinen.js';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
@@ -1348,7 +1348,13 @@ function vtTulostusOhje(t) {
   const tuotteet = (asetuksetData && asetuksetData.tuotteet) || [];
   return tilausOsat(t).map(osa => {
     const nimi = osaNimi(osa, tuotteet);
-    if (osaTyyppi(osa, tuotteet) === 'lokipaperi') {
+    const tyyppiOsa = osaTyyppi(osa, tuotteet);
+    if (!tyyppiKayttaaPaperia(tyyppiOsa)) {
+      // lahjakortti tms. — ei tiedostoja, kasitellaan kasin
+      return '<div class="vt-kpl-rivi" style="background:#fdf6e0"><strong>' + esc(nimi) + ' — ' + osa.maara + ' kpl:</strong> ' +
+        'ei tulostustiedostoja — tulosta kortti lahjakortti-generaattorilla (tyokalut/lahjakortti.html) ja luo lunastuskoodi Kertakäyttökoodit-osiossa.</div>';
+    }
+    if (tyyppiOsa === 'lokipaperi') {
       const paperiOsaLp = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
       return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaLp) + ':</strong> ' +
         osa.rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' kpl').join(' · ') +
@@ -1448,7 +1454,7 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
     const osat = tilausOsat(t);
     const tuotteet = (asetuksetData && asetuksetData.tuotteet) || [];
     // pohjat ladatan vain niita tyyppeja varten joita tilauksessa on
-    const tyypit = [...new Set(osat.map(o => osaTyyppi(o, tuotteet)))];
+    const tyypit = [...new Set(osat.map(o => osaTyyppi(o, tuotteet)))].filter(tyyppiKayttaaPaperia);
     const pohjat = {};
     for (const tyyppi of tyypit) {
       const tiedosto = tyyppi === 'lokipaperi' ? 'geocache_lokipaperi.html' : 'geocache_log_tilaus.html';
@@ -1466,6 +1472,7 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
     let maara = 0;
     for (const osa of osat) {
       const tyyppi = osaTyyppi(osa, tuotteet);
+      if (!tyyppiKayttaaPaperia(tyyppi)) continue; // lahjakortti tms. — ei tuotantoputkea
       const pohja = pohjat[tyyppi];
       const osaLogo = osa.kansityyppi === 'logo';
       const uniikit = [];
@@ -2206,6 +2213,7 @@ function lisaaTuoteRivi(t, avoinna = true) {
         <div><label>Tyyppi (tuotantoputki)</label><select class="tk-tyyppi">
           <option value="vihko"${t.tyyppi === 'vihko' ? ' selected' : ''}>nidottu lokivihko</option>
           <option value="lokipaperi"${t.tyyppi === 'lokipaperi' ? ' selected' : ''}>lokipaperi</option>
+          <option value="lahjakortti"${t.tyyppi === 'lahjakortti' ? ' selected' : ''}>lahjakortti (ei tuotantoputkea)</option>
         </select></div>
       </div>
       <label>Lyhyt kuvaus (näkyy kortilla)</label>

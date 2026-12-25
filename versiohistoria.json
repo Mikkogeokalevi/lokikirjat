@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.47",
+    "pvm": "25.12.2026",
+    "kuvaus": "Lahjakortti uutena tuotetyyppinä: kauppa tukee nyt paperittomia tuotteita joilla ei ole nimimerkki-/kansi-/paperivalintoja eikä varastokulutusta — tuotesivulla pelkkä määräkenttä ja kuitti/vahvistus renderöityvät siististi ilman paperitekstejä. Adminin tuote-editorissa uusi tyyppivalinta 'lahjakortti'; vihkotiedostot-automaatio ohittaa paperittomat erät ja näyttää niille manuaalisen käsittelyohjeen."
+  },
+  {
     "versio": "1.46",
     "pvm": "25.12.2026",
     "kuvaus": "Tilausilmoitus-sähköpostin otsikkoon tilaajan nimi ensimmäiseksi: muoto on nyt \"Tilaus: Paulin Testi — Pauli + Pauli (45 kpl)\" — näet postilaatikon listasta suoraan kuka tilauksen teki ilman että viestiä tarvitsee avata."

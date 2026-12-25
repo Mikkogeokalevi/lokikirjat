@@ -262,7 +262,7 @@ import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, tyhjennaKori,
          eraHinta, eraRivitTeksti, tilausOsat, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
          luoViite, viiteNakyvin, paivitaKoriLinkki, paperiMyynnissa, paperiSaldoTeksti,
-         tilauksenPaperiKulut, osaPaperiNimi, kirjaaKaynti, kauppaPortti } from './kauppa-yhteinen.js';
+         tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti } from './kauppa-yhteinen.js';
 kirjaaKaynti('kori');
 
 
@@ -352,6 +352,13 @@ async function tarkistaKertaKoodiTaustalla(syote) {
   laskeJaNaytaHinta();
 }
 
+// käyttääkö erä paperia — lahjakortti tms. paperittomat tyypit eivät
+function eraKayttaaPaperia(era) {
+  if (era.tyyppi) return tyyppiKayttaaPaperia(era.tyyppi);
+  const t = era.tunnus ? haeTuote(ASETUKSET.tuotteet, era.tunnus) : null;
+  return t ? tyyppiKayttaaPaperia(t.tyyppi) : true;
+}
+
 /* --- eräkohtainen paperivalinta ---
    jokaiselle korin erälle valitaan oma paperi — erän paperi säilyy korissa,
    ja varasto vähenee tilauksen yhteydessä ryhmiteltynä per paperi */
@@ -393,6 +400,9 @@ function eraNayttoNimi(era) {
 
 function eraHintaAsetuksilla(era) {
   const t = haeTuote(ASETUKSET.tuotteet, era.tunnus);
+  // paperittomille erille (lahjakortti tms.) ei koskaan paperilisää — muuten oletuspaperin
+  // lisähinta tarttuisi erään vaikka valintaa ei edes näytetä
+  if (!eraKayttaaPaperia(era)) return eraHinta(era, t, 0, Number(ASETUKSET.logoLisahinta) || 0);
   const paperi = eraPaperi(era);
   return eraHinta(era, t, Number(paperi.lisahinta) || 0, Number(ASETUKSET.logoLisahinta) || 0);
 }
@@ -411,7 +421,7 @@ function renderKori() {
       // paperivalitsin erälle — piilotetaan jos vain yksi laatu tarjolla
       let paperiHtml = '';
       const optiot = eraPaperiOptiot(era);
-      if (optiot.length > 1) {
+      if (optiot.length > 1 && eraKayttaaPaperia(era)) {
         const valittu = eraPaperi(era);
         const optioHtml = optiot.map(p =>
           `<option value="${String(p.nimi).replace(/"/g, '&quot;')}"${p.nimi === valittu.nimi ? ' selected' : ''}>${esc(paperiOptioTeksti(p))}</option>`
@@ -430,7 +440,7 @@ function renderKori() {
       const stepperiRivit = era.rivit.map((r, ri) => {
         const maara = Number(r.maara) || 1;
         return `<div class="kr-stepperi-rivi">
-          <span class="kr-nim">${esc(r.nimimerkki)}</span>
+          ${r.nimimerkki ? `<span class="kr-nim">${esc(r.nimimerkki)}</span>` : ''}
           <span class="kr-stepperi">
             <button type="button" class="kr-steppi" data-idx="${i}" data-rivi="${ri}" data-d="-1"${maara <= 1 ? ' disabled' : ''} title="vähennä">−</button>
             <span class="kr-luku">${maara}</span>
@@ -442,7 +452,7 @@ function renderKori() {
       return `<div class="kori-rivi">
         <div class="kr-tiedot">
           <div class="kr-tuote">${esc(eraNayttoNimi(era))}</div>
-          <div class="kr-lisat">nimimerkki ${kansiTeksti} · ${era.maara} kpl × ${EUR.format(h.yksilo)}</div>
+          <div class="kr-lisat">${era.rivit.some(r => r.nimimerkki) ? `nimimerkki ${kansiTeksti} · ` : ''}${era.maara} kpl × ${EUR.format(h.yksilo)}</div>
           ${stepperiRivit}
           ${paperiHtml}
         </div>
@@ -715,9 +725,13 @@ let viimeisinKuitti = null;
 function rakennaKuitti(tilaus, hinta) {
   const nyt = new Date().toLocaleString('fi-FI', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const osatTeksti = tilausOsat(tilaus).map(osa => {
-    const nimet = osa.rivit.map(r => `    ${r.nimimerkki} — ${r.maara} kpl`).join('\n');
     const t = osa.tunnus ? haeTuote(ASETUKSET.tuotteet, osa.tunnus) : null;
     const tuote = t ? t.nimi : (osa.nimi || (osa.tuote === 'lokipaperi' ? 'Lokipaperi' : 'Lokivihko'));
+    if (!tyyppiKayttaaPaperia(osa.tyyppi || (t && t.tyyppi) || 'vihko')) {
+      // paperiton tuote (lahjakortti tms.) — ei nimimerkki-/paperitekstejä kuitille
+      return `  ${tuote} — ${osa.maara} kpl`;
+    }
+    const nimet = osa.rivit.map(r => `    ${r.nimimerkki} — ${r.maara} kpl`).join('\n');
     const paperiOsa = osaPaperiNimi(osa, tilaus) ? ' — paperi: ' + osaPaperiNimi(osa, tilaus) : '';
     const kansi = osa.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstillä';
     return `  ${tuote} — nimimerkki ${kansi}${paperiOsa}:\n${nimet}`;
@@ -822,6 +836,10 @@ async function lahetaVahvistusAsiakkaalle(tilaus, hinta) {
     const tuoteRivit = tilausOsat(tilaus).flatMap(osa => {
       const t = osa.tunnus ? haeTuote(ASETUKSET.tuotteet, osa.tunnus) : null;
       const nimi = esc(t ? t.nimi : (osa.nimi || 'tuote'));
+      if (!tyyppiKayttaaPaperia(osa.tyyppi || (t && t.tyyppi) || 'vihko')) {
+        // paperiton tuote (lahjakortti tms.) — yksi rivi ilman kansi/paperi-tekstejä
+        return [`${nimi} — ${osa.maara} kpl`];
+      }
       const paperi = osaPaperiNimi(osa, tilaus);
       const kansi = osa.kansityyppi === 'logo' ? 'logokansi' : 'tekstikansi';
       return [
@@ -919,11 +937,11 @@ $('tilauslomake').addEventListener('submit', async ev => {
       rivit: era.rivit.map(r => ({ nimimerkki: r.nimimerkki, maara: r.maara })),
       kansityyppi: era.kansityyppi,
       maara: era.maara,
-      paperi: eraPaperi(era).nimi || null,
+      paperi: eraKayttaaPaperia(era) ? (eraPaperi(era).nimi || null) : null,
     };
   });
   const kaikkiRivit = osat.flatMap(o => o.rivit);
-  const nimimerkki = kaikkiRivit.map(r => r.nimimerkki).join(' + ');
+  const nimimerkki = kaikkiRivit.map(r => r.nimimerkki).filter(Boolean).join(' + ');
   const tuotteetUniikit = [...new Set(osat.map(o => o.tunnus))];
   const tilaus = {
     viite: luoViite(),

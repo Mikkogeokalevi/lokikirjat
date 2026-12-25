@@ -98,11 +98,20 @@ export function yhdistaVarastoSaldot(paperit, saldot) {
 /* --- Tuotetyypit = tuotantoputket vihkotiedostot-automaatiossa ---
    vihko:      nidottu vihko — geocache_log_tilaus.html -pohja, 3 tiedostoa per nimimerkki
    lokipaperi: pitka lokilehti — geocache_lokipaperi.html -pohja, 1 tiedosto per nimimerkki
+   lahjakortti: ei tuotantoputkea — kortti tulostetaan kasin generaattorilla ja
+                koodi luodaan adminissa; ei nimimerkki-/kansi-/paperivalintoja
    Uudet tuotteet valitsevat naista — taysin uusi tuotantotyyppi vaatii aina myos koodia. */
 export const TUOTETYYPIT = {
   vihko: 'vihko',
   lokipaperi: 'lokipaperi',
+  lahjakortti: 'lahjakortti',
 };
+
+/* paperivalinta ja varastoseuranta koskevat vain vihko-putken tuotteita —
+   lahjakortti tms. tulostetaan omalla tyokulullaan eika varastoa kuluteta */
+export function tyyppiKayttaaPaperia(tyyppi) {
+  return tyyppi === 'vihko' || tyyppi === 'lokipaperi';
+}
 
 /* --- Viitenumerot — virallinen suomalainen pankkiviite ---
    Pohjan numerot kerrotaan oikealta vasemmalle painoilla 7,3,1,7,3,1...
@@ -204,7 +213,7 @@ export function normalisoiTuote(t) {
     hinta: Number(t.hinta) || 0,
     lyhytKuvaus: String(t.lyhytKuvaus || ''),
     kuva: String(t.kuva || ''),
-    tyyppi: t.tyyppi === 'lokipaperi' ? 'lokipaperi' : 'vihko',
+    tyyppi: ['vihko', 'lokipaperi', 'lahjakortti'].includes(t.tyyppi) ? t.tyyppi : 'vihko',
     nimimerkki: t.nimimerkki !== false,
     kansi: t.kansi !== false,
     piilossa: t.piilossa === true,

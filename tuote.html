@@ -209,7 +209,7 @@
 <script type="module">
 import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, eraHinta,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb, paivitaKoriLinkki,
-         suodataLogoSisalto, suodataLogoKuvat, paperiMyynnissa, paperiSaldoTeksti, kirjaaKaynti, kauppaPortti } from './kauppa-yhteinen.js';
+         suodataLogoSisalto, suodataLogoKuvat, paperiMyynnissa, tyyppiKayttaaPaperia, paperiSaldoTeksti, kirjaaKaynti, kauppaPortti } from './kauppa-yhteinen.js';
 kirjaaKaynti('tuote');
 
 
@@ -265,7 +265,7 @@ function haeRivit() {
 function piirraPaperiValinnat() {
   const paperit = (ASETUKSET.paperit || []).filter(paperiMyynnissa);
   const osio = $('paperiOsio');
-  osio.classList.toggle('piilotettu', paperit.length <= 1);
+  osio.classList.toggle('piilotettu', paperit.length <= 1 || (tuote && !tyyppiKayttaaPaperia(tuote.tyyppi)));
   const html = paperit.map((p, i) => {
     const lisa = Number(p.lisahinta) || 0;
     const saldoObj = paperiSaldoTeksti(p);
@@ -280,6 +280,7 @@ function piirraPaperiValinnat() {
 }
 
 function valittuPaperi() {
+  if (tuote && !tyyppiKayttaaPaperia(tuote.tyyppi)) return null; // lahjakortti tms. — ei paperivalintaa
   const paperit = ASETUKSET.paperit || [];
   const valittu = document.querySelector('input[name=paperityyppi]:checked');
   if (valittu) return paperit.find(p => p.nimi === valittu.value) || null;
