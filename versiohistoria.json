@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.50",
+    "pvm": "25.12.2026",
+    "kuvaus": "Kertakäyttökoodeille voimassaoloaika: luontilomakkeeseen valinnainen päivämääräkenttä (lahjakortille esitäytetty +12 kk vastaamaan korttiin painettua voimassaoloa). Kassa hylkää vanhentuneen koodin selkeällä viestillä sekä koodikentän tarkistuksessa että tilaustransaktiossa — vanhentunut koodi ei enää käy vaikka saldoa olisi jäljellä. Adminin koodilistassa näkyy voimassaolopäivä ja vanhentuneet erotetaan punaisella vanhentunut-tilalla; ne eivät näy käyttämättömien kopioinnissa."
+  },
+  {
     "versio": "1.49",
     "pvm": "25.12.2026",
     "kuvaus": "Tuotesivun esimerkkikuville pienet-variantti (esimerkit pienet -luokka): kuvat asettuvat rinnakkain rajattuun kokoon täysleveyden sijaan — sopii koristeellisille esimerkkikuville kuten lahjakortin etu-/takakuvalle. Käyttö: div class=\"esimerkit pienet\" tuotteen esittelytekstissä. Avautuu pian -etusivun maistiaisriviin lisätty lahjakortti kolmantena korttina (vuorotteleva etu-/takakuva) ja ominaisuuslistaan lahjakorttibullet."

@@ -333,6 +333,7 @@ function aktiivinenAlennus() {
       };
     }
     if (kertaTila.tila === 'kaytetty') return { ok: false, kaytetty: true };
+    if (kertaTila.tila === 'vanhentunut') return { ok: false, vanhentunut: true };
     if (kertaTila.tila === 'ladataan') return { ok: false, ladataan: true };
     return { ok: false };
   }
@@ -355,8 +356,11 @@ async function tarkistaKertaKoodiTaustalla(syote) {
       const d = snap.data();
       const onEuro = d.tyyppi === 'euro';
       const saldo = onEuro ? (Number(d.saldo) || 0) : null;
+      const tanaan = new Date().toLocaleDateString('sv-SE'); // yyyy-mm-dd paikallisessa ajassa
       if (d.kaytetty || (onEuro && saldo <= 0)) {
         kertaTila = { syote, tila: 'kaytetty' };
+      } else if (d.voimassaAsti && tanaan > d.voimassaAsti) {
+        kertaTila = { syote, tila: 'vanhentunut' };
       } else {
         kertaTila = { syote, tila: 'ok', tyyppi: onEuro ? 'euro' : 'prosentti', arvo: Number(d.arvo) || 0, saldo };
       }
@@ -547,6 +551,7 @@ function laskeJaNaytaHinta() {
       palaute.classList.remove('piilotettu', 'ok');
       palaute.classList.add('huono');
       palaute.textContent = ale.kaytetty ? 'Tämä koodi on jo käytetty.'
+        : ale.vanhentunut ? 'Tämä koodi on vanhentunut — voimassaoloaika on umpeutunut.'
         : ale.ladataan ? 'Tarkistetaan koodia…'
         : 'Tuntematon koodi — tarkista kirjoitusasu';
     }
@@ -683,6 +688,14 @@ async function tallennaFirebasen(tilaus) {
           throw err;
         }
         const cd = csnap.data();
+        // vanhentunut koodi ei kelpaa vaikka saldoa olisi — tarkistetaan myös tässä
+        // koska asiakas on voinut syöttää koodin kenttään jo ennen vanhenemispäivää
+        const tanaanTx = new Date().toLocaleDateString('sv-SE');
+        if (cd.voimassaAsti && tanaanTx > cd.voimassaAsti) {
+          const errTx = new Error(tilaus.alennuskoodi);
+          errTx.koodi = 'KOODI_VANHENTUNUT';
+          throw errTx;
+        }
         if (cd.tyyppi === 'euro') {
           const saldoNyt = Number(cd.saldo) || 0;
           const tarve = Number(tilaus.alennusEuro) || 0;
@@ -711,7 +724,7 @@ async function tallennaFirebasen(tilaus) {
     });
     return true;
   } catch (e) {
-    if (e.koodi === 'VARASTO_LOPPU' || e.koodi === 'KOODI_KAYTETTY') throw e;
+    if (e.koodi === 'VARASTO_LOPPU' || e.koodi === 'KOODI_KAYTETTY' || e.koodi === 'KOODI_VANHENTUNUT') throw e;
     // varaventtiili: jos varasto-kokoelman säännöt puuttuvat vielä (migraatio ajettu
     // ennen sääntöjen julkaisua), koko transaktio kaatuisi ja tilaus KATOISI.
     // tilauksen menettäminen on aina pahempi kuin vähennyksen puuttuminen —
@@ -1028,6 +1041,17 @@ $('tilauslomake').addEventListener('submit', async ev => {
   try {
     fbOk = await tallennaFirebasen(tilaus);
   } catch (e) {
+    if (e.koodi === 'KOODI_VANHENTUNUT') {
+      nappi.disabled = false;
+      nappi.textContent = 'Lähetä tilaus';
+      kertaTila = { syote: String(e.message).toUpperCase(), tila: 'vanhentunut' };
+      laskeJaNaytaHinta();
+      const laatikkoV = $('lomakeVirhe');
+      laatikkoV.innerHTML = 'Koodin <strong>' + esc(e.message) + '</strong> voimassaoloaika on valitettavasti umpeutunut — hinta on laskettu uudelleen ilman sitä. Jos tämä on mielestäsi virhe, ole yhteydessä ennen tilausta.';
+      laatikkoV.classList.remove('piilotettu');
+      laatikkoV.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     if (e.koodi === 'KOODI_KAYTETTY') {
       nappi.disabled = false;
       nappi.textContent = 'Lähetä tilaus';
