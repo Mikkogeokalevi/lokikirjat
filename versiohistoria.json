@@ -1,12 +1,12 @@
 [
   {
     "versio": "1.46",
-    "pvm": "24.12.2026",
+    "pvm": "25.12.2026",
     "kuvaus": "Tilausilmoitus-sähköpostin otsikkoon tilaajan nimi ensimmäiseksi: muoto on nyt \"Tilaus: Paulin Testi — Pauli + Pauli (45 kpl)\" — näet postilaatikon listasta suoraan kuka tilauksen teki ilman että viestiä tarvitsee avata."
   },
   {
     "versio": "1.45",
-    "pvm": "24.12.2026",
+    "pvm": "25.12.2026",
     "kuvaus": "Automaattinen tilausvahvistus asiakkaalle EmailJS-palvelulla: kun tilin kolme avainta on syötetty adminin Asetukset-välilehdellä, asiakas saa tilauksen jälkeen välittömästi sähköpostiin vahvistuksen jossa tuotteet, summa, viitenumero ja maksuohjeet — plus logo-ohjeistus jos tilauksessa on logokansi. Oman käsin kirjoitetun \"maksu saapunut\" -viestin paikka säilyy entisellään. Vahvistussivun teksti mukautuu: automaattivahvistus lähtiessä asiakas ohjataan tarkistamaan myös roskaposti; ilman avaimia kauppa toimii täysin kuten ennen (ei riko mitään). EmailJS:n ilmaistaso (200 viestiä/kk) riittää reilusti."
   },
   {
