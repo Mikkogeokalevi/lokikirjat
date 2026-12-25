@@ -64,6 +64,10 @@
   .esimerkit figure { border: 1px solid var(--raja); border-radius: 8px; overflow: hidden; background: #fff; }
   .esimerkit img { width: 100%; display: block; }
   .esimerkit figcaption { font-size: .82rem; color: var(--harmaa); padding: 6px 10px; }
+  /* pienet-variantti: kuvat rinnakkain rajattuun kokoon — sopii kun kuvat ovat
+     koristeellisia esimerkkejä eivätkä täysleveitä tuotekuvia (esim. lahjakortti) */
+  .esimerkit.pienet { flex-direction: row; flex-wrap: wrap; }
+  .esimerkit.pienet figure { flex: 1 1 170px; max-width: 250px; margin: 0; }
 
   label { display: block; font-weight: 600; font-size: .92rem; margin: 14px 0 4px; }
   input[type=text], input[type=number] {
