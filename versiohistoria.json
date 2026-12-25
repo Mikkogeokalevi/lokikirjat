@@ -2,7 +2,7 @@
   {
     "versio": "1.49",
     "pvm": "25.12.2026",
-    "kuvaus": "Tuotesivun esimerkkikuville pienet-variantti (esimerkit pienet -luokka): kuvat asettuvat rinnakkain rajattuun kokoon täysleveyden sijaan — sopii koristeellisille esimerkkikuville kuten lahjakortin etu-/takakuvalle. Käyttö: div class=\"esimerkit pienet\" tuotteen esittelytekstissä."
+    "kuvaus": "Tuotesivun esimerkkikuville pienet-variantti (esimerkit pienet -luokka): kuvat asettuvat rinnakkain rajattuun kokoon täysleveyden sijaan — sopii koristeellisille esimerkkikuville kuten lahjakortin etu-/takakuvalle. Käyttö: div class=\"esimerkit pienet\" tuotteen esittelytekstissä. Avautuu pian -etusivun maistiaisriviin lisätty lahjakortti kolmantena korttina (vuorotteleva etu-/takakuva) ja ominaisuuslistaan lahjakorttibullet."
   },
   {
     "versio": "1.48",
