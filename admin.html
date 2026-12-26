@@ -326,7 +326,7 @@
         <p style="font-size:.78rem;color:#666;margin:0 0 4px">Poistetut tilaukset säilyvät numeroinnin selittämiseksi — poistettua numeroa ei käytetä uudelleen niin kauan kuin tilaus on tallessa. Poistetut-välilehden lopullinen poisto tuhoaa testitilauksen kokonaan, jolloin sen numerokin katoaa sarjasta.</p>
         <div class="taulu-scroll"><table class="kirjanpito"><thead><tr><th>Tilaus</th><th>Tilaaja</th><th>Poistopvm</th><th>Poiston syy</th></tr></thead><tbody id="rapPoistetutLista"></tbody></table></div>
         <h3 style="font-size:.9rem;margin:14px 0 4px">Peruutetut tilaukset (eivät sisälly tuloihin)</h3>
-        <p style="font-size:.78rem;color:#666;margin:0 0 4px">Peruutetut tilaukset näkyvät tässä auditointiketjun vuoksi — niistä ei kirjattu tuloa. Jos tilaus ehti olla maksettu ennen peruuttamista, rahat palautettiin ja palautus näkyy hyvitysrivinä tuloissa.</p>
+        <p style="font-size:.78rem;color:#666;margin:0 0 4px">Peruutetut tilaukset näkyvät tässä auditointiketjun vuoksi — maksamattomasta ei kirjattu tuloa. Maksettu peruutus näkyy tuloissa ja asiakkaalle palautettu maksu omana hyvitysrivinään — jos hyvitystä ei ole kirjattu, raportti liputtaa sen punaisella.</p>
         <div class="taulu-scroll"><table class="kirjanpito"><thead><tr><th>Tilaus</th><th>Tilaaja</th><th>Peruutuspvm</th><th style="text-align:right">Summa</th><th>Syy / maksu</th></tr></thead><tbody id="rapPerututLista"></tbody></table></div>
       </div>
     </div>
@@ -638,7 +638,7 @@
 </div>
 
 <script type="module">
-import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta } from './kauppa-yhteinen.js';
+import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta, osaYksikko } from './kauppa-yhteinen.js';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
@@ -1350,8 +1350,12 @@ async function lataaVersiot() {
 function rakennaViesti(t, tyyppi) {
   const viiteT = viiteNakyvin(t.viite);
   const summaT = EUR.format(t.summa || 0);
-  const rivitT = (t.rivit && t.rivit.length ? t.rivit : [{ nimimerkki: t.nimimerkki, maara: t.maara }])
-    .map(r => `- ${r.nimimerkki}${r.malli ? ' (' + r.malli + ')' : ''} — ${r.maara} kpl`).join('\n');
+  // yksikko osatyypin mukaan — bisonvihko-tilauksessa "erää" ei "kpl"
+  const rivitT = tilausOsat(t).flatMap(osa => {
+    const yks = osaYksikko(osa.tyyppi || 'vihko');
+    const rs = (osa.rivit && osa.rivit.length ? osa.rivit : [{ nimimerkki: osa.nimimerkki || t.nimimerkki, maara: osa.maara || t.maara }]);
+    return rs.map(r => `- ${r.nimimerkki}${r.malli ? ' (' + r.malli + ')' : ''} — ${r.maara} ${yks}`);
+  }).join('\n');
   const kateinenMuistutus = t.maksutapa === 'käteinen' ? `\nMaksu käteisellä luovutuksen yhteydessä: ${summaT}.\n` : '';
   let aihe = '', teksti = '';
   if (tyyppi === 'maksu') {
@@ -1380,14 +1384,14 @@ Toni Kauppinen / mikkokalevi`;
     } else if (t.toimitustapa === 'tapaaminen') {
       teksti = `Hei ${t.nimi},
 
-Tilauksesi on nyt valmis! Luovutan ne sovitusti: ${t.tapaaminenTiedot || 'tapaamisessa'}.
+Tilauksesi on nyt valmis! Luovutan sen sovitusti: ${t.tapaaminenTiedot || 'tapaamisessa'}.
 ${kateinenMuistutus}
 Terveisin,
 Toni Kauppinen / mikkokalevi`;
     } else {
       teksti = `Hei ${t.nimi},
 
-Tilauksesi on nyt valmis! Postitan ne piakkoin osoitteeseen:
+Tilauksesi on nyt valmis! Postitan sen piakkoin osoitteeseen:
 ${t.osoite || ''}
 
 Saat vielä erillisen viestin kun ne ovat matkalla.
@@ -1405,7 +1409,7 @@ Toni Kauppinen / mikkokalevi`;
 Tilauksesi on postitettu tänään!
 
 ${seuranta}
-Kiitos tilauksestasi — toivottavasti tuotteet palvelevat kätköijän poluilla pitkään!
+Kiitos tilauksestasi — toivottavasti tuotteet palvelevat kätköilijän poluilla pitkään!
 
 Terveisin,
 Toni Kauppinen / mikkokalevi`;
@@ -2357,7 +2361,8 @@ function piirraTilaukset() {
         if (onVaihe(t, 'valmis') && !onVaihe(t, 'ilmoitettu')) napit.push(`<button data-id="${t.id}" data-vaihe="ilmoitettu" class="vaihemerkki">→ ilmoitettu asiakkaalle</button>`);
         if (onVaihe(t, 'valmis')) napit.push(`<button data-id="${t.id}" data-vaihe="luovutettu" class="vaihemerkki">→ luovutettu</button>`);
       }
-      napit.push(`<button data-id="${t.id}" data-vaihe="peruttu" class="vaihemerkki">peru</button>`);
+      // yksiloity tilaus: kun vihkot on merkitty valmiiksi, peruutus ei ole enaa mahdollinen
+      if (!onVaihe(t, 'valmis')) napit.push(`<button data-id="${t.id}" data-vaihe="peruttu" class="vaihemerkki">peru</button>`);
     }
     const maksuVaroitus = !onVaihe(t, 'maksettu') && tila !== 'peruttu'
       ? '<span class="maksu-varoitus">maksu puuttuu</span>' : '';
@@ -2416,6 +2421,21 @@ function piirraTilaukset() {
       if (syy === null) return;
       if (!syy.trim()) { alert('Peruutus keskeytetty — kirjoita syy.'); return; }
       muutos.peruutusSelite = syy.trim();
+      // maksettu tilaus vaatii aina nimenomaisen palautuspaatoksen — muuten tulo jaa raporttiin haamuna
+      if (onMaksettu(t) && !hyvitysRiviData(t)) {
+        const palautus = confirm('Tilaus on merkitty maksetuksi (' + EUR.format(t.summa || 0) + ').\n\n'
+          + 'OK = maksu palautetaan asiakkaalle — kirjataan automaattisesti hyvitysrivi raporttiin\n'
+          + 'Peruuta = maksu jaa tilillesi (yksiloity tuote jo tehty — ei palautusoikeutta)');
+        if (palautus) {
+          const syote = prompt('Palautettava summa euroina (oletus koko summa):', String(t.summa || ''));
+          if (syote === null) return;
+          const hyv = Number(String(syote).replace(',', '.')) || 0;
+          if (!(hyv > 0)) { alert('Peruutus keskeytetty — kelvoton summa.'); return; }
+          muutos.hyvitysSumma = hyv;
+          muutos.hyvitysPvm = new Date().toISOString().slice(0, 10);
+          muutos.hyvitysSelite = 'peruutus — maksun palautus';
+        }
+      }
     }
     const h = Array.isArray(t.historia) ? [...t.historia] : [];
     h.push({ vaihe: b.dataset.vaihe, aika: Timestamp.now() });
@@ -3394,7 +3414,9 @@ function piirraRaportti() {
   $('rapPerututLista').innerHTML = rapPerutut.length ? rapPerutut.map(t => {
     const aika = vaiheenAika(t, 'peruttu');
     const pvm = aika && aika.toDate ? aika.toDate().toLocaleDateString('fi-FI') : '—';
-    const maksuTila = onMaksettu(t) ? 'maksu palautettu hyvityksenä' : 'ei maksua';
+    const maksuTila = !onMaksettu(t) ? 'ei maksua'
+      : hyvitysRiviData(t) ? 'maksu palautettu hyvityksenä'
+      : '<strong style="color:var(--punainen)">maksettu — hyvitys kirjaamatta!</strong>';
     const syy = t.peruutusSelite ? esc(t.peruutusSelite) + ' · ' : '';
     return `<tr><td>${t.numero ? '#' + t.numero : '—'}</td><td>${esc(t.nimi || '—')}</td><td>${pvm}</td><td style="text-align:right">${EUR.format(t.summa || 0)}</td><td style="font-size:.8rem">${syy}${maksuTila}</td></tr>`;
   }).join('') : '<tr><td colspan=5>Ei peruutettuja tilauksia.</td></tr>';

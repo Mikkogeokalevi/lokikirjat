@@ -233,7 +233,7 @@
 import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, eraHinta,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb, paivitaKoriLinkki,
          suodataLogoSisalto, suodataLogoKuvat, paperiMyynnissa, tyyppiKayttaaPaperia, paperiSaldoTeksti, kirjaaKaynti, kauppaPortti,
-         FONTTI_VALINNAT, fonttiValinta, fonttiFontfaceCss } from './kauppa-yhteinen.js';
+         FONTTI_VALINNAT, fonttiValinta, fonttiFontfaceCss, osaYksikko } from './kauppa-yhteinen.js';
 kirjaaKaynti('tuote');
 
 
@@ -482,7 +482,7 @@ function piirraTuote() {
   $('bisonvihkoVinkki').classList.toggle('piilotettu', tuote.tyyppi !== 'bisonvihko');
   $('rullavihkoVinkki').classList.toggle('piilotettu', tuote.tyyppi !== 'rullavihko');
   // yksikkoteksti rivien peraan — rivit voivat olla luotu ennen tuotteen latautumista
-  document.querySelectorAll('.kpl-teksti').forEach(el => { el.textContent = tuote.tyyppi === 'mikrovihko' ? 'vihkoa' : tuote.tyyppi === 'bisonloki' ? 'arkkia' : tuote.tyyppi === 'bisonvihko' ? 'erää' : 'kpl'; });
+  document.querySelectorAll('.kpl-teksti').forEach(el => { el.textContent = osaYksikko(tuote.tyyppi); });
   const ekaRivi = document.querySelector('.nimirivi');
   const rakenneOk = ekaRivi && (!!ekaRivi.querySelector('.rivi-malli')) === (tuote.tyyppi === 'bisonloki');
   if (!rakenneOk) {

@@ -278,7 +278,7 @@ import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, tyhjennaKori,
          eraHinta, eraRivitTeksti, tilausOsat, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
          luoViite, viiteNakyvin, paivitaKoriLinkki, paperiMyynnissa, paperiSaldoTeksti, fonttiValinta,
-         tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti } from './kauppa-yhteinen.js';
+         tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti, osaYksikko } from './kauppa-yhteinen.js';
 kirjaaKaynti('kori');
 
 
@@ -793,9 +793,9 @@ function rakennaKuitti(tilaus, hinta) {
     if (!tyyppiKayttaaPaperia(osa.tyyppi || (t && t.tyyppi) || 'vihko')) {
       // paperiton tuote (lahjakortti tms.) — ei nimimerkki-/paperitekstejä kuitille, arvo näkyviin
       const arvo = Number(osa.summa) > 0 ? ` (arvo ${EUR.format(osa.summa)})` : '';
-      return `  ${tuote}${arvo} — ${osa.maara} kpl`;
+      return `  ${tuote}${arvo} — ${osa.maara} ${osaYksikko(osa.tyyppi || 'vihko')}`;
     }
-    const nimet = osa.rivit.map(r => `    ${r.nimimerkki}${r.malli ? ' (' + r.malli + ')' : ''} — ${r.maara} kpl`).join('\n');
+    const nimet = osa.rivit.map(r => `    ${r.nimimerkki}${r.malli ? ' (' + r.malli + ')' : ''} — ${r.maara} ${osaYksikko(osa.tyyppi || 'vihko')}`).join('\n');
     const paperiOsa = osaPaperiNimi(osa, tilaus) ? ' — paperi: ' + osaPaperiNimi(osa, tilaus) : '';
     const kansi = osa.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstillä';
     const fonttiT = osa.fontti ? ' — fontti: ' + fonttiValinta(osa.fontti).nimi : '';
@@ -836,12 +836,12 @@ async function lahetaEmail(tilaus, hinta) {
     if (!tyyppiKayttaaPaperia(osa.tyyppi || (t && t.tyyppi) || 'vihko')) {
       // paperiton erä (lahjakortti tms.) — yksi rivi, arvo näkyviin koska se ohjaa koodin luontia
       const arvo = Number(osa.summa) > 0 ? ` — ARVO ${EUR.format(osa.summa)}` : '';
-      return [`  ${nimi}${arvo} — ${osa.maara} kpl`];
+      return [`  ${nimi}${arvo} — ${osa.maara} ${osaYksikko(osa.tyyppi || 'vihko')}`];
     }
     const paperi = osaPaperiNimi(osa, tilaus);
     return [
       `  ${nimi} — nimimerkki ${osa.kansityyppi === 'logo' ? 'LOGOLLA' : 'tekstillä'}${paperi ? ' — PAPERI: ' + paperi.toUpperCase() : ''}:`,
-      ...osa.rivit.map(r => `    ${r.nimimerkki}${r.malli ? ' (' + r.malli + ')' : ''} — ${r.maara} kpl`),
+      ...osa.rivit.map(r => `    ${r.nimimerkki}${r.malli ? ' (' + r.malli + ')' : ''} — ${r.maara} ${osaYksikko(osa.tyyppi || 'vihko')}`),
     ];
   });
   const rivit = [
@@ -935,7 +935,7 @@ async function lahetaVahvistusAsiakkaalle(tilaus, hinta) {
       maksuohjeet: maksuohjeTekstit(tilaus, hinta.summa).map(esc).join('<br>'),
       lisatiedot: esc(tilaus.lisatiedot || '').replace(/\n/g, '<br>'),
       logoHuomio: onLogo
-        ? 'Tilauksesi sisältää logokannen — lähetä logokuva vastaamalla tähän viestiin (kuva tulostetaan noin 76 x 14 mm kokoisena, mieluiten vähintään 900 x 165 pikseliä).'
+        ? 'Tilauksesi sisältää logokannen — lähetä logokuva vastaamalla tähän viestiin (kuva tulostetaan noin 76 × 14 mm kokoisena, mieluiten vähintään 900 × 165 pikseliä).'
         : '',
     });
     return true;

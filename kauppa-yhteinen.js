@@ -129,6 +129,12 @@ export function tyyppiKayttaaPaperia(tyyppi) {
   return tyyppi === 'vihko' || tyyppi === 'lokipaperi' || tyyppi === 'bisonloki' || tyyppi === 'mikrovihko' || tyyppi === 'bisonvihko' || tyyppi === 'rullavihko';
 }
 
+/* maaran yksikko osatyypin mukaan — kayta TATA aina kun tulostat maaran
+   (kpl-teksti, kuitti, sahkopostit) ettei era-tyyppisille tule "kpl"-virhetta */
+export function osaYksikko(tyyppi) {
+  return tyyppi === 'mikrovihko' ? 'vihkoa' : tyyppi === 'bisonloki' ? 'arkkia' : tyyppi === 'bisonvihko' ? 'erää' : 'kpl';
+}
+
 /* --- Viitenumerot — virallinen suomalainen pankkiviite ---
    Pohjan numerot kerrotaan oikealta vasemmalle painoilla 7,3,1,7,3,1...
    Tarkiste = summa vähennettynä seuraavasta täydestä kymmenestä (10 -> 0).
