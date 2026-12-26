@@ -1389,7 +1389,7 @@ function vtTulostusOhje(t) {
       const paperiOsaLp = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
       return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaLp) + ':</strong> ' +
         osa.rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' kpl').join(' · ') +
-        ' — jokainen tuloste sisältää kaksi lehteä samalla nimimerkillä.</div>';
+        ' — jokainen tuloste sisältää kaksi lehteä samalla nimimerkillä. <strong>Leikkaa arkit kahtia valmista viivaa pitkin ennen postitusta</strong> — asiakas saa valmiit lehdet.</div>';
     }
     const paperiOsa = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
     return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsa) + ':</strong> ' +
