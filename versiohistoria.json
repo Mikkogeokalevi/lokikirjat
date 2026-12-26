@@ -1,5 +1,15 @@
 [
   {
+    "versio": "1.60",
+    "pvm": "26.12.2026",
+    "kuvaus": "Avausposti-automaatio Avauslista-välilehdelle: parittaa vapaat alennuskoodit (etuliite + lkm valittavissa, oletus AVAUS/10) listan ensimmäisille ilmoittautujille — vastaanottaja kirjoitetaan koodiin Firestoreen automaattisesti eli virheparituksia ei voi tulla — ja generoi jokaiselle valmiin Gmail-kirjoituslinkin (mail.google.com compose-url, ei EmailJS-kulutusta). Lähetys on aina käyttäjän oma klikkaus Gmailissa. Paritus idempotentti: uudelleenajo käyttää samoja pareja. Tiedotusposti lopuille yhtenä BCC-viestinä (vastaanottajat eivät näe toisiaan, To-kenttään kaupan osoite). Viestitekstit muokattavissa ja säilyvät selaimen localStoragessa — sama väline palvelee myöhempiä kampanjoita (esim. miitti-flyer-ilmoittautujat) tekstin ja etuliitteen vaihdolla. {{KOODI}}-paikkamerkki korvautuu henkilökohtaisella koodilla."
+  },
+  {
+    "versio": "1.59",
+    "pvm": "26.12.2026",
+    "kuvaus": "Kertakäyttökoodit: poistonappi näkyy nyt kaikille koskemattomille koodeille — myös vanhentuneille (vanhentunut käyttämätön on listasotkua; käytetty tai osittain kulutettu säilyy aina auditiarvona eikä ole poistettavissa). Luontilomake estää menneisyydessä olevan voimassa asti -päivän selkeällä virheilmoituksella (date-kenttä täyttää vuoden helposti kuluvaksi — näin syntyivat virheelliset AVAUS-koodit jotka korjattiin datasta: 11%→10% ja voimassaolo 31.1.2026→31.1.2027). Vastaanottaja-merkintä säilyy näkyvissä kuolleillakin koodeilla harmaana tekstinä — se ei koskaan katoa."
+  },
+  {
     "versio": "1.58",
     "pvm": "26.12.2026",
     "kuvaus": "Lokivihko-tuote nimettiin Pet-lokivihkoksi (tuote on mitoitettu pet-purkkiin) — nimi päivitetty kaikkiin kooditason mainintoihin: OLETUS_TUOTTEET-fallback, legacy-varafallit (osaNimi, kuitti), etusivun sneak-peek ja ominaisuuslista. Bränditason monikkomuodot ('Lokivihkot tekee mikkokalevi', sähköpostien aiheet) säilyvät — ne kattavat kaikki tuotteet. Avautuu pian -sivun sneak-peek: Mikrolokivihko lisätty neljänneksi kortiksi ja korttien vuorokuvat haetaan nyt tuotteiden omista kuvista Firestoresta (data-tunnus-attribuutti + haeTuote) — aiempi paperivärimallien pyöritys korvautui, koska käyttäjä on tuottanut aidot värituotekuvat molemmille vihkoille. Lokipaperiin pet-purkki-maininta: lyhytKuvaus + sisaltoHtml 'Näin käytät' -kappale (Firestore + fallback synkattu — huom: lokipaperi on nykyään valmiiksi leikattu tuote, fallback oli jäänyt itseleikkaus-ajalle). Bugikorjaus aiemmasta: tuote.html kaatui null-viittaukseen tuotteilla jotka eivät ole OLETUS-listalla — rivin yksikköteksti luotiin ennen Firestore-latausta."

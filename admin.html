@@ -401,6 +401,33 @@
         </div>
         <div id="avausLista"><div class="lataus">Ladataan…</div></div>
       </div>
+
+      <div class="osio" style="margin-top:16px">
+        <h2>Avausposti-automaatio</h2>
+        <p class="huom">Automaatio parittaa vapaat alennuskoodit listan ensimmäisille ja generoi valmiit Gmail-kirjoituslinkit — klikkaat linkkiä, tarkistat viestin Gmailissa ja lähetät itse. Paritus kirjoitetaan koodin vastaanottaja-kenttään heti (näkyy Asetukset-välilehden koodilistassa), joten sama koodi ei mene koskaan kahdelle. Uudelleenajo on turvallista: jo paritetut säilyvät samoina. Tekstejä voi muokata — ne tallentuvat tämän selaimen muistiin, joten sama väline palvelee myöhempiäkin kampanjoita (esim. miittien flyer-ilmoittautujat).</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
+          <div><label style="font-size:.8rem;color:var(--harmaa)">Koodien etuliite</label><br><input type="text" id="apEtuliite" value="AVAUS" style="width:90px;padding:5px 8px;text-transform:uppercase"></div>
+          <div><label style="font-size:.8rem;color:var(--harmaa)">Koodin saajien lkm (listan alusta)</label><br><input type="number" id="apKoodiLkm" value="10" min="0" max="100" style="width:70px;padding:5px 8px"></div>
+        </div>
+
+        <h3 style="margin:14px 0 4px;font-size:.95rem">Koodiposti — lähetetään yksitellen, {{KOODI}} korvautuu henkilökohtaisella koodilla</h3>
+        <label style="font-size:.8rem;color:var(--harmaa)">Otsikko</label>
+        <input type="text" id="apOtsikkoKoodi" style="width:100%;padding:5px 8px;margin-bottom:4px">
+        <label style="font-size:.8rem;color:var(--harmaa)">Viestin runko</label>
+        <textarea id="apTekstiKoodi" rows="14" style="width:100%;padding:6px 8px;font-family:inherit;font-size:.88rem"></textarea>
+        <button id="apLuoKoodipostit" class="nappi" style="background:var(--vihrea,#2a7a2a);color:#fff;border:none;padding:9px 18px;border-radius:6px;cursor:pointer;margin-top:8px">Luo koodipostit</button>
+        <span id="apKoodiTila" style="font-size:.85rem;color:var(--harmaa);margin-left:10px"></span>
+        <div id="apKoodiTulos" style="margin-top:10px"></div>
+
+        <h3 style="margin:22px 0 4px;font-size:.95rem">Tiedotusposti — yksi viesti lopuille vastaanottajille piilokopiona (BCC)</h3>
+        <label style="font-size:.8rem;color:var(--harmaa)">Otsikko</label>
+        <input type="text" id="apOtsikkoTiedotus" style="width:100%;padding:5px 8px;margin-bottom:4px">
+        <label style="font-size:.8rem;color:var(--harmaa)">Viestin runko</label>
+        <textarea id="apTekstiTiedotus" rows="12" style="width:100%;padding:6px 8px;font-family:inherit;font-size:.88rem"></textarea>
+        <button id="apLuoTiedotus" class="nappi" style="background:#4a6a8a;color:#fff;border:none;padding:9px 18px;border-radius:6px;cursor:pointer;margin-top:8px">Luo tiedotusposti (loput 11. alkaen)</button>
+        <span id="apTiedotusTila" style="font-size:.85rem;color:var(--harmaa);margin-left:10px"></span>
+        <div id="apTiedotusTulos" style="margin-top:10px"></div>
+      </div>
     </div>
 
     <div id="valilehti-asetukset" class="piilotettu">
@@ -964,6 +991,164 @@ function kytkeAvausKopio(nappiId, valitse, oletusTeksti) {
 kytkeAvausKopio('kopioiAvausEka', u => u.slice(0, 10), 'Kopioi 10 ensimmäistä');
 kytkeAvausKopio('kopioiAvausLoput', u => u.slice(10), 'Kopioi loput (11. alkaen)');
 kytkeAvausKopio('kopioiAvauslista', u => u, 'kopioi kaikki');
+
+/* ---------- Avausposti-automaatio ----------
+   parittaa alennuskoodit listan ensimmäisille vastaanottajille (vastaanottaja-
+   kentta Firestoreen — nakyy Asetukset-valilehden koodilistassa) ja generoi
+   Gmail-kirjoituslinkit. Lahetys on aina kayttajan oma klikkaus Gmailissa —
+   automaatio ei laheta mitaan itse. Paritus on idempotentti: uudelleenajo
+   kayttaa samoja pareja eika tuplaa. Kampanjakaytto myohemmin: muokkaa tekstit
+   (tallentuvat localStorageen) ja vaihda etuliite + lukumaara.
+   Huom: alennuksen suuruus ja voimassaolo ovat osa muokattavaa tekstia —
+   pida ne synkassa luotujen koodien kanssa. */
+
+const AP_OLETUS = {
+  otsikkoKoodi: 'Geokätkön lokivihkokauppa on auki — oma alennuskoodisi',
+  tekstiKoodi: `Hei!
+
+Jätit sähköpostiosoitteesi avauslistalle — ja nyt geokätkön lokivihkojen verkkokauppa on vihdoin auki!
+
+Olit yksi kymmenestä ensimmäisestä ilmoittautujasta, joten kiitokseksi sinulla on oma kertakäyttöinen alennuskoodi:
+
+{{KOODI}}
+
+Koodilla saat 10 % alennuksen koko tilauksestasi — se on voimassa 31.1.2027 asti. Syötä koodi kassalla alennuskoodi-kenttään.
+
+Kaupasta löytyy:
+- Pet-lokivihko (2 €): nidottu pikkuvihko omalla nimimerkilläsi, mitoitettu pet-purkkiin
+- Mikrolokivihko (2 €): vielä pienempi oikea vihko — 25 sivua, noin 430 kirjauspaikkaa
+- Lokipaperi (1 €) ja Bison-lokipaperi: edulliset lehdet ja kaistaleet mikrokätköihin
+- Lahjakortit: myös PDF:nä heti sähköpostiin — näppärä lahja kätköilijälle
+
+Jokainen vihko leikataan ja nidotaan käsin, ja koko tilauksen voi jakaa usealle nimimerkille — postikulut vain kerran.
+
+Tervetuloa tutustumaan:
+https://mikkogeokalevi.github.io/lokikirjat/
+
+Terveisin,
+mikkokalevi
+
+PS. Jos mieleen tulee kysyttävää, vastaa vain tähän viestiin.`,
+  otsikkoTiedotus: 'Geokätkön lokivihkokauppa on auki!',
+  tekstiTiedotus: `Hei!
+
+Jätit sähköpostiosoitteesi avauslistalle — ja nyt geokätkön lokivihkojen verkkokauppa on vihdoin auki!
+
+Kaupasta löytyy:
+- Pet-lokivihko (2 €): nidottu pikkuvihko omalla nimimerkilläsi, mitoitettu pet-purkkiin
+- Mikrolokivihko (2 €): vielä pienempi oikea vihko — 25 sivua, noin 430 kirjauspaikkaa
+- Lokipaperi (1 €) ja Bison-lokipaperi: edulliset lehdet ja kaistaleet mikrokätköihin
+- Lahjakortit: myös PDF:nä heti sähköpostiin — näppärä lahja kätköilijälle
+
+Jokainen vihko leikataan ja nidotaan käsin, ja koko tilauksen voi jakaa usealle nimimerkille — postikulut vain kerran.
+
+Tervetuloa tutustumaan:
+https://mikkogeokalevi.github.io/lokikirjat/
+
+Terveisin,
+mikkokalevi
+
+PS. Jos mieleen tulee kysyttävää, vastaa vain tähän viestiin.`,
+};
+
+// templaten lataus/tallennus localStorageen — adminin omat muokkaukset säilyvät
+function apLataaTemplatet() {
+  const avain = { apOtsikkoKoodi: 'otsikkoKoodi', apTekstiKoodi: 'tekstiKoodi', apOtsikkoTiedotus: 'otsikkoTiedotus', apTekstiTiedotus: 'tekstiTiedotus' };
+  Object.keys(avain).forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    el.value = localStorage.getItem('avausposti-' + avain[id]) || AP_OLETUS[avain[id]];
+    el.addEventListener('input', () => localStorage.setItem('avausposti-' + avain[id], el.value));
+  });
+}
+
+function gmailComposeUrl({ to, bcc, su, body }) {
+  // gmailin compose-url avaa kirjoitusikkunan valmiiksi täytettynä — lähetys on
+  // aina käyttäjän oma klikkaus. useampi osoite bcc:ssä pilkulla erotettuna.
+  let url = 'https://mail.google.com/mail/?view=cm&fs=1';
+  if (to) url += '&to=' + encodeURIComponent(to);
+  if (bcc) url += '&bcc=' + encodeURIComponent(bcc);
+  if (su) url += '&su=' + encodeURIComponent(su);
+  if (body) url += '&body=' + encodeURIComponent(body);
+  return url;
+}
+
+async function apLuoKoodipostit() {
+  const tilaEl = $('apKoodiTila'), tulosEl = $('apKoodiTulos');
+  tulosEl.innerHTML = '';
+  const uniikit = avausUniikitJarjestyksessa();
+  const lkm = Math.max(0, parseInt($('apKoodiLkm').value) || 0);
+  const etuliite = ($('apEtuliite').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'AVAUS';
+  const saajat = uniikit.slice(0, lkm);
+  if (!saajat.length) { tilaEl.textContent = 'Ei vastaanottajia — lista on tyhjä tai lukumäärä 0.'; return; }
+  tilaEl.textContent = 'Paritetaan koodeja…';
+  try {
+    const koodiSnap = await getDocs(collection(db, 'koodit'));
+    const koodit = koodiSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    // vapaat: etuliite täsmää, käyttämätön, ei vanhentunut, ei paritettu
+    const vapaat = koodit
+      .filter(k => k.id.startsWith(etuliite + '-') && !k.kaytetty && !koodiVanhentunut(k) && !(k.vastaanottaja || '').trim())
+      .sort((a, b) => a.id < b.id ? -1 : 1);
+    const paritukset = [];
+    const puuttuu = [];
+    let vapaaIdx = 0;
+    for (const saaja of saajat) {
+      // idempotentti: jos osoitteella on jo pari (mikä tahansa koodi), käytetään sitä
+      let pari = koodit.find(k => (k.vastaanottaja || '').trim().toLowerCase() === saaja.email);
+      if (!pari) {
+        if (vapaaIdx >= vapaat.length) { puuttuu.push(saaja.email); continue; }
+        pari = vapaat[vapaaIdx++];
+        await updateDoc(doc(db, 'koodit', pari.id), { vastaanottaja: saaja.email, vastaanottajaAika: serverTimestamp() });
+        pari.vastaanottaja = saaja.email;
+      }
+      paritukset.push({ email: saaja.email, koodi: pari.id });
+    }
+    const su = $('apOtsikkoKoodi').value;
+    const runko = $('apTekstiKoodi').value;
+    tulosEl.innerHTML = '<table style="border-collapse:collapse;font-size:.88rem;width:100%">' + paritukset.map((p, i) => {
+      const url = gmailComposeUrl({ to: p.email, su, body: runko.replace(/\{\{KOODI\}\}/g, p.koodi) });
+      return '<tr style="border-bottom:1px solid #eee">' +
+        '<td style="padding:5px 10px 5px 0;color:var(--harmaa)">' + (i + 1) + '.</td>' +
+        '<td style="padding:5px 10px 5px 0;font-weight:600">' + esc(p.email) + '</td>' +
+        '<td style="padding:5px 10px 5px 0;font-family:monospace">' + esc(p.koodi) + '</td>' +
+        '<td style="padding:5px 0"><a href="' + url + '" target="_blank" rel="noopener" style="display:inline-block;background:var(--vihrea,#2a7a2a);color:#fff;padding:4px 14px;border-radius:5px;text-decoration:none;font-size:.85rem">Avaa Gmail</a></td>' +
+      '</tr>';
+    }).join('') + '</table>';
+    let tilaTeksti = paritukset.length + ' postia valmiina — avaa jokainen Gmail-linkki ja lähetä viesti itse.';
+    if (puuttuu.length) tilaTeksti += ' VAROITUS: vapaat ' + etuliite + '-koodit loppuivat — nämä jäivät ilman: ' + puuttuu.join(', ') + '. Luo lisää koodeja Asetukset-välilehdellä.';
+    tilaEl.textContent = tilaTeksti;
+    if (typeof lataaKoodit === 'function') lataaKoodit();
+  } catch (e) {
+    tilaEl.textContent = 'Virhe: ' + e.message;
+  }
+}
+
+async function apLuoTiedotus() {
+  const tilaEl = $('apTiedotusTila'), tulosEl = $('apTiedotusTulos');
+  tulosEl.innerHTML = '';
+  const uniikit = avausUniikitJarjestyksessa();
+  const lkm = Math.max(0, parseInt($('apKoodiLkm').value) || 0);
+  const loput = uniikit.slice(lkm);
+  if (!loput.length) { tilaEl.textContent = 'Ei loppuja vastaanottajia — kaikki mahtuvat koodin saajiin.'; return; }
+  const bcc = loput.map(t => t.email).join(',');
+  const url = gmailComposeUrl({
+    to: (typeof asetuksetData !== 'undefined' && asetuksetData.email) || '',
+    bcc,
+    su: $('apOtsikkoTiedotus').value,
+    body: $('apTekstiTiedotus').value,
+  });
+  tulosEl.innerHTML = '<div style="padding:10px 12px;background:#eef4fb;border-radius:8px">' +
+    '<strong>' + loput.length + ' vastaanottajaa</strong> piilokopiona (osoitteet eivät näy toisilleen): ' +
+    '<a href="' + url + '" target="_blank" rel="noopener" style="display:inline-block;background:#4a6a8a;color:#fff;padding:5px 16px;border-radius:5px;text-decoration:none;margin-left:8px">Avaa Gmail — tarkista ja lähetä</a>' +
+    '<div style="font-size:.78rem;color:var(--harmaa);margin-top:6px">Vastaanottajat: ' + esc(loput.map(t => t.email).join(', ')) + '</div></div>';
+  tilaEl.textContent = '';
+}
+
+if ($('apLuoKoodipostit')) {
+  $('apLuoKoodipostit').addEventListener('click', apLuoKoodipostit);
+  $('apLuoTiedotus').addEventListener('click', apLuoTiedotus);
+  apLataaTemplatet();
+}
 
 /* ---------- Paperivaraston palautus peruutuksessa/poistossa ----------
    jos tilauksen paperi on seurattu erä, palautetaan saldoa tilauksen kpl-määrällä.
@@ -2595,6 +2780,11 @@ $('koodiLuo').addEventListener('click', async () => {
   const tila = $('koodiLuontiTila');
   if (!arvo || arvo <= 0) { tila.textContent = 'Anna arvoksi positiivinen luku.'; return; }
   if (tyyppi === 'prosentti' && arvo > 100) { tila.textContent = 'Prosentti ei voi olla yli 100.'; return; }
+  const vpvmTarkistus = $('koodiVoimassa').value;
+  if (vpvmTarkistus && vpvmTarkistus < new Date().toLocaleDateString('sv-SE')) {
+    tila.textContent = 'Voimassa asti -päivä (' + vpvmTarkistus + ') on jo menneisyydessä — tarkista erityisesti vuosi: date-kenttä täyttää sen helposti kuluvaksi.';
+    return;
+  }
   tila.textContent = 'Luodaan…';
   try {
     const batch = writeBatch(db);
@@ -2676,7 +2866,11 @@ async function lataaKoodit() {
           arvoTeksti = k.arvo + ' %';
         }
         const kuollut = k.kaytetty || koodiVanhentunut(k) || (k.tyyppi === 'euro' && (Number(k.saldo) || 0) <= 0);
-        const poisto = kuollut ? '' : '<button type="button" class="poista-pieni koodi-poista" data-id="' + esc(k.id) + '">poista</button>';
+        // poisto on sallittu koodille jota ei ole KOSKAAN kaytetty — myos vanhentuneen
+        // (vanhentunut kayttamaton on pelkkaa listasotkua; kaytetty on auditiarvo eika saa kadota).
+        // eurokoodin osittainenkin kulutus (saldo < arvo) lukitsee poiston.
+        const koskematon = !k.kaytetty && (k.tyyppi !== 'euro' || (Number(k.saldo) || 0) >= (Number(k.arvo) || 0));
+        const poisto = !koskematon ? '' : '<button type="button" class="poista-pieni koodi-poista" data-id="' + esc(k.id) + '">poista</button>';
         const koodiTyyli = kuollut ? 'text-decoration:line-through;color:var(--harmaa)' : 'font-weight:600';
         // vastaanottaja-merkinta: elavalle koodille input+lahetysmerkinta, kuolleelle pelkka teksti.
         // kun vastaanottaja on merkitty, rivi korostuu himmean sinisena = "lahetetty, odottaa kayttoa"
