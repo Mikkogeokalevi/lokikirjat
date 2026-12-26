@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.52",
+    "pvm": "26.12.2026",
+    "kuvaus": "Tuotekorttien ja hinnaston kuvat tulevat nyt aina tuotteen omasta kuvat-kentästä adminissa asetettuna. Vihkon vanha erikoisautomaatio (tuotekortti ohitti kuvat-kentän ja näytti paperien kuvat jotta loppuneet värit katoaisivat) poistettu — se ylikirjoitti käyttäjän asettamat kuvat näkymättömästi ja rikkoutui kun paperikuviksi vaihdettiin väritäplät. Loppuneiden paperien piiloutuminen itse valinnoista on erillinen, ennallaan oleva automaatio (paperiMyynnissa) joka koskee kaikkia tuotteita."
+  },
+  {
     "versio": "1.51",
     "pvm": "26.12.2026",
     "kuvaus": "Bisonloki-tuotetyyppi: bison-/mikrolokikaistaleet (12 kpl/arkki) myyntiin omana tuoteluokkanaan. Tilausrivi = nimimerkki + arkki määrä + malli (vaaka/pysty) — mallivalinta tuotesivun rivieditorissa, malli kulkee koriin, tilaukseen, kuittiin, sähköposteihin ja adminiin asti. Vihkotiedostot-automaatio generoi jokaiselle nimimerkki+malli-parille oman valmiin tulosteen (nimimerkki ja QR-koodit täytettynä pohjaan), tulostusohje korostaa pakollista 100% tulostuskokoa. Adminin muokkausmodaali säilyttää mallin. Lisäksi varmuuskorjaus: undefined-arvoiset kentät siivotaan tilauksesta ennen Firestore-tallennusta — ilman tätä valinnaiset kentät (summa/malli) olisivat voineet kaataa tallennuksen."

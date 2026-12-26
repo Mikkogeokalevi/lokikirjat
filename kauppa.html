@@ -282,25 +282,11 @@ function esc(t) {
 /* vihkon tuotekuvat johdetaan myynnissa olevien paperien kuvista —
    yksi syotto (paperin kuva adminissa) riittaa kaikkialle: paperinvalinta,
    hinnasto, tuotekortti. loppunut/piilotettu vari putoaa automaattisesti pois. */
-function vihkonPaperiKuvat() {
-  const lista = [];
-  (ASETUKSET.paperit || []).filter(paperiMyynnissa).forEach(p => {
-    if (p.kuva && !lista.includes(p.kuva)) lista.push(p.kuva);
-  });
-  return lista;
-}
-
 /* --- Tuotegridi etusivulle --- */
 function piirraTuoteGridi() {
   const nakyvat = ASETUKSET.tuotteet.filter(t => !t.piilossa);
   $('tuoteGridi').innerHTML = nakyvat.map(t => {
     let kuvatLista = t.kuvat && t.kuvat.length ? t.kuvat : (t.kuva ? [t.kuva] : []);
-    if (t.tyyppi === 'vihko') {
-      // vihkon kuvakierto seuraa automaattisesti myynnissa olevia papereita:
-      // loppunut tai piilotettu vari ei nay kortissa — kuvat syotetaan vain papeririveille
-      const paperiKuvat = vihkonPaperiKuvat();
-      if (paperiKuvat.length) kuvatLista = paperiKuvat;
-    }
     const kuvat = suodataLogoKuvat(kuvatLista, ASETUKSET.logoKaytossa);
     const kuvaHtml = kuvat.length
       ? `<div class="tk-kuvat">${kuvat.map((k, i) => `<img src="${esc(k)}" alt="${esc(t.nimi)}"${i === 0 ? ' class="nakyvissa"' : ''} onerror="this.remove()">`).join('')}</div>`
@@ -339,11 +325,7 @@ function piirraHinnasto() {
   const paperi = oletusPaperi();
   const paperiSelite = paperi ? ` (${paperi.nimi})` : '';
   $('hintaRivit').innerHTML = nakyvat.map(t => {
-    let eka = t.kuvat && t.kuvat.length ? t.kuvat[0] : (t.kuva || '');
-    if (t.tyyppi === 'vihko') {
-      const pk = vihkonPaperiKuvat();
-      if (pk.length) eka = pk[0];
-    }
+    const eka = t.kuvat && t.kuvat.length ? t.kuvat[0] : (t.kuva || '');
     const kuva = eka ? `<img class="hinnasto-tn" src="${esc(eka)}" alt="" onerror="this.remove()">` : '';
     const hintaT = t.summat && t.summat.length
       ? EUR.format(Math.min(...t.summat)) + ' – ' + EUR.format(Math.max(...t.summat))
