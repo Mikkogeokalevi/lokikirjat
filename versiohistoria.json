@@ -2,7 +2,7 @@
  {
   "versio": "1.55",
   "pvm": "26.12.2026",
-  "kuvaus": "Nimimerkin fonttivalinta — asiakas valitsee tuotesivulla nimimerkkinsä fontin viidestä vaihtoehdosta (Perus/Kirjoituskone/Käsiala/Tiivis/Näyttävä) ja näkee jokaisen livenä omalla nimimerkillään. Fontti kulkee koriin, tilaukseen, kuittiin ja adminin tilauskortille asti. Kaikkiin neljään tulostuspohjaan (vihko, lokipaperi, bison vaaka+pysty) fonttivalitsin ja automaattinen tekstin sovitus valitulla fontilla. Vihkotiedostot-automaatio upottaa valitun fontin base64:na generoituihin tiedostoihin — ne toimivat itsenäisesti ilman fonttikansiota. Fontit ovat OFL-lisensoituja ja sisältävät äöå-merkit."
+  "kuvaus": "Nimimerkin fonttivalinta — asiakas valitsee tuotesivulla nimimerkkinsä fontin kahdeksasta vaihtoehdosta (Perus/Kirjoituskone/Käsiala/Tiivis/Näyttävä/Kaunokirjoitus/Tyylikäs/Sapluuna) ja näkee jokaisen livenä omalla nimimerkillään. Fontti kulkee koriin, tilaukseen, kuittiin ja adminin tilauskortille asti. Kaikkiin neljään tulostuspohjaan (vihko, lokipaperi, bison vaaka+pysty) fonttivalitsin ja automaattinen tekstin sovitus valitulla fontilla. Vihkotiedostot-automaatio upottaa valitun fontin base64:na generoituihin tiedostoihin — ne toimivat itsenäisesti ilman fonttikansiota. Fontit ovat OFL-lisensoituja ja sisältävät äöå-merkit oikeina glyyfeinä."
  },
  {
   "versio": "1.54",

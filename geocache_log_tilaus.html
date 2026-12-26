@@ -9,6 +9,9 @@
 @font-face { font-family:'FonttiKasiala'; src:url('fontit/caveat-700.woff2') format('woff2'); font-display:swap; }
 @font-face { font-family:'FonttiTiivis'; src:url('fontit/oswald-600.woff2') format('woff2'); font-display:swap; }
 @font-face { font-family:'FonttiNayttava'; src:url('fontit/bungee.woff2') format('woff2'); font-display:swap; }
+@font-face { font-family:'FonttiKaunokirjoitus'; src:url('fontit/dancing-script-700.woff2') format('woff2'); font-display:swap; }
+@font-face { font-family:'FonttiTyylikas'; src:url('fontit/playfair-display-700.woff2') format('woff2'); font-display:swap; }
+@font-face { font-family:'FonttiSapluuna'; src:url('fontit/saira-stencil-one.woff2') format('woff2'); font-display:swap; }
   body { font-family: Helvetica, Arial, sans-serif; background: #f0f0f0; }
 
   #controls {
@@ -134,6 +137,9 @@
           <option value="kasiala">Käsiala</option>
           <option value="tiivis">Tiivis</option>
           <option value="nayttava">Näyttävä</option>
+          <option value="kaunokirjoitus">Kaunokirjoitus</option>
+          <option value="tyylikas">Tyylikäs</option>
+          <option value="sapluuna">Sapluuna</option>
         </select>
       </label>
     </div>
@@ -242,7 +248,10 @@ function render() {
     kirjoituskone: { css: "'FonttiKirjoituskone', 'Courier New', monospace" },
     kasiala: { css: "'FonttiKasiala', cursive" },
     tiivis: { css: "'FonttiTiivis', 'Arial Narrow', sans-serif" },
-    nayttava: { css: "'FonttiNayttava', 'Arial Black', sans-serif" }
+    nayttava: { css: "'FonttiNayttava', 'Arial Black', sans-serif" },
+    kaunokirjoitus: { css: "'FonttiKaunokirjoitus', cursive" },
+    tyylikas: { css: "'FonttiTyylikas', Georgia, serif" },
+    sapluuna: { css: "'FonttiSapluuna', Impact, sans-serif" }
   };
   var fonttiEl = document.getElementById('fontti');
   var fonttiId = fonttiEl ? fonttiEl.value : 'perus';
@@ -435,6 +444,12 @@ document.getElementById('controls').addEventListener('change', saveState);
 
 restoreState();
 render();
+// fonttien esihaku — muuten ne latautuvat vasta ensimmaisen kaytón jalkeen eika renderointi ehdi nähda niita
+if (document.fonts && document.fonts.load) {
+  ['FonttiKirjoituskone', 'FonttiKasiala', 'FonttiTiivis', 'FonttiNayttava', 'FonttiKaunokirjoitus', 'FonttiTyylikas', 'FonttiSapluuna'].forEach(function(perhe) {
+    document.fonts.load('100px ' + perhe).catch(function() {});
+  });
+}
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() { render(); });
 </script>
 </body>

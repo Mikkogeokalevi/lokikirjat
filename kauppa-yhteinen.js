@@ -380,6 +380,9 @@ export const FONTTI_VALINNAT = [
   { id: 'kasiala', nimi: 'Käsiala', css: "'FonttiKasiala', cursive", tiedosto: 'fontit/caveat-700.woff2', perhe: 'FonttiKasiala' },
   { id: 'tiivis', nimi: 'Tiivis', css: "'FonttiTiivis', 'Arial Narrow', sans-serif", tiedosto: 'fontit/oswald-600.woff2', perhe: 'FonttiTiivis' },
   { id: 'nayttava', nimi: 'Näyttävä', css: "'FonttiNayttava', 'Arial Black', sans-serif", tiedosto: 'fontit/bungee.woff2', perhe: 'FonttiNayttava' },
+  { id: 'kaunokirjoitus', nimi: 'Kaunokirjoitus', css: "'FonttiKaunokirjoitus', cursive", tiedosto: 'fontit/dancing-script-700.woff2', perhe: 'FonttiKaunokirjoitus' },
+  { id: 'tyylikas', nimi: 'Tyylikäs', css: "'FonttiTyylikas', Georgia, serif", tiedosto: 'fontit/playfair-display-700.woff2', perhe: 'FonttiTyylikas' },
+  { id: 'sapluuna', nimi: 'Sapluuna', css: "'FonttiSapluuna', Impact, sans-serif", tiedosto: 'fontit/saira-stencil-one.woff2', perhe: 'FonttiSapluuna' },
 ];
 
 export function fonttiValinta(id) {
