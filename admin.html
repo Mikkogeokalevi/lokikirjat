@@ -1909,9 +1909,14 @@ function piirraTilaukset() {
       const osanNimi = osaNimi(osa, tuotteetKorttiin);
       const osanTyyppi = osaTyyppi(osa, tuotteetKorttiin);
       if (!tyyppiKayttaaPaperia(osanTyyppi)) {
-        // paperiton erä (lahjakortti tms.) — arvo ja määrä selvillä, ei tuotantotietoja
-        const arvoT = Number(osa.summa) > 0 ? ` — arvo ${EUR.format(osa.summa)}` : '';
-        return `<div style="font-size:.8rem;font-weight:700;color:#7a4a00;margin-top:5px;background:#fdf6e0;padding:3px 6px;border-radius:4px">${esc(osanNimi)}${arvoT} — ${osa.maara} kpl · käsitellään käsin</div>`;
+        // paperiton erä (lahjakortti tms.) — sama rakenne kuin muilla erillä:
+        // otsikko + arvo/määrä-rivi + lahjatiedot erän yhteydessä (keltaisella koska manuaalista työtä)
+        const arvoT = Number(osa.summa) > 0 ? `arvo ${EUR.format(osa.summa)}` : 'lahjakortti';
+        const riviT = `<div class="tv-rivi"><span>${esc(arvoT)}</span><span>${osa.maara} kpl</span></div>`;
+        const lahjaT = (t.lahjaKenelle || t.lahjaKenelta)
+          ? `<div style="font-size:.8rem;background:#fdf6e0;padding:3px 6px;border-radius:4px;margin-top:2px"><strong>Kenelle:</strong> ${esc(t.lahjaKenelle || '—')} &nbsp;·&nbsp; <strong>keneltä:</strong> ${esc(t.lahjaKenelta || '—')}</div>`
+          : '';
+        return `<div style="font-size:.8rem;font-weight:700;color:var(--vihrea-tumma);margin-top:5px">${esc(osanNimi)} — käsitellään käsin (ei tulostustiedostoa)</div>${riviT}${lahjaT}`;
       }
       const kansiT = osa.kansityyppi === 'logo' ? 'logokansi — ' + (t.logoTiedot || 'kuva tulossa') : 'tekstikansi';
       // paperi eräkohtaisesti — vanhoissa tilauksissa tilauksen yhteinen, muuten oletus

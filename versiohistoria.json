@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.54",
+    "pvm": "26.12.2026",
+    "kuvaus": "Adminin tilauskortin lahjakortti-erä näkyy nyt samassa rakenteessa kuin muut erät: tuoteotsikko, arvo+määrä-rivi ja — mikä tärkeintä — kenelle/keneltä-tiedot ovat nyt erän yhteydessä tuotannon kohdalla (keltainen korostus), ei vain kortin alalaidan tilauskenoissa."
+  },
+  {
     "versio": "1.53",
     "pvm": "26.12.2026",
     "kuvaus": "Lokipaperin käsittelyohjeeseen leikkausmuistutus: arkit leikataan kahtia ennen postitusta koska asiakas saa jatkossa valmiiksi leikatut lehdet (aiemmin asiakas leikkasi itse). Tuotteen asiakastekstit päivitetään adminissa vastaavasti — yksi tilausyksikkö = 2 valmista lehteä."
