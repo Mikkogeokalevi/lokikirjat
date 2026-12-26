@@ -169,6 +169,7 @@
       <button type="button" class="lisaa-rivi" id="lisaaRivi">+ lisää toinen nimimerkki</button>
       <div class="vinkki">Kirjoita nimimerkki täsmälleen oikealla kirjainkoolla — esim. <em>mikkokalevi</em> tulostuu pienillä. Halutessasi useita eri nimimerkkejä: lisää erä koriin, palaa sitten tälle sivulle ja lisää toinen.</div>
       <div class="vinkki piilotettu" id="bisonVinkki"><strong>1 arkki = 12 kaistaletta</strong> samalla nimimerkällä ja mallilla. Valitse jokaiselle riville malli: <strong>vaaka</strong> = rivit kaistaleen pituussuunnassa, <strong>pysty</strong> = rivit kaistaleen poikki (kaupallisten bison-lokien malli). Eri riveillä voi olla eri nimimerkki ja eri malli.</div>
+      <div class="vinkki piilotettu" id="mikrovihkoVinkki"><strong>1 kpl = 1 valmis vihko</strong> — 25 sivua (35×50 mm), noin 430 kirjauspaikkaa. Saat vihkon valmiina: leikattuna ja nitottuna yläreunasta. Useampi vihko samalle kätkölle tai eri kätköille? Säädä määrää tai lisää eri nimimerkki erikseen.</div>
     </div>
 
     <div id="fonttiOsio" class="piilotettu">
@@ -305,7 +306,7 @@ function lisaaNimirivi(nimi = '', maara = 1, malli = 'vaaka') {
   div.innerHTML = `<input type="text" class="rivi-nimi" maxlength="40" placeholder="nimimerkki" value="${nimi}">
     ${malliHtml}
     <input type="number" class="rivi-maara" min="1" max="200" value="${maara}">
-    <span class="kpl-teksti">${onBison() ? 'arkkia' : 'kpl'}</span>
+    <span class="kpl-teksti">${onBison() ? 'arkkia' : tuote.tyyppi === 'mikrovihko' ? 'vihkoa' : 'kpl'}</span>
     <button type="button" class="poista-rivi" title="poista rivi">×</button>`;
   div.querySelector('.poista-rivi').addEventListener('click', () => {
     if (document.querySelectorAll('.nimirivi').length > 1) { div.remove(); paivitaEra(); }
@@ -474,6 +475,7 @@ function piirraTuote() {
   // bisonloki: rivit tarvitsevat mallivalitsimen — jos rakenne ei vastaa tuotetyyppiä,
   // rakennetaan rivit uudelleen säilyttäen jo syötetyt arvot
   $('bisonVinkki').classList.toggle('piilotettu', tuote.tyyppi !== 'bisonloki');
+  $('mikrovihkoVinkki').classList.toggle('piilotettu', tuote.tyyppi !== 'mikrovihko');
   const ekaRivi = document.querySelector('.nimirivi');
   const rakenneOk = ekaRivi && (!!ekaRivi.querySelector('.rivi-malli')) === (tuote.tyyppi === 'bisonloki');
   if (!rakenneOk) {

@@ -101,6 +101,9 @@ export function yhdistaVarastoSaldot(paperit, saldot) {
    bisonloki:  bison-/mikrolokikaistaleet — geocache_bisonloki(_pysty).html -pohjat,
                1 tiedosto per nimimerkki+malli — rivilla on malli-kentta (vaaka/pysty),
                1 kpl = yksi arkki = 12 kaistaletta samalla nimimerkilla
+   mikrovihko: mikrolokivihko 35x50mm — geocache_mikrovihko.html -pohja, 1 tiedosto per nimimerkki,
+               1 kpl = yksi arkki = 25 sivua = yksi vihko — sidonta ylareunasta, tuotteistettu
+               PYSTY-versiona (vaaka-valitsin on vain tyokalupohjassa)
    lahjakortti: ei tuotantoputkea — kortti tulostetaan kasin generaattorilla ja
                 koodi luodaan adminissa; ei nimimerkki-/kansi-/paperivalintoja
    Uudet tuotteet valitsevat naista — taysin uusi tuotantotyyppi vaatii aina myos koodia. */
@@ -108,13 +111,14 @@ export const TUOTETYYPIT = {
   vihko: 'vihko',
   lokipaperi: 'lokipaperi',
   bisonloki: 'bisonloki',
+  mikrovihko: 'mikrovihko',
   lahjakortti: 'lahjakortti',
 };
 
 /* paperivalinta ja varastoseuranta koskevat vain vihko-putken tuotteita —
    lahjakortti tms. tulostetaan omalla tyokulullaan eika varastoa kuluteta */
 export function tyyppiKayttaaPaperia(tyyppi) {
-  return tyyppi === 'vihko' || tyyppi === 'lokipaperi' || tyyppi === 'bisonloki';
+  return tyyppi === 'vihko' || tyyppi === 'lokipaperi' || tyyppi === 'bisonloki' || tyyppi === 'mikrovihko';
 }
 
 /* --- Viitenumerot — virallinen suomalainen pankkiviite ---
@@ -217,7 +221,7 @@ export function normalisoiTuote(t) {
     hinta: Number(t.hinta) || 0,
     lyhytKuvaus: String(t.lyhytKuvaus || ''),
     kuva: String(t.kuva || ''),
-    tyyppi: ['vihko', 'lokipaperi', 'bisonloki', 'lahjakortti'].includes(t.tyyppi) ? t.tyyppi : 'vihko',
+    tyyppi: ['vihko', 'lokipaperi', 'bisonloki', 'mikrovihko', 'lahjakortti'].includes(t.tyyppi) ? t.tyyppi : 'vihko',
     nimimerkki: t.nimimerkki !== false,
     kansi: t.kansi !== false,
     piilossa: t.piilossa === true,

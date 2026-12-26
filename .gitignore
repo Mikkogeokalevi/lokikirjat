@@ -11,3 +11,13 @@
 *.txt
 # robots.txt ja sitemap.xml ovat poikkeus — ne KUULUVAT julkaisuun (SEO)
 !robots.txt
+
+# Tuotantopohjat EIVAT ole julkisia — ne ovat kaupan "reseptit" jolla kuka tahansa
+# voisi tulostaa omat vihkonsa ilmaiseksi. Ne luetaan vt-generoinnissa suoraan
+# koneen levylta kansiovalitsimella (File System Access API) eika niita saa
+# koskaan palauttaa julkaisuun. Jos uusi tuotantopohja lisataan, lisaa se TAHAN.
+geocache_log_tilaus.html
+geocache_lokipaperi.html
+geocache_bisonloki.html
+geocache_bisonloki_pysty.html
+geocache_mikrovihko.html

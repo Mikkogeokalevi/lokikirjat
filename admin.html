@@ -1302,6 +1302,54 @@ async function vtHaeKahva() {
   return h;
 }
 
+/* --- Tuotantopohjien luku koneen levyltä (suojaus v1.56) ---
+   Pohjat ovat kaupan "reseptit" — julkisena kuka tahansa voisi tulostaa omat vihkonsa
+   ilmaiseksi. Siksi ne EIVAT ole palvelimella (gitignore estää julkaisun) vaan
+   generointi lukee ne suoraan levyltä File System Access API:lla. Kahva tallentuu
+   IndexedDB:hen samoin kuin tuloskansion — kysytään kerran, lupa uusitaan istunnoittain. */
+async function vtHaeTallennettuPohjaKahva() {
+  try {
+    const db = await vtIdb();
+    return await new Promise(resolve => {
+      const req = db.transaction('kahvat', 'readonly').objectStore('kahvat').get('pohjat');
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (e) { return null; }
+}
+async function vtTallennaPohjaKahva(h) {
+  try {
+    const db = await vtIdb();
+    await new Promise(resolve => {
+      const tx = db.transaction('kahvat', 'readwrite');
+      tx.objectStore('kahvat').put(h, 'pohjat');
+      tx.oncomplete = resolve;
+      tx.onerror = resolve;
+    });
+  } catch (e) {}
+}
+/* palauttaa kahvan kun lupa on kunnossa — null jos kansiota ei ole koskaan valittu
+   tai lupa evätty (silloin näytetään ohjemodaali jonka nappi avaa valitsimen) */
+async function vtHaePohjaKahva() {
+  const tallennettu = await vtHaeTallennettuPohjaKahva();
+  if (tallennettu) {
+    try {
+      if (await tallennettu.queryPermission({ mode: 'read' }) === 'granted') return tallennettu;
+      if (await tallennettu.requestPermission({ mode: 'read' }) === 'granted') return tallennettu;
+    } catch (e) {}
+  }
+  return null; // ei tallennettua tai lupa evätty — ohjemodaali näytetään kutsussa
+}
+async function vtLuePohja(kansio, tiedosto) {
+  try {
+    const fh = await kansio.getFileHandle(tiedosto);
+    const f = await fh.getFile();
+    return await f.text();
+  } catch (e) {
+    throw new Error('POHJA PUUTTUU: ' + tiedosto);
+  }
+}
+
 function vtSiistiNimi(x) {
   const tulos = String(x || 'tilaus')
     .replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/å/g, 'a')
@@ -1412,6 +1460,13 @@ function vtTulostusOhje(t) {
         osa.rivit.map(r => esc(r.nimimerkki) + ' (' + (r.malli === 'pysty' ? 'pysty' : 'vaaka') + ') — ' + r.maara + ' arkkia').join(' · ') +
         ' — jokainen arkki sisältää 12 kaistaletta samalla nimimerkällä. <strong>TULOSTA AINA 100% KOOSSA</strong> kaksipuolisena (pitkän reunan yli) — ei sovitusta, mitat muuten muuttuvat!</div>';
     }
+    if (tyyppiOsa === 'mikrovihko') {
+      const paperiOsaM = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
+      const fonttiM = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
+      return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaM) + fonttiM + ':</strong> ' +
+        osa.rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' vihkoa').join(' · ') +
+        ' — yksi arkki = yksi 25-sivuinen vihko. <strong>TULOSTA AINA 100% KOOSSA</strong> kaksipuolisena (pitkän reunan yli) — ei sovitusta! Leikkaa sivut kaikkia viivoja pitkin, kootaan järjestykseen (sivu 1 = kansi) ja nidotaan YLÄREUNASTA — asiakas saa valmiin vihkon.</div>';
+    }
     if (tyyppiOsa === 'lokipaperi') {
       const paperiOsaLp = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
       const fonttiLp = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
@@ -1515,21 +1570,75 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
     const tuotteet = (asetuksetData && asetuksetData.tuotteet) || [];
     // pohjat ladatan vain niita tyyppeja varten joita tilauksessa on
     const tyypit = [...new Set(osat.map(o => osaTyyppi(o, tuotteet)))].filter(tyyppiKayttaaPaperia);
-    const pohjat = {};
-    for (const tyyppi of tyypit) {
-      if (tyyppi === 'bisonloki') {
-        // kaksi pohjaa — rivi kohtainen malli valitsee kumman kanssa taytetaan
-        for (const [avain, tiedosto] of [['bisonloki_vaaka', 'geocache_bisonloki.html'], ['bisonloki_pysty', 'geocache_bisonloki_pysty.html']]) {
-          const vastaus = await fetch(tiedosto);
-          if (!vastaus.ok) throw new Error('pohjan haku epäonnistui: ' + tiedosto);
-          pohjat[avain] = await vastaus.text();
-        }
-        continue;
+    // pohjat luetaan levyltä kansiovalitsimen kautta — niitä ei ole palvelimella (suojaus)
+    let pohjaKansio = await vtHaePohjaKahva();
+    if (!pohjaKansio) {
+      // kahvaa ei ole tai lupa evätty/vanhentunut — ohjemodaali jonka nappi ratkaisee (user gesture)
+      const onTallennettu = !!(await vtHaeTallennettuPohjaKahva());
+      if (onTallennettu) {
+        // kansio on valittu aiemmin — vain lukulupa pitää uusia klikkauksella
+        vtNaytaModaali('<div class="vt-ohje"><strong>Tuotantopohjien lukulupa tarvitaan uudelleen.</strong><br><br>' +
+          'Selain pyytää lupaa istunnoittain — kansiotasi ei tarvitse valita uudelleen.</div>' +
+          '<div style="margin-top:12px"><button class="viesti-nappi" id="vtPohjaValinta">myönnä lukulupa</button></div>');
+      } else {
+        vtNaytaModaali('<div class="vt-ohje"><strong>Tuotantopohjat luetaan koneeltasi — kertaluonteinen kansiovalinta.</strong><br><br>' +
+          'Pohjatiedostoja ei ole enää palvelimella — ne ovat kaupan reseptit eivätkä saa olla julkisia. ' +
+          'Generointi lukee ne suoraan koneeltasi.<br><br>' +
+          'Valitse seuraavaksi kansio <strong>Documents\\lokikirja\\tilaussivu</strong>. ' +
+          'Valinta muistetaan — myöhemmin generointi käynnistyy suoraan ja selain saattaa vain kysyä lukuluvan uudelleen.</div>' +
+          '<div style="margin-top:12px"><button class="viesti-nappi" id="vtPohjaValinta">valitse tilaussivu-kansio</button></div>');
       }
-      const tiedosto = tyyppi === 'lokipaperi' ? 'geocache_lokipaperi.html' : 'geocache_log_tilaus.html';
-      const vastaus = await fetch(tiedosto);
-      if (!vastaus.ok) throw new Error('pohjan haku epäonnistui: ' + tiedosto);
-      pohjat[tyyppi] = await vastaus.text();
+      $('vtPohjaValinta').addEventListener('click', async () => {
+        try {
+          const tallennettu = await vtHaeTallennettuPohjaKahva();
+          if (tallennettu) {
+            // kahva on jo — kysytään vain lupa uudelleen tämän klikkauksen turvin
+            if (await tallennettu.requestPermission({ mode: 'read' }) === 'granted') {
+              vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi);
+              return;
+            }
+          }
+          const h = await window.showDirectoryPicker({ mode: 'read', id: 'lokivihkot-pohjat' });
+          await vtTallennaPohjaKahva(h);
+          vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi);
+        } catch (e) {
+          $('vtTausta').style.display = 'none'; // käyttäjä perui — suljetaan modaali
+        }
+      });
+      return;
+    }
+    const pohjat = {};
+    try {
+      for (const tyyppi of tyypit) {
+        if (tyyppi === 'bisonloki') {
+          // kaksi pohjaa — rivi kohtainen malli valitsee kumman kanssa taytetaan
+          for (const [avain, tiedosto] of [['bisonloki_vaaka', 'geocache_bisonloki.html'], ['bisonloki_pysty', 'geocache_bisonloki_pysty.html']]) {
+            pohjat[avain] = await vtLuePohja(pohjaKansio, tiedosto);
+          }
+          continue;
+        }
+        const tiedosto = tyyppi === 'lokipaperi' ? 'geocache_lokipaperi.html' : tyyppi === 'mikrovihko' ? 'geocache_mikrovihko.html' : 'geocache_log_tilaus.html';
+        pohjat[tyyppi] = await vtLuePohja(pohjaKansio, tiedosto);
+      }
+    } catch (e) {
+      // pohja puuttuu — todennäköisesti väärä kansio valittuna: tarjotaan uusivalinta
+      if (String(e.message || '').indexOf('POHJA PUUTTUU') === 0) {
+        vtNaytaModaali('<div class="vt-varo"><strong>' + esc(e.message) + '</strong><br><br>' +
+          'Valitsemassasi kansiossa ei ole kaikkia tuotantopohjia — todennäköisesti valitsit vääriä kansiota. ' +
+          'Oikea kansio on <strong>Documents\\lokikirja\\tilaussivu</strong>.</div>' +
+          '<div style="margin-top:12px"><button class="viesti-nappi" id="vtPohjaUusi">valitse kansio uudelleen</button></div>');
+        $('vtPohjaUusi').addEventListener('click', async () => {
+          try {
+            const h = await window.showDirectoryPicker({ mode: 'read', id: 'lokivihkot-pohjat' });
+            await vtTallennaPohjaKahva(h);
+            vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi);
+          } catch (e2) {
+            $('vtTausta').style.display = 'none';
+          }
+        });
+        return;
+      }
+      throw e;
     }
     // fonttien esihaku — upotetaan generoituihin tiedostoihin joissa ei-perus-fontti kaytossa
     const fonttiUpotukset = {};
@@ -1566,6 +1675,20 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
             fontti: osa.fontti || 'perus', fonttiUpotus: fonttiUpotukset[osa.fontti] || null
           });
           const tn = vtSiistiNimi(pari.nimimerkki) + '_bisonloki_' + pari.malli + '.html';
+          await vtKirjoita(alakansio, tn, html);
+          try { await alakansio.removeEntry(tn.replace(/\.html$/, '.pdf')); } catch (e) {}
+          maara++;
+        }
+      } else if (tyyppi === 'mikrovihko') {
+        // yksi tiedosto per nimimerkki — ankkurit samat kuin bisonlokissa joten sama taytto kelpaa
+        for (const nimi of uniikit) {
+          const html = vtTaytaBisonloki(pohja, {
+            nimi,
+            coverMode: osaLogo ? 'kuva' : 'teksti',
+            coverImage: osaLogo ? coverImage : '',
+            fontti: osa.fontti || 'perus', fonttiUpotus: fonttiUpotukset[osa.fontti] || null
+          });
+          const tn = vtSiistiNimi(nimi) + '_mikrovihko.html';
           await vtKirjoita(alakansio, tn, html);
           try { await alakansio.removeEntry(tn.replace(/\.html$/, '.pdf')); } catch (e) {}
           maara++;
@@ -2341,6 +2464,7 @@ function lisaaTuoteRivi(t, avoinna = true) {
           <option value="vihko"${t.tyyppi === 'vihko' ? ' selected' : ''}>nidottu lokivihko</option>
           <option value="lokipaperi"${t.tyyppi === 'lokipaperi' ? ' selected' : ''}>lokipaperi</option>
           <option value="bisonloki"${t.tyyppi === 'bisonloki' ? ' selected' : ''}>bisonloki (mikrokaistaleet — 12kpl/arkki)</option>
+          <option value="mikrovihko"${t.tyyppi === 'mikrovihko' ? ' selected' : ''}>mikrovihko (mikrolokivihko 35×50 — 25 sivua/arkki)</option>
           <option value="lahjakortti"${t.tyyppi === 'lahjakortti' ? ' selected' : ''}>lahjakortti (ei tuotantoputkea)</option>
         </select></div>
       </div>
