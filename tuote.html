@@ -306,7 +306,7 @@ function lisaaNimirivi(nimi = '', maara = 1, malli = 'vaaka') {
   div.innerHTML = `<input type="text" class="rivi-nimi" maxlength="40" placeholder="nimimerkki" value="${nimi}">
     ${malliHtml}
     <input type="number" class="rivi-maara" min="1" max="200" value="${maara}">
-    <span class="kpl-teksti">${onBison() ? 'arkkia' : tuote.tyyppi === 'mikrovihko' ? 'vihkoa' : 'kpl'}</span>
+    <span class="kpl-teksti">${onBison() ? 'arkkia' : (tuote && tuote.tyyppi === 'mikrovihko') ? 'vihkoa' : 'kpl'}</span>
     <button type="button" class="poista-rivi" title="poista rivi">×</button>`;
   div.querySelector('.poista-rivi').addEventListener('click', () => {
     if (document.querySelectorAll('.nimirivi').length > 1) { div.remove(); paivitaEra(); }
@@ -476,6 +476,8 @@ function piirraTuote() {
   // rakennetaan rivit uudelleen säilyttäen jo syötetyt arvot
   $('bisonVinkki').classList.toggle('piilotettu', tuote.tyyppi !== 'bisonloki');
   $('mikrovihkoVinkki').classList.toggle('piilotettu', tuote.tyyppi !== 'mikrovihko');
+  // yksikkoteksti rivien peraan — rivit voivat olla luotu ennen tuotteen latautumista
+  document.querySelectorAll('.kpl-teksti').forEach(el => { el.textContent = tuote.tyyppi === 'mikrovihko' ? 'vihkoa' : tuote.tyyppi === 'bisonloki' ? 'arkkia' : 'kpl'; });
   const ekaRivi = document.querySelector('.nimirivi');
   const rakenneOk = ekaRivi && (!!ekaRivi.querySelector('.rivi-malli')) === (tuote.tyyppi === 'bisonloki');
   if (!rakenneOk) {
