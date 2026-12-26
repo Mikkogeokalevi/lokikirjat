@@ -217,7 +217,44 @@ const A4_W = 210 - PAD_LEFT - PAD_RIGHT;
 const A4_H = 297 - PAD_TOP - PAD_BOTTOM - HEADER_H;
 
 // Takakannen tiivistetty infoteksti (viimeinen liuska, poikittain)
-const INFO_TEXT = "Tämä rasia ei ole roska — älä siirrä tai tuhoa sitä. Geokätköily on maailmanlaajuinen harrastus, jossa rasioita etsitään satelliittipaikannuksella. Kirjoita vierailustasi vihkoon (nimi, pvm), sulje rasia huolella ja piilota ennalleen. Kiinnostuitko? Skannaa QR-koodi — harrastus on ilmainen!";
+// pehmo-tavuviivat (\u00AD) pitkiin suomenkielisiin sanoihin — näkyvät vain jos sana
+// katkeaa rivin lopussa. selaimen hyphens:auto EI tue suomea (testattu), siksi käsin tavutettu.
+// OPPI: tavutuspisteet ovat suomen tavusääntöjen mukaan — yksi konsonantti siirtyy seuraavaan
+// tavuun, konsonanttiryhmästä vain viimeinen; diftongot eivät katkea.
+function tavutaTeksti(teksti) {
+  var TAVUT = {
+    'satelliittipaikannuksella': 'sa|tel|liit|ti|pai|kan|nuk|sel|la',
+    'maailmanlaajuinen': 'maa|il|man|laa|jui|nen',
+    'geokätköily': 'ge|o|kät|köi|ly',
+    'kiinnostuitko': 'kiin|nos|tuit|ko',
+    'vierailustasi': 'vie|rai|lus|ta|si',
+    'rasioita': 'ra|si|oi|ta',
+    'kirjoita': 'kir|joi|ta',
+    'harrastus': 'har|ras|tus',
+    'ennalleen': 'en|nal|leen',
+    'etsitään': 'et|si|tään',
+    'huolella': 'huo|lel|la',
+    'paperiin': 'pa|pe|riin',
+    'vihkoon': 'vih|koon',
+    'piilota': 'pii|lo|ta',
+    'ilmainen': 'il|mai|nen',
+    'skannaa': 'skan|naa',
+    'siirrä': 'siir|rä'
+  };
+  var SHY = '\u00AD';
+  var tulos = teksti;
+  // pisimmät ensin — lyhyempi sana voi olla osa pidempää (rasia ⊂ rasioita)
+  Object.keys(TAVUT).sort(function(a, b) { return b.length - a.length; }).forEach(function(avain) {
+    var osat = TAVUT[avain].split('|');
+    tulos = tulos.split(avain).join(osat.join(SHY));
+    var isoAvain = avain.charAt(0).toUpperCase() + avain.slice(1);
+    var isoTavutettu = isoAvain.charAt(0) + osat[0].slice(1) + (osat.length > 1 ? SHY + osat.slice(1).join(SHY) : '');
+    tulos = tulos.split(isoAvain).join(isoTavutettu);
+  });
+  return tulos;
+}
+
+const INFO_TEXT = tavutaTeksti("Tämä rasia ei ole roska — älä siirrä tai tuhoa sitä. Geokätköily on maailmanlaajuinen harrastus, jossa rasioita etsitään satelliittipaikannuksella. Kirjoita vierailustasi vihkoon (nimi, pvm), sulje rasia huolella ja piilota ennalleen. Kiinnostuitko? Skannaa QR-koodi — harrastus on ilmainen!");
 
 document.getElementById('autoCount').addEventListener('change', function() {
   document.getElementById('stripCount').disabled = this.checked;
