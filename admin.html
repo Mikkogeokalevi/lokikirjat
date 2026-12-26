@@ -836,7 +836,7 @@ function piirraPoistetut() {
   }
   $('poistetutLista').innerHTML = poistetut.map(t => {
     const osatTeksti = tilausOsat(t).map(osa => {
-      const nimet = osa.rivit.map(r => `${r.nimimerkki} ×${r.maara}`).join(', ');
+      const nimet = osa.rivit.map(r => `${r.nimimerkki}${r.malli ? ' (' + r.malli + ')' : ''} ×${r.maara}`).join(', ');
       return `${osaNimi(osa, (asetuksetData && asetuksetData.tuotteet) || [])}: ${nimet}`;
     }).join(' · ');
     const poistoAika = (Array.isArray(t.historia) ? t.historia.find(e => e.vaihe === 'poistettu') : null);
@@ -1160,7 +1160,7 @@ function rakennaViesti(t, tyyppi) {
   const viiteT = viiteNakyvin(t.viite);
   const summaT = EUR.format(t.summa || 0);
   const rivitT = (t.rivit && t.rivit.length ? t.rivit : [{ nimimerkki: t.nimimerkki, maara: t.maara }])
-    .map(r => `- ${r.nimimerkki} — ${r.maara} kpl`).join('\n');
+    .map(r => `- ${r.nimimerkki}${r.malli ? ' (' + r.malli + ')' : ''} — ${r.maara} kpl`).join('\n');
   const kateinenMuistutus = t.maksutapa === 'käteinen' ? `\nMaksu käteisellä luovutuksen yhteydessä: ${summaT}.\n` : '';
   let aihe = '', teksti = '';
   if (tyyppi === 'maksu') {
@@ -1346,6 +1346,20 @@ function vtTaytaLokipaperi(pohja, o) {
   return x;
 }
 
+// bisonloki-pohjan taytto — sama kaava: nimimerkki brand-kenttaan, QR:t upotetaan,
+// localStorage-palautus poistetaan. Pohjia on kaksi (vaaka/pysty) — valinta tehdaan kutsujalla
+function vtTaytaBisonloki(pohja, o) {
+  let x = pohja;
+  x = x.replace('id="brand" value="Nimimerkki"', 'id="brand" value="' + vtEscAttr(o.nimi) + '"');
+  x = x.replace('<option value="teksti" selected>', '<option value="teksti">');
+  x = x.replace('<option value="' + o.coverMode + '">', '<option value="' + o.coverMode + '" selected>');
+  if (o.coverImage) x = x.replace('id="coverImage" value=""', 'id="coverImage" value="' + vtEscAttr(o.coverImage) + '"');
+  x = x.split('src="kuvat/geocaching_qr.png"').join('src="' + QR_GEO_U + '"');
+  x = x.split('src="kuvat/tilaa_qr.png"').join('src="' + QR_TILAA_U + '"');
+  x = x.replace('restoreState();', '');
+  return x;
+}
+
 // tulostusohje per osa — lokipaperi-tyypin erat tulostetaan nimimerkin maaran verran (1 tuloste = 2 lehtea),
 // vihko-tyypin erat niin ikään nimimerkin maaran verran jokaista tiedostotyyppia
 function vtTulostusOhje(t) {
@@ -1364,6 +1378,12 @@ function vtTulostusOhje(t) {
         : '';
       return '<div class="vt-kpl-rivi" style="background:#fdf6e0"><strong>' + esc(nimi) + arvoT + ' — ' + osa.maara + ' kpl:</strong> ' +
         'ei tulostustiedostoja — tulosta kortti lahjakortti-generaattorilla (tyokalut/lahjakortti.html) ja luo lunastuskoodi Kertakäyttökoodit-osiossa (eurotyyppi, saldo = kortin arvo).' + nimetT + pdfT + '</div>';
+    }
+    if (tyyppiOsa === 'bisonloki') {
+      const paperiOsaB = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
+      return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaB) + ':</strong> ' +
+        osa.rivit.map(r => esc(r.nimimerkki) + ' (' + (r.malli === 'pysty' ? 'pysty' : 'vaaka') + ') — ' + r.maara + ' arkkia').join(' · ') +
+        ' — jokainen arkki sisältää 12 kaistaletta samalla nimimerkällä. <strong>TULOSTA AINA 100% KOOSSA</strong> kaksipuolisena (pitkän reunan yli) — ei sovitusta, mitat muuten muuttuvat!</div>';
     }
     if (tyyppiOsa === 'lokipaperi') {
       const paperiOsaLp = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
@@ -1468,6 +1488,15 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
     const tyypit = [...new Set(osat.map(o => osaTyyppi(o, tuotteet)))].filter(tyyppiKayttaaPaperia);
     const pohjat = {};
     for (const tyyppi of tyypit) {
+      if (tyyppi === 'bisonloki') {
+        // kaksi pohjaa — rivi kohtainen malli valitsee kumman kanssa taytetaan
+        for (const [avain, tiedosto] of [['bisonloki_vaaka', 'geocache_bisonloki.html'], ['bisonloki_pysty', 'geocache_bisonloki_pysty.html']]) {
+          const vastaus = await fetch(tiedosto);
+          if (!vastaus.ok) throw new Error('pohjan haku epäonnistui: ' + tiedosto);
+          pohjat[avain] = await vastaus.text();
+        }
+        continue;
+      }
       const tiedosto = tyyppi === 'lokipaperi' ? 'geocache_lokipaperi.html' : 'geocache_log_tilaus.html';
       const vastaus = await fetch(tiedosto);
       if (!vastaus.ok) throw new Error('pohjan haku epäonnistui: ' + tiedosto);
@@ -1488,7 +1517,26 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
       const osaLogo = osa.kansityyppi === 'logo';
       const uniikit = [];
       osa.rivit.forEach(r => { if (r.nimimerkki && !uniikit.includes(r.nimimerkki)) uniikit.push(r.nimimerkki); });
-      if (tyyppi === 'lokipaperi') {
+      if (tyyppi === 'bisonloki') {
+        // yksi tiedosto per nimimerkki+malli — sama nimimerkki voi olla molemmilla malleilla
+        const parit = [];
+        osa.rivit.forEach(r => {
+          if (!r.nimimerkki) return;
+          const malli = r.malli === 'pysty' ? 'pysty' : 'vaaka';
+          if (!parit.some(x => x.nimimerkki === r.nimimerkki && x.malli === malli)) parit.push({ nimimerkki: r.nimimerkki, malli });
+        });
+        for (const pari of parit) {
+          const html = vtTaytaBisonloki(pohjat['bisonloki_' + pari.malli], {
+            nimi: pari.nimimerkki,
+            coverMode: osaLogo ? 'kuva' : 'teksti',
+            coverImage: osaLogo ? coverImage : ''
+          });
+          const tn = vtSiistiNimi(pari.nimimerkki) + '_bisonloki_' + pari.malli + '.html';
+          await vtKirjoita(alakansio, tn, html);
+          try { await alakansio.removeEntry(tn.replace(/\.html$/, '.pdf')); } catch (e) {}
+          maara++;
+        }
+      } else if (tyyppi === 'lokipaperi') {
         // yksi tiedosto per nimimerkki — molemmat puoliskot samalla nimella
         for (const nimi of uniikit) {
           const html = vtTaytaLokipaperi(pohja, {
@@ -1551,7 +1599,7 @@ function avaaKuittiIkkuna(t) {
       return `<tr><td colspan="2" style="padding-top:6px"><strong>${esc(osanNimi)}</strong>${arvoK}</td></tr><tr><td>&nbsp;&nbsp;lahjakortti</td><td class="oikea">${osa.maara} kpl</td></tr>`;
     }
     const kansiT = osa.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstillä';
-    const nimet = osa.rivit.map(r => `<tr><td>&nbsp;&nbsp;${esc(r.nimimerkki)}</td><td class="oikea">${r.maara} kpl</td></tr>`).join('');
+    const nimet = osa.rivit.map(r => `<tr><td>&nbsp;&nbsp;${esc(r.nimimerkki)}${r.malli ? ' (' + esc(r.malli) + ')' : ''}</td><td class="oikea">${r.maara} kpl</td></tr>`).join('');
     const paperiK = osaPaperiNimi(osa, t);
     return `<tr><td colspan="2" style="padding-top:6px"><strong>${esc(osanNimi)}</strong> — nimimerkki ${kansiT}${paperiK ? ' — paperi: ' + esc(paperiK) : ''}</td></tr>${nimet}`;
   }).join('');
@@ -1641,10 +1689,14 @@ function avaaKuittiIkkuna(t) {
 /* ---------- Tilauksen muokkaus ---------- */
 let muokattavaId = null;
 
-function mRiviHtml(nimi = '', maara = 1) {
+function mRiviHtml(nimi = '', maara = 1, malli) {
   const div = document.createElement('div');
   div.className = 'm-rivi';
+  const malliHtml = malli !== undefined
+    ? `<select class="m-malli" title="kaistaleen malli"><option value="vaaka"${malli !== 'pysty' ? ' selected' : ''}>vaaka</option><option value="pysty"${malli === 'pysty' ? ' selected' : ''}>pysty</option></select>`
+    : '';
   div.innerHTML = `<input type="text" placeholder="nimimerkki" value="${esc(nimi)}">
+    ${malliHtml}
     <input type="number" min="1" value="${maara}">
     <button type="button" class="poista-rivi" title="poista rivi">×</button>`;
   div.querySelector('.poista-rivi').addEventListener('click', () => {
@@ -1679,7 +1731,8 @@ function avaaMuokkaus(t) {
   $('mMoniosainenHuom').style.display = moniOsainen ? '' : 'none';
   const rivit = t.rivit && t.rivit.length ? t.rivit : [{ nimimerkki: t.nimimerkki, maara: t.maara }];
   $('mRivit').innerHTML = '';
-  rivit.forEach(r => $('mRivit').appendChild(mRiviHtml(r.nimimerkki, r.maara)));
+  const onBisonTilaus = !moniOsainen && Array.isArray(t.osat) && t.osat.length === 1 && t.osat[0].tyyppi === 'bisonloki';
+  rivit.forEach(r => $('mRivit').appendChild(mRiviHtml(r.nimimerkki, r.maara, onBisonTilaus ? (r.malli || 'vaaka') : undefined)));
   $('mNimi').value = t.nimi || '';
   $('mEmail').value = t.email || '';
   $('mPuhelin').value = t.puhelin || '';
@@ -1723,7 +1776,11 @@ function avaaMuokkaus(t) {
   $('muokkausTausta').style.display = 'flex';
 }
 
-$('mLisaaRivi').addEventListener('click', () => $('mRivit').appendChild(mRiviHtml()));
+$('mLisaaRivi').addEventListener('click', () => {
+  // bisonloki-tilauksen uusi rivi tarvitsee myos mallivalinnan — tunnistetaan olemassa olevista
+  const onBisonRivit = !!$('mRivit').querySelector('.m-malli');
+  $('mRivit').appendChild(mRiviHtml('', 1, onBisonRivit ? 'vaaka' : undefined));
+});
 $('mLisaaVaihe').addEventListener('click', () => {
   const t = tilaukset.find(x => x.id === muokattavaId);
   if (!t) return;
@@ -1735,10 +1792,15 @@ $('muokkausTausta').addEventListener('click', e => {
 });
 $('mTallenna').addEventListener('click', async () => {
   if (!muokattavaId) return;
-  const rivit = [...$('mRivit').children].map(div => ({
-    nimimerkki: div.querySelector('input[type=text]').value.trim(),
-    maara: Math.max(1, parseInt(div.querySelector('input[type=number]').value) || 1),
-  })).filter(r => r.nimimerkki);
+  const rivit = [...$('mRivit').children].map(div => {
+    const rr = {
+      nimimerkki: div.querySelector('input[type=text]').value.trim(),
+      maara: Math.max(1, parseInt(div.querySelector('input[type=number]').value) || 1),
+    };
+    const malliSel = div.querySelector('.m-malli');
+    if (malliSel) rr.malli = malliSel.value;
+    return rr;
+  }).filter(r => r.nimimerkki);
   const tilausNyt = tilaukset.find(x => x.id === muokattavaId);
   const moniOsainenTall = tilausNyt && Array.isArray(tilausNyt.osat) && tilausNyt.osat.length > 1;
   if (!moniOsainenTall && !rivit.length) { alert('Tilauksella pitää olla vähintään yksi nimimerkkirivi.'); return; }
@@ -1855,7 +1917,7 @@ function piirraTilaukset() {
       // paperi eräkohtaisesti — vanhoissa tilauksissa tilauksen yhteinen, muuten oletus
       const paperiNimi = osaPaperiNimi(osa, t) || 'normaali paperi';
       const paperiT = ` · <span style="color:#7a4a00">${esc(paperiNimi)}</span>`;
-      const nimet = osa.rivit.map(r => `<div class="tv-rivi"><span>${esc(r.nimimerkki)}</span><span>${r.maara} kpl</span></div>`).join('');
+      const nimet = osa.rivit.map(r => `<div class="tv-rivi"><span>${esc(r.nimimerkki)}${r.malli ? ' (' + esc(r.malli) + ')' : ''}</span><span>${r.maara} kpl</span></div>`).join('');
       return `<div style="font-size:.8rem;font-weight:700;color:var(--vihrea-tumma);margin-top:5px">${esc(osanNimi)} — ${esc(kansiT)}${paperiT}</div>${nimet}`;
     }).join('');
     // kokonaismaara: tilauksen kentasta tai osista laskettuna (varmistus muokatuille/vanhoille)
@@ -2236,6 +2298,7 @@ function lisaaTuoteRivi(t, avoinna = true) {
         <div><label>Tyyppi (tuotantoputki)</label><select class="tk-tyyppi">
           <option value="vihko"${t.tyyppi === 'vihko' ? ' selected' : ''}>nidottu lokivihko</option>
           <option value="lokipaperi"${t.tyyppi === 'lokipaperi' ? ' selected' : ''}>lokipaperi</option>
+          <option value="bisonloki"${t.tyyppi === 'bisonloki' ? ' selected' : ''}>bisonloki (mikrokaistaleet — 12kpl/arkki)</option>
           <option value="lahjakortti"${t.tyyppi === 'lahjakortti' ? ' selected' : ''}>lahjakortti (ei tuotantoputkea)</option>
         </select></div>
       </div>

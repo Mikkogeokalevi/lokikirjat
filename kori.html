@@ -460,7 +460,7 @@ function renderKori() {
       const stepperiRivit = era.rivit.map((r, ri) => {
         const maara = Number(r.maara) || 1;
         return `<div class="kr-stepperi-rivi">
-          ${r.nimimerkki ? `<span class="kr-nim">${esc(r.nimimerkki)}</span>` : ''}
+          ${r.nimimerkki ? `<span class="kr-nim">${esc(r.nimimerkki)}${r.malli ? ` <span style="font-size:.72rem;color:var(--harmaa)">(${esc(r.malli)})</span>` : ''}</span>` : ''}
           <span class="kr-stepperi">
             <button type="button" class="kr-steppi" data-idx="${i}" data-rivi="${ri}" data-d="-1"${maara <= 1 ? ' disabled' : ''} title="vähennä">−</button>
             <span class="kr-luku">${maara}</span>
@@ -652,6 +652,8 @@ function paivitaAsetuksetNakyviin() {
    pienenee eikä mene alle nollan — tietokanta on lopullinen portinvartija. */
 async function tallennaFirebasen(tilaus) {
   if (!db) return false;
+  // undefined-avaimet pois — Firestore hylkaisi ne virheella koko transaktion
+  tilaus = puhdasUndefined(tilaus);
   try {
     const { collection, doc, runTransaction, serverTimestamp } =
       await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
@@ -746,6 +748,18 @@ async function tallennaFirebasen(tilaus) {
   }
 }
 
+// poistaa undefined-avaimet rekursiivisesti — Firestore hylkaa ne kokonaisuudessaan
+function puhdasUndefined(x) {
+  if (Array.isArray(x)) return x.map(puhdasUndefined);
+  if (x && typeof x === 'object') {
+    if (x.constructor && x.constructor !== Object) return x;
+    const o = {};
+    Object.keys(x).forEach(k => { if (x[k] !== undefined) o[k] = puhdasUndefined(x[k]); });
+    return o;
+  }
+  return x;
+}
+
 /* --- Maksuohjeet --- */
 function maksuohjeTekstit(tilaus, summa) {
   if (tilaus.maksutapa === 'käteinen') {
@@ -781,7 +795,7 @@ function rakennaKuitti(tilaus, hinta) {
       const arvo = Number(osa.summa) > 0 ? ` (arvo ${EUR.format(osa.summa)})` : '';
       return `  ${tuote}${arvo} — ${osa.maara} kpl`;
     }
-    const nimet = osa.rivit.map(r => `    ${r.nimimerkki} — ${r.maara} kpl`).join('\n');
+    const nimet = osa.rivit.map(r => `    ${r.nimimerkki}${r.malli ? ' (' + r.malli + ')' : ''} — ${r.maara} kpl`).join('\n');
     const paperiOsa = osaPaperiNimi(osa, tilaus) ? ' — paperi: ' + osaPaperiNimi(osa, tilaus) : '';
     const kansi = osa.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstillä';
     return `  ${tuote} — nimimerkki ${kansi}${paperiOsa}:\n${nimet}`;
@@ -826,7 +840,7 @@ async function lahetaEmail(tilaus, hinta) {
     const paperi = osaPaperiNimi(osa, tilaus);
     return [
       `  ${nimi} — nimimerkki ${osa.kansityyppi === 'logo' ? 'LOGOLLA' : 'tekstillä'}${paperi ? ' — PAPERI: ' + paperi.toUpperCase() : ''}:`,
-      ...osa.rivit.map(r => `    ${r.nimimerkki} — ${r.maara} kpl`),
+      ...osa.rivit.map(r => `    ${r.nimimerkki}${r.malli ? ' (' + r.malli + ')' : ''} — ${r.maara} kpl`),
     ];
   });
   const rivit = [
@@ -902,7 +916,7 @@ async function lahetaVahvistusAsiakkaalle(tilaus, hinta) {
       const kansi = osa.kansityyppi === 'logo' ? 'logokansi' : 'tekstikansi';
       return [
         `${nimi} (${kansi}${paperi ? ', paperi: ' + esc(paperi) : ''}):`,
-        ...osa.rivit.map(r => `&nbsp;&nbsp;${esc(r.nimimerkki)} — ${r.maara} kpl`),
+        ...osa.rivit.map(r => `&nbsp;&nbsp;${esc(r.nimimerkki)}${r.malli ? ' (' + esc(r.malli) + ')' : ''} — ${r.maara} kpl`),
       ];
     }).join('<br>');
     const onLogo = tilausOsat(tilaus).some(o => o.kansityyppi === 'logo');
@@ -989,16 +1003,21 @@ $('tilauslomake').addEventListener('submit', async ev => {
   // osat: korin erät + tuotteen tiedot tilauksen mukana (tuotanto ja kuitti eivat riipu myohemmista muutoksista)
   const osat = kori.map(era => {
     const t = haeTuote(ASETUKSET.tuotteet, era.tunnus);
-    return {
+    const osaX = {
       tunnus: era.tunnus,
       nimi: t ? t.nimi : era.nimi,
       tyyppi: t ? t.tyyppi : (era.tyyppi || 'vihko'),
-      rivit: era.rivit.map(r => ({ nimimerkki: r.nimimerkki, maara: r.maara })),
+      rivit: era.rivit.map(r => {
+        const rr = { nimimerkki: r.nimimerkki, maara: r.maara };
+        if (r.malli) rr.malli = r.malli;
+        return rr;
+      }),
       kansityyppi: era.kansityyppi,
       maara: era.maara,
-      summa: Number(era.summa) > 0 ? Number(era.summa) : undefined,
       paperi: eraKayttaaPaperia(era) ? (eraPaperi(era).nimi || null) : null,
     };
+    if (Number(era.summa) > 0) osaX.summa = Number(era.summa);
+    return osaX;
   });
   const kaikkiRivit = osat.flatMap(o => o.rivit);
   const nimimerkki = kaikkiRivit.map(r => r.nimimerkki).filter(Boolean).join(' + ');

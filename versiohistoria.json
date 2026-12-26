@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.51",
+    "pvm": "26.12.2026",
+    "kuvaus": "Bisonloki-tuotetyyppi: bison-/mikrolokikaistaleet (12 kpl/arkki) myyntiin omana tuoteluokkanaan. Tilausrivi = nimimerkki + arkki määrä + malli (vaaka/pysty) — mallivalinta tuotesivun rivieditorissa, malli kulkee koriin, tilaukseen, kuittiin, sähköposteihin ja adminiin asti. Vihkotiedostot-automaatio generoi jokaiselle nimimerkki+malli-parille oman valmiin tulosteen (nimimerkki ja QR-koodit täytettynä pohjaan), tulostusohje korostaa pakollista 100% tulostuskokoa. Adminin muokkausmodaali säilyttää mallin. Lisäksi varmuuskorjaus: undefined-arvoiset kentät siivotaan tilauksesta ennen Firestore-tallennusta — ilman tätä valinnaiset kentät (summa/malli) olisivat voineet kaataa tallennuksen."
+  },
+  {
     "versio": "1.50",
     "pvm": "25.12.2026",
     "kuvaus": "Kertakäyttökoodeille voimassaoloaika: luontilomakkeeseen valinnainen päivämääräkenttä (lahjakortille esitäytetty +12 kk vastaamaan korttiin painettua voimassaoloa). Kassa hylkää vanhentuneen koodin selkeällä viestillä sekä koodikentän tarkistuksessa että tilaustransaktiossa — vanhentunut koodi ei enää käy vaikka saldoa olisi jäljellä. Adminin koodilistassa näkyy voimassaolopäivä ja vanhentuneet erotetaan punaisella vanhentunut-tilalla; ne eivät näy käyttämättömien kopioinnissa."

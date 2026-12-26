@@ -89,6 +89,7 @@
   .piilotettu { display: none !important; }
 
   .nimirivi { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .nimirivi .rivi-malli { padding: 9px 6px; border: 1px solid var(--raja); border-radius: 8px; font-size: .9rem; font-family: inherit; background: #fff; flex-shrink: 0; }
   .nimirivi input[type=text] { flex: 1; }
   .nimirivi input[type=number] { width: 72px; flex-shrink: 0; }
   .nimirivi .kpl-teksti { font-size: .85rem; color: var(--harmaa); flex-shrink: 0; }
@@ -164,6 +165,7 @@
       <div id="nimirivit"></div>
       <button type="button" class="lisaa-rivi" id="lisaaRivi">+ lisää toinen nimimerkki</button>
       <div class="vinkki">Kirjoita nimimerkki täsmälleen oikealla kirjainkoolla — esim. <em>mikkokalevi</em> tulostuu pienillä. Halutessasi useita eri nimimerkkejä: lisää erä koriin, palaa sitten tälle sivulle ja lisää toinen.</div>
+      <div class="vinkki piilotettu" id="bisonVinkki"><strong>1 arkki = 12 kaistaletta</strong> samalla nimimerkällä ja mallilla. Valitse jokaiselle riville malli: <strong>vaaka</strong> = rivit kaistaleen pituussuunnassa, <strong>pysty</strong> = rivit kaistaleen poikki (kaupallisten bison-lokien malli). Eri riveillä voi olla eri nimimerkki ja eri malli.</div>
     </div>
 
     <div id="summaOsio" class="piilotettu">
@@ -243,17 +245,28 @@ function paivitaKoriMaara() {
 }
 
 /* --- Nimimerkkirivit --- */
-function lisaaNimirivi(nimi = '', maara = 1) {
+function onBison() {
+  return !!(tuote && tuote.tyyppi === 'bisonloki');
+}
+
+function lisaaNimirivi(nimi = '', maara = 1, malli = 'vaaka') {
   const div = document.createElement('div');
   div.className = 'nimirivi';
+  // bisonlokilla joka rivilla on oma mallivalinta — arkki on aina yhtenäistä mallia ja nimeä
+  const malliHtml = onBison()
+    ? `<select class="rivi-malli">
+        <option value="vaaka"${malli !== 'pysty' ? ' selected' : ''}>vaaka</option>
+        <option value="pysty"${malli === 'pysty' ? ' selected' : ''}>pysty</option>
+      </select>` : '';
   div.innerHTML = `<input type="text" class="rivi-nimi" maxlength="40" placeholder="nimimerkki" value="${nimi}">
+    ${malliHtml}
     <input type="number" class="rivi-maara" min="1" max="200" value="${maara}">
-    <span class="kpl-teksti">kpl</span>
+    <span class="kpl-teksti">${onBison() ? 'arkkia' : 'kpl'}</span>
     <button type="button" class="poista-rivi" title="poista rivi">×</button>`;
   div.querySelector('.poista-rivi').addEventListener('click', () => {
     if (document.querySelectorAll('.nimirivi').length > 1) { div.remove(); paivitaEra(); }
   });
-  div.querySelectorAll('input').forEach(i => i.addEventListener('input', paivitaEra));
+  div.querySelectorAll('input,select').forEach(i => i.addEventListener('input', paivitaEra));
   $('nimirivit').appendChild(div);
   return div;
 }
@@ -263,10 +276,14 @@ $('lisaaRivi').addEventListener('click', () => {
 });
 
 function haeRivit() {
-  return [...document.querySelectorAll('.nimirivi')].map(d => ({
-    nimimerkki: d.querySelector('.rivi-nimi').value.trim(),
-    maara: Math.max(1, parseInt(d.querySelector('.rivi-maara').value) || 1),
-  }));
+  return [...document.querySelectorAll('.nimirivi')].map(d => {
+    const malliSel = d.querySelector('.rivi-malli');
+    return {
+      nimimerkki: d.querySelector('.rivi-nimi').value.trim(),
+      maara: Math.max(1, parseInt(d.querySelector('.rivi-maara').value) || 1),
+      malli: malliSel ? malliSel.value : undefined,
+    };
+  });
 }
 
 /* --- Erahinta: paperilisaa ei ole viela valittu — kaytetaan oletuspaperia esikatselussa --- */
@@ -354,7 +371,7 @@ $('lisaaKoriin').addEventListener('click', () => {
     tunnus: tuote.tunnus,
     nimi: tuote.nimi,
     tyyppi: tuote.tyyppi,
-    rivit: rivit.map(r => ({ nimimerkki: r.nimimerkki, maara: r.maara })),
+    rivit: rivit.map(r => ({ nimimerkki: r.nimimerkki, maara: r.maara, malli: r.malli })),
     kansityyppi: tuote.kansi ? kansityyppi : 'teksti',
     paperi: valittuPaperi() ? valittuPaperi().nimi : null,
     maara,
@@ -404,6 +421,17 @@ function piirraTuote() {
     document.querySelectorAll('input[name=lahjasumma]').forEach(el => el.addEventListener('change', paivitaEra));
   }
   $('kansiOsio').classList.toggle('piilotettu', !tuote.kansi);
+  // bisonloki: rivit tarvitsevat mallivalitsimen — jos rakenne ei vastaa tuotetyyppiä,
+  // rakennetaan rivit uudelleen säilyttäen jo syötetyt arvot
+  $('bisonVinkki').classList.toggle('piilotettu', tuote.tyyppi !== 'bisonloki');
+  const ekaRivi = document.querySelector('.nimirivi');
+  const rakenneOk = ekaRivi && (!!ekaRivi.querySelector('.rivi-malli')) === (tuote.tyyppi === 'bisonloki');
+  if (!rakenneOk) {
+    const vanhat = haeRivit().filter(r => r.nimimerkki);
+    $('nimirivit').innerHTML = '';
+    if (vanhat.length) vanhat.forEach(r => lisaaNimirivi(r.nimimerkki, r.maara, r.malli || 'vaaka'));
+    else lisaaNimirivi();
+  }
   // logokansi piiloon kun ominaisuus ei ole käytössä — palaa automaattisesti kun kytkin laitetaan takaisin
   const logoRadio = document.querySelector('input[name=kansityyppi][value=logo]');
   if (logoRadio) {
