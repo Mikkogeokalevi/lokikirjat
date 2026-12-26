@@ -277,7 +277,7 @@
 import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, tyhjennaKori,
          eraHinta, eraRivitTeksti, tilausOsat, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
-         luoViite, viiteNakyvin, paivitaKoriLinkki, paperiMyynnissa, paperiSaldoTeksti,
+         luoViite, viiteNakyvin, paivitaKoriLinkki, paperiMyynnissa, paperiSaldoTeksti, fonttiValinta,
          tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti } from './kauppa-yhteinen.js';
 kirjaaKaynti('kori');
 
@@ -472,7 +472,7 @@ function renderKori() {
       return `<div class="kori-rivi">
         <div class="kr-tiedot">
           <div class="kr-tuote">${esc(eraNayttoNimi(era))}</div>
-          <div class="kr-lisat">${era.rivit.some(r => r.nimimerkki) ? `nimimerkki ${kansiTeksti} · ` : ''}${era.maara} kpl × ${EUR.format(h.yksilo)}</div>
+          <div class="kr-lisat">${era.rivit.some(r => r.nimimerkki) ? `nimimerkki ${kansiTeksti} · ` : ''}${era.fontti && era.fontti !== 'perus' ? `fontti: ${fonttiValinta(era.fontti).nimi} · ` : ''}${era.maara} kpl × ${EUR.format(h.yksilo)}</div>
           ${stepperiRivit}
           ${paperiHtml}
         </div>
@@ -798,7 +798,8 @@ function rakennaKuitti(tilaus, hinta) {
     const nimet = osa.rivit.map(r => `    ${r.nimimerkki}${r.malli ? ' (' + r.malli + ')' : ''} — ${r.maara} kpl`).join('\n');
     const paperiOsa = osaPaperiNimi(osa, tilaus) ? ' — paperi: ' + osaPaperiNimi(osa, tilaus) : '';
     const kansi = osa.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstillä';
-    return `  ${tuote} — nimimerkki ${kansi}${paperiOsa}:\n${nimet}`;
+    const fonttiT = osa.fontti ? ' — fontti: ' + fonttiValinta(osa.fontti).nimi : '';
+    return `  ${tuote} — nimimerkki ${kansi}${fonttiT}${paperiOsa}:\n${nimet}`;
   }).join('\n');
   return [
     `TILAUKSEN KUITTI`,
@@ -1017,6 +1018,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
       paperi: eraKayttaaPaperia(era) ? (eraPaperi(era).nimi || null) : null,
     };
     if (Number(era.summa) > 0) osaX.summa = Number(era.summa);
+    if (era.fontti && era.fontti !== 'perus') osaX.fontti = era.fontti;
     return osaX;
   });
   const kaikkiRivit = osat.flatMap(o => o.rivit);

@@ -370,6 +370,30 @@ export function eraRivitTeksti(era) {
 
 /* toimitustavan selkokielinen nimi kuittiin ja sähköposteihin — raaka-arvo
    (postitus/nouto/tapaaminen/pdf) on asiakkaalle kryptinen erityisesti pdf:n osalta */
+/* --- Nimimerkin fonttivalikoima (v1.55) ---
+   perus = jarjestelmafontti (ei tiedostoa) — muut self-hostattuja woff2:ja fontit/-kansiossa.
+   OFL-lisensoituja Google-fontteja, latin-ext subset (ä ö å mukana).
+   tiedosto-polut ovat tilaussivu-suhteisia — generaattoripohjat kayttavat omaa upotettua listaansa. */
+export const FONTTI_VALINNAT = [
+  { id: 'perus', nimi: 'Perus', css: "'Arial Black', Arial, sans-serif", tiedosto: null, perhe: null },
+  { id: 'kirjoituskone', nimi: 'Kirjoituskone', css: "'FonttiKirjoituskone', 'Courier New', monospace", tiedosto: 'fontit/special-elite.woff2', perhe: 'FonttiKirjoituskone' },
+  { id: 'kasiala', nimi: 'Käsiala', css: "'FonttiKasiala', cursive", tiedosto: 'fontit/caveat-700.woff2', perhe: 'FonttiKasiala' },
+  { id: 'tiivis', nimi: 'Tiivis', css: "'FonttiTiivis', 'Arial Narrow', sans-serif", tiedosto: 'fontit/oswald-600.woff2', perhe: 'FonttiTiivis' },
+  { id: 'nayttava', nimi: 'Näyttävä', css: "'FonttiNayttava', 'Arial Black', sans-serif", tiedosto: 'fontit/bungee.woff2', perhe: 'FonttiNayttava' },
+];
+
+export function fonttiValinta(id) {
+  return FONTTI_VALINNAT.find(f => f.id === id) || FONTTI_VALINNAT[0];
+}
+
+/* @font-face-lohkot kaikille tiedostollisille fonteille — pohja osoitetaan sivukohtaisesti
+   koska polku vaihtelee (kauppasivut 'fontit/...', generaattorit '../fontit/...') */
+export function fonttiFontfaceCss() {
+  return FONTTI_VALINNAT.filter(f => f.tiedosto).map(f =>
+    `@font-face { font-family: '${f.perhe}'; src: url('${f.tiedosto}') format('woff2'); font-display: swap; }`
+  ).join(' ');
+}
+
 export function toimitustapaTeksti(tt) {
   return { postitus: 'postitus pakettina', nouto: 'nouto sopimuksen mukaan', tapaaminen: 'luovutus tapaamisessa', pdf: 'PDF-tiedostona sähköpostitse' }[tt] || tt;
 }

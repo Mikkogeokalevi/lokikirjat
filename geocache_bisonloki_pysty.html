@@ -5,6 +5,10 @@
 <title>Bison-/mikrolokipaperi PYSTY — testipohja</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
+@font-face { font-family:'FonttiKirjoituskone'; src:url('fontit/special-elite.woff2') format('woff2'); font-display:swap; }
+@font-face { font-family:'FonttiKasiala'; src:url('fontit/caveat-700.woff2') format('woff2'); font-display:swap; }
+@font-face { font-family:'FonttiTiivis'; src:url('fontit/oswald-600.woff2') format('woff2'); font-display:swap; }
+@font-face { font-family:'FonttiNayttava'; src:url('fontit/bungee.woff2') format('woff2'); font-display:swap; }
   body { font-family: Helvetica, Arial, sans-serif; background: #f0f0f0; }
 
   #controls {
@@ -100,6 +104,17 @@
       <label>Nimimerkki<input type="text" id="brand" value="Nimimerkki"></label>
     </div>
     <div class="ctrl-row">
+      <label>Fontti
+        <select id="fontti">
+          <option value="perus" selected>Perus (Arial Black)</option>
+          <option value="kirjoituskone">Kirjoituskone</option>
+          <option value="kasiala">Käsiala</option>
+          <option value="tiivis">Tiivis</option>
+          <option value="nayttava">Näyttävä</option>
+        </select>
+      </label>
+    </div>
+    <div class="ctrl-row">
       <label>Otsikko
         <select id="coverMode">
           <option value="teksti" selected>Teksti</option>
@@ -168,12 +183,24 @@ const STRIPS_PER_PAGE = 12;
 const PAGE_H = 297;
 const TOP_MARGIN = (PAGE_H - STRIP_H * STRIPS_PER_PAGE) / 2;
 
-function mittaSovitus(teksti, fontFamily, maxWidthMm, maxPt, minPt) {
+var FONTIT = {
+  perus: { css: "'Arial Black', Arial", weight: 'bold' },
+  kirjoituskone: { css: "'FonttiKirjoituskone', 'Courier New', monospace", weight: 'normal' },
+  kasiala: { css: "'FonttiKasiala', cursive", weight: 'normal' },
+  tiivis: { css: "'FonttiTiivis', 'Arial Narrow', sans-serif", weight: 'normal' },
+  nayttava: { css: "'FonttiNayttava', 'Arial Black', sans-serif", weight: 'normal' }
+};
+function nykyFontti() {
+  var f = document.getElementById('fontti');
+  return (f && FONTIT[f.value]) || FONTIT.perus;
+}
+
+function mittaSovitus(teksti, fontFamily, maxWidthMm, maxPt, minPt, weight) {
   // sovita fonttikoko niin että teksti mahtuu leveyteen — canvas-mittaus
   // pystypalstassa tekstin leveys on kaistaleen korkeus (19mm) miinus marginaalit
   const mc = document.createElement('canvas').getContext('2d');
   const pxPerMm = 96 / 25.4;
-  mc.font = '100px ' + fontFamily;
+  mc.font = (weight ? weight + ' ' : '') + '100px ' + fontFamily;
   const ratio = mc.measureText(teksti).width / 100;
   const fitPx = (maxWidthMm * pxPerMm) / ratio;
   return Math.max(minPt, Math.min(maxPt, fitPx * 0.75));
@@ -194,8 +221,9 @@ function etupuoliHTML(nimi, coverMode, coverImage) {
   if (coverMode === 'kuva' && coverImage) {
     nimiHtml = '<img class="bl-logo" src="kuvat/' + coverImage.replace(/</g, '') + '">';
   } else {
-    const pt = mittaSovitus(nimi, '"Arial Black", Arial', 17, 7, 4);
-    nimiHtml = '<div class="bl-nimi" style="font-size:' + pt.toFixed(1) + 'pt">' + nimi.replace(/</g, '&lt;') + '</div>';
+    const fo = nykyFontti();
+    const pt = mittaSovitus(nimi, fo.css, 17, 7, 4, fo.weight);
+    nimiHtml = '<div class="bl-nimi" style="font-size:' + pt.toFixed(1) + 'pt;font-family:' + fo.css + ';font-weight:' + fo.weight + '">' + nimi.replace(/</g, '&lt;') + '</div>';
   }
   const alaPt = mittaSovitus('geokätkön lokivihko © mikkokalevi', 'Arial', 17, 4, 3);
 
@@ -316,6 +344,7 @@ document.getElementById('controls').addEventListener('change', saveState);
 
 restoreState();
 render();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() { render(); });
 </script>
 </body>
 </html>

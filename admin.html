@@ -611,7 +611,7 @@
 </div>
 
 <script type="module">
-import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot } from './kauppa-yhteinen.js';
+import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta } from './kauppa-yhteinen.js';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
@@ -1316,6 +1316,29 @@ function vtEscAttr(x) {
 
 // Sama täyttö kuin tee_tilaus_pdf.py:ssä — lisäksi QR-kuvat upotetaan data-URI:ina
 // ja localStorage-palautus poistetaan, ettei esikatselu yliajaisi tilauksen tietoja
+// fontin upotus generoituun tiedostoon — ladattu fontti base64-data-URI:na,
+// jotta itsenaisesti avattu tiedosto nayttaa fontin ilman fontit/-kansiota (sama periaate kuin QR-koodeilla)
+async function vtHaeFontti(id) {
+  const valinta = fonttiValinta(id);
+  if (!valinta.tiedosto) return null; // perusfontti on jarjestelmassa — ei upotusta
+  const vastaus = await fetch(valinta.tiedosto);
+  if (!vastaus.ok) throw new Error('fontin haku epäonnistui: ' + valinta.tiedosto);
+  const puskuri = await vastaus.arrayBuffer();
+  const tavut = new Uint8Array(puskuri);
+  let binaari = '';
+  for (let i = 0; i < tavut.length; i += 8192) binaari += String.fromCharCode.apply(null, tavut.subarray(i, i + 8192));
+  return { polku: valinta.tiedosto, dataUri: 'data:font/woff2;base64,' + btoa(binaari) };
+}
+
+// fonttien taytto pohjaan — valitsee option ja upottaa fonttitiedoston jos ei-perus
+function vtTaytaFontti(x, o) {
+  if (!o.fontti || o.fontti === 'perus') return x;
+  x = x.replace('<option value="perus" selected>', '<option value="perus">');
+  x = x.replace('<option value="' + o.fontti + '">', '<option value="' + o.fontti + '" selected>');
+  if (o.fonttiUpotus) x = x.split("url('" + o.fonttiUpotus.polku + "')").join("url('" + o.fonttiUpotus.dataUri + "')");
+  return x;
+}
+
 function vtTaytaPohja(pohja, o) {
   let x = pohja;
   x = x.replace('<input type="checkbox" id="duplex">', '<input type="checkbox" id="duplex" checked>');
@@ -1329,6 +1352,7 @@ function vtTaytaPohja(pohja, o) {
   x = x.replace('<option value="' + o.sheetType + '">', '<option value="' + o.sheetType + '" selected>');
   x = x.split('src="kuvat/geocaching_qr.png"').join('src="' + QR_GEO_U + '"');
   x = x.split('src="kuvat/tilaa_qr.png"').join('src="' + QR_TILAA_U + '"');
+  x = vtTaytaFontti(x, o);
   x = x.replace('restoreState();', '');
   return x;
 }
@@ -1342,6 +1366,7 @@ function vtTaytaLokipaperi(pohja, o) {
   if (o.coverImage) x = x.replace('id="coverImage" value=""', 'id="coverImage" value="' + vtEscAttr(o.coverImage) + '"');
   x = x.split('src="kuvat/geocaching_qr.png"').join('src="' + QR_GEO_U + '"');
   x = x.split('src="kuvat/tilaa_qr.png"').join('src="' + QR_TILAA_U + '"');
+  x = vtTaytaFontti(x, o);
   x = x.replace('restoreState();', '');
   return x;
 }
@@ -1356,6 +1381,7 @@ function vtTaytaBisonloki(pohja, o) {
   if (o.coverImage) x = x.replace('id="coverImage" value=""', 'id="coverImage" value="' + vtEscAttr(o.coverImage) + '"');
   x = x.split('src="kuvat/geocaching_qr.png"').join('src="' + QR_GEO_U + '"');
   x = x.split('src="kuvat/tilaa_qr.png"').join('src="' + QR_TILAA_U + '"');
+  x = vtTaytaFontti(x, o);
   x = x.replace('restoreState();', '');
   return x;
 }
@@ -1381,18 +1407,21 @@ function vtTulostusOhje(t) {
     }
     if (tyyppiOsa === 'bisonloki') {
       const paperiOsaB = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
-      return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaB) + ':</strong> ' +
+      const fonttiB = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
+      return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaB) + fonttiB + ':</strong> ' +
         osa.rivit.map(r => esc(r.nimimerkki) + ' (' + (r.malli === 'pysty' ? 'pysty' : 'vaaka') + ') — ' + r.maara + ' arkkia').join(' · ') +
         ' — jokainen arkki sisältää 12 kaistaletta samalla nimimerkällä. <strong>TULOSTA AINA 100% KOOSSA</strong> kaksipuolisena (pitkän reunan yli) — ei sovitusta, mitat muuten muuttuvat!</div>';
     }
     if (tyyppiOsa === 'lokipaperi') {
       const paperiOsaLp = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
-      return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaLp) + ':</strong> ' +
+      const fonttiLp = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
+      return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaLp) + fonttiLp + ':</strong> ' +
         osa.rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' kpl').join(' · ') +
         ' — jokainen tuloste sisältää kaksi lehteä samalla nimimerkillä. <strong>Leikkaa arkit kahtia valmista viivaa pitkin ennen postitusta</strong> — asiakas saa valmiit lehdet.</div>';
     }
     const paperiOsa = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
-    return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsa) + ':</strong> ' +
+    const fonttiV = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
+    return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsa) + fonttiV + ':</strong> ' +
       osa.rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' kpl jokaista tiedostoa').join(' · ') + '</div>';
   }).join('');
 }
@@ -1502,6 +1531,10 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
       if (!vastaus.ok) throw new Error('pohjan haku epäonnistui: ' + tiedosto);
       pohjat[tyyppi] = await vastaus.text();
     }
+    // fonttien esihaku — upotetaan generoituihin tiedostoihin joissa ei-perus-fontti kaytossa
+    const fonttiUpotukset = {};
+    const fonttiTarvit = [...new Set(osat.map(o => o.fontti).filter(f => f && f !== 'perus'))];
+    for (const fId of fonttiTarvit) fonttiUpotukset[fId] = await vtHaeFontti(fId);
     const alakansio = await juuri.getDirectoryHandle(kansioNimi, { create: true });
     const logoTilaus = osat.some(o => o.kansityyppi === 'logo');
     let coverImage = '';
@@ -1529,7 +1562,8 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
           const html = vtTaytaBisonloki(pohjat['bisonloki_' + pari.malli], {
             nimi: pari.nimimerkki,
             coverMode: osaLogo ? 'kuva' : 'teksti',
-            coverImage: osaLogo ? coverImage : ''
+            coverImage: osaLogo ? coverImage : '',
+            fontti: osa.fontti || 'perus', fonttiUpotus: fonttiUpotukset[osa.fontti] || null
           });
           const tn = vtSiistiNimi(pari.nimimerkki) + '_bisonloki_' + pari.malli + '.html';
           await vtKirjoita(alakansio, tn, html);
@@ -1542,7 +1576,8 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
           const html = vtTaytaLokipaperi(pohja, {
             vasen: nimi, oikea: nimi,
             coverMode: osaLogo ? 'kuva' : 'teksti',
-            coverImage: osaLogo ? coverImage : ''
+            coverImage: osaLogo ? coverImage : '',
+            fontti: osa.fontti || 'perus', fonttiUpotus: fonttiUpotukset[osa.fontti] || null
           });
           const tn = vtSiistiNimi(nimi) + '_lokipaperi.html';
           await vtKirjoita(alakansio, tn, html);
@@ -1556,7 +1591,8 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
             const html = vtTaytaPohja(pohja, {
               nimimerkki: nimi, coverStyle: 'nimiteksti',
               coverMode: osaLogo ? 'kuva' : 'teksti',
-              coverImage: osaLogo ? coverImage : '', sheetType
+              coverImage: osaLogo ? coverImage : '', sheetType,
+              fontti: osa.fontti || 'perus', fonttiUpotus: fonttiUpotukset[osa.fontti] || null
             });
             await vtKirjoita(alakansio, tn + '_' + paate + '.html', html);
             try { await alakansio.removeEntry(tn + '_' + paate + '.pdf'); } catch (e) {}
@@ -1601,7 +1637,7 @@ function avaaKuittiIkkuna(t) {
     const kansiT = osa.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstillä';
     const nimet = osa.rivit.map(r => `<tr><td>&nbsp;&nbsp;${esc(r.nimimerkki)}${r.malli ? ' (' + esc(r.malli) + ')' : ''}</td><td class="oikea">${r.maara} kpl</td></tr>`).join('');
     const paperiK = osaPaperiNimi(osa, t);
-    return `<tr><td colspan="2" style="padding-top:6px"><strong>${esc(osanNimi)}</strong> — nimimerkki ${kansiT}${paperiK ? ' — paperi: ' + esc(paperiK) : ''}</td></tr>${nimet}`;
+    return `<tr><td colspan="2" style="padding-top:6px"><strong>${esc(osanNimi)}</strong> — nimimerkki ${kansiT}${paperiK ? ' — paperi: ' + esc(paperiK) : ''}${osa.fontti && osa.fontti !== 'perus' ? ' — fontti: ' + esc(fonttiValinta(osa.fontti).nimi) : ''}</td></tr>${nimet}`;
   }).join('');
   const maksuohjeet = maksuohjeTekstitAdmin(t).map(r => esc(r)).join('<br>');
   const toimitus = esc(String(t.toimitustapa) + (t.osoite ? ' — ' + t.osoite : '') + (t.tapaaminenTiedot ? ' — ' + t.tapaaminenTiedot : ''));
@@ -1922,8 +1958,9 @@ function piirraTilaukset() {
       // paperi eräkohtaisesti — vanhoissa tilauksissa tilauksen yhteinen, muuten oletus
       const paperiNimi = osaPaperiNimi(osa, t) || 'normaali paperi';
       const paperiT = ` · <span style="color:#7a4a00">${esc(paperiNimi)}</span>`;
+      const fonttiT = osa.fontti && osa.fontti !== 'perus' ? ` · <span style="color:#5b2d8e">fontti: ${esc(fonttiValinta(osa.fontti).nimi)}</span>` : '';
       const nimet = osa.rivit.map(r => `<div class="tv-rivi"><span>${esc(r.nimimerkki)}${r.malli ? ' (' + esc(r.malli) + ')' : ''}</span><span>${r.maara} kpl</span></div>`).join('');
-      return `<div style="font-size:.8rem;font-weight:700;color:var(--vihrea-tumma);margin-top:5px">${esc(osanNimi)} — ${esc(kansiT)}${paperiT}</div>${nimet}`;
+      return `<div style="font-size:.8rem;font-weight:700;color:var(--vihrea-tumma);margin-top:5px">${esc(osanNimi)} — ${esc(kansiT)}${paperiT}${fonttiT}</div>${nimet}`;
     }).join('');
     // kokonaismaara: tilauksen kentasta tai osista laskettuna (varmistus muokatuille/vanhoille)
     const kokonaisMaara = t.maara || osatKorttiin.reduce((yht, osa) =>

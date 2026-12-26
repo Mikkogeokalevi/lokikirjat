@@ -81,6 +81,9 @@
   .radio-ryhma label:has(input:checked) { border-color: var(--vihrea); background: #eef7f0; font-weight: 600; }
   .radio-ryhma input { accent-color: var(--vihrea); width: 17px; margin-top: 2px; flex-shrink: 0; height: 17px; }
   .radio-ryhma .paperi-rivikuva { height: 54px; width: auto; max-width: 108px; object-fit: cover; border-radius: 4px; border: 1px solid var(--raja); margin-left: auto; flex-shrink: 0; }
+  .fontti-nayte { display: block; font-size: 1.35rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .fontti-rivi-sisus { min-width: 0; flex: 1; }
+  .fontti-tunnusnimi { display: block; font-size: .72rem; font-weight: 400; color: var(--harmaa); font-family: Arial, sans-serif; margin-top: 1px; }
   .saldo-lippu { display: inline-block; font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 4px; vertical-align: 1px; }
   .saldo-lippu.reilusti { background: #e2f3e6; color: #1e6b2f; }
   .saldo-lippu.vahan { background: #fdf0d5; color: #9a6a00; }
@@ -168,6 +171,12 @@
       <div class="vinkki piilotettu" id="bisonVinkki"><strong>1 arkki = 12 kaistaletta</strong> samalla nimimerkällä ja mallilla. Valitse jokaiselle riville malli: <strong>vaaka</strong> = rivit kaistaleen pituussuunnassa, <strong>pysty</strong> = rivit kaistaleen poikki (kaupallisten bison-lokien malli). Eri riveillä voi olla eri nimimerkki ja eri malli.</div>
     </div>
 
+    <div id="fonttiOsio" class="piilotettu">
+      <label>Nimimerkin fontti *</label>
+      <div class="radio-ryhma" id="fonttiValinnat"></div>
+      <div class="vinkki">Fontti painattuu nimimerkkiisi — näet yllä heti miltä oma nimimerkkisi näyttää kullakin. Eri fontteja eri nimimerkeille? Lisää erä koriin ja tee toinen erä eri fontilla.</div>
+    </div>
+
     <div id="summaOsio" class="piilotettu">
       <label>Valitse arvo *</label>
       <div class="radio-ryhma" id="summaValinnat"></div>
@@ -220,7 +229,8 @@
 <script type="module">
 import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, eraHinta,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb, paivitaKoriLinkki,
-         suodataLogoSisalto, suodataLogoKuvat, paperiMyynnissa, tyyppiKayttaaPaperia, paperiSaldoTeksti, kirjaaKaynti, kauppaPortti } from './kauppa-yhteinen.js';
+         suodataLogoSisalto, suodataLogoKuvat, paperiMyynnissa, tyyppiKayttaaPaperia, paperiSaldoTeksti, kirjaaKaynti, kauppaPortti,
+         FONTTI_VALINNAT, fonttiValinta, fonttiFontfaceCss } from './kauppa-yhteinen.js';
 kirjaaKaynti('tuote');
 
 
@@ -248,6 +258,40 @@ function paivitaKoriMaara() {
 function onBison() {
   return !!(tuote && tuote.tyyppi === 'bisonloki');
 }
+
+/* --- fonttivalinta: naytteet renderoityvat omalla fontillaan ja paivittyvat
+   asiakkaan kirjoittaman nimimerkin mukaan — oma nimi myy, ei geneerinen aakkosnaytte */
+(function injektoiFontit() {
+  const tyyli = document.createElement('style');
+  tyyli.textContent = fonttiFontfaceCss();
+  document.head.appendChild(tyyli);
+})();
+
+function piirraFonttiValinnat() {
+  $('fonttiValinnat').innerHTML = FONTTI_VALINNAT.map((f, i) =>
+    `<label><input type="radio" name="fontti" value="${f.id}"${i === 0 ? ' checked' : ''}>
+      <span class="fontti-rivi-sisus">
+        <span class="fontti-nayte" data-fontti-nayte style="font-family:${f.css}">Nimimerkki</span>
+        <span class="fontti-tunnusnimi">${f.nimi}</span>
+      </span>
+    </label>`
+  ).join('');
+}
+
+function paivitaFonttiNaytteet() {
+  // ensimmainen ei-tyhja nimimerkki naytteisiin — tyhjalla nayta yleisteksti
+  const rivit = [...document.querySelectorAll('#nimirivit input[type=text]')];
+  const ekaTaytetty = rivit.map(r => r.value.trim()).find(v => v) || 'Nimimerkki';
+  document.querySelectorAll('[data-fontti-nayte]').forEach(el => { el.textContent = ekaTaytetty; });
+}
+
+function valittuFontti() {
+  const r = document.querySelector('input[name=fontti]:checked');
+  return r ? r.value : 'perus';
+}
+
+// livenaytto: kuunnellaan kaikkia nimimerkki-kenttien nappailyja delegoituna
+$('nimirivit').addEventListener('input', paivitaFonttiNaytteet);
 
 function lisaaNimirivi(nimi = '', maara = 1, malli = 'vaaka') {
   const div = document.createElement('div');
@@ -367,7 +411,7 @@ $('lisaaKoriin').addEventListener('click', () => {
       return;
     }
   }
-  kori.push({
+  const eraUusi = {
     tunnus: tuote.tunnus,
     nimi: tuote.nimi,
     tyyppi: tuote.tyyppi,
@@ -376,7 +420,10 @@ $('lisaaKoriin').addEventListener('click', () => {
     paperi: valittuPaperi() ? valittuPaperi().nimi : null,
     maara,
     summa: summa || undefined,
-  });
+  };
+  // fontti vain nimimerkkituotteille — lahjakortilla ei fonttivalintaa
+  if (tuote.nimimerkki) eraUusi.fontti = valittuFontti();
+  kori.push(eraUusi);
   tallennaKori(kori);
   paivitaKoriMaara();
   // nollaa konfiguraattori ja nayta palaute
@@ -410,6 +457,9 @@ function piirraTuote() {
   $('konfigurointiOsio').classList.remove('piilotettu');
   // tuotteen ominaisuudet ohjaavat konfiguraattoria
   $('nimimerkkiOsio').classList.toggle('piilotettu', !tuote.nimimerkki);
+  $('fonttiOsio').classList.toggle('piilotettu', !tuote.nimimerkki);
+  piirraFonttiValinnat();
+  paivitaFonttiNaytteet();
   $('maaraOsio').classList.toggle('piilotettu', tuote.nimimerkki);
   // summavariantit (lahjakortti) — arvo valitaan radiolla, oletuksena edullisin
   const summat = (tuote.summat || []).slice().sort((a, b) => a - b);
@@ -431,6 +481,7 @@ function piirraTuote() {
     $('nimirivit').innerHTML = '';
     if (vanhat.length) vanhat.forEach(r => lisaaNimirivi(r.nimimerkki, r.maara, r.malli || 'vaaka'));
     else lisaaNimirivi();
+    paivitaFonttiNaytteet();
   }
   // logokansi piiloon kun ominaisuus ei ole käytössä — palaa automaattisesti kun kytkin laitetaan takaisin
   const logoRadio = document.querySelector('input[name=kansityyppi][value=logo]');

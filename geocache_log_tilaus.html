@@ -5,6 +5,10 @@
 <title>Geocache Log - Tilaus</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
+@font-face { font-family:'FonttiKirjoituskone'; src:url('fontit/special-elite.woff2') format('woff2'); font-display:swap; }
+@font-face { font-family:'FonttiKasiala'; src:url('fontit/caveat-700.woff2') format('woff2'); font-display:swap; }
+@font-face { font-family:'FonttiTiivis'; src:url('fontit/oswald-600.woff2') format('woff2'); font-display:swap; }
+@font-face { font-family:'FonttiNayttava'; src:url('fontit/bungee.woff2') format('woff2'); font-display:swap; }
   body { font-family: Helvetica, Arial, sans-serif; background: #f0f0f0; }
 
   #controls {
@@ -123,6 +127,17 @@
       </label>
     </div>
     <div class="ctrl-row">
+      <label>Fontti
+        <select id="fontti">
+          <option value="perus" selected>Perus (Arial Black)</option>
+          <option value="kirjoituskone">Kirjoituskone</option>
+          <option value="kasiala">Käsiala</option>
+          <option value="tiivis">Tiivis</option>
+          <option value="nayttava">Näyttävä</option>
+        </select>
+      </label>
+    </div>
+    <div class="ctrl-row">
       <label>Kuvatiedosto<input type="text" id="coverImage" value="" placeholder="esim. logo.jpeg" style="width:110px"></label>
       <label>Väri<input type="color" id="coverColor" value="#000000" style="width:38px;height:24px;padding:1px;border:1px solid #ccc;border-radius:4px"></label>
     </div>
@@ -222,20 +237,33 @@ function render() {
   const entryCount   = Math.floor((h - 6 - 5) / (lineH * 2)); // 5mm niittivara ylhäällä, 6mm alatunnisteelle
 
   // Nimimerkki ja fonttisovitus — mitataan tekstin leveys jotta se mahtuu liuskaan
+  var FONTIT = {
+    perus: { css: "'Arial Black', Arial" },
+    kirjoituskone: { css: "'FonttiKirjoituskone', 'Courier New', monospace" },
+    kasiala: { css: "'FonttiKasiala', cursive" },
+    tiivis: { css: "'FonttiTiivis', 'Arial Narrow', sans-serif" },
+    nayttava: { css: "'FonttiNayttava', 'Arial Black', sans-serif" }
+  };
+  var fonttiEl = document.getElementById('fontti');
+  var fonttiId = fonttiEl ? fonttiEl.value : 'perus';
+  var kansiCss = (FONTIT[fonttiId] || FONTIT.perus).css;
+  // omistajarivi: perusfontilla bold Arial kuten ennenkin — muu fontti sellaisenaan
+  var omistajaCss = fonttiId === 'perus' ? 'Arial' : kansiCss;
+  var omistajaPaino = fonttiId === 'perus' ? 'bold' : 'normal';
   const brand = document.getElementById('brandName').value.trim() || 'Nimimerkki';
   const coverMode = document.getElementById('coverMode').value;
   const coverImage = document.getElementById('coverImage').value.trim();
   const coverColor = document.getElementById('coverColor').value;
   const mc = document.createElement('canvas').getContext('2d');
   const pxPerMm = 96 / 25.4;
-  mc.font = 'bold 100px Arial';
+  mc.font = omistajaPaino + ' 100px ' + omistajaCss;
   const ownerRatio = mc.measureText(brand).width / 100; // leveys px per fonttipikseli
   const ownerFitPx = ((w - 2.5) * pxPerMm) / ownerRatio;
   const baseFontSize = Math.max(2.5, Math.min(8, w * 0.55, ownerFitPx * 0.75));
   // Kannen iso teksti — sovitetaan liuskan pituuteen, korkeus max 34pt — kirjainkoko säilyy nimimerkin mukaisena
   const brandCover = brand;
   const coverStyle = document.getElementById('coverStyle').value;
-  mc.font = '100px "Arial Black", Arial';
+  mc.font = '100px ' + kansiCss;
   const nameRatio = mc.measureText(brandCover).width / 100;
   const coverFitPx = ((h - 15) * pxPerMm) / nameRatio;
   const coverFontPt = Math.max(6, Math.min(34, coverFitPx * 0.75));
@@ -252,7 +280,7 @@ function render() {
   const subFontPt = Math.max(4.5, Math.min(coverFontPt * 0.42, subFitPx * 0.75));
   function tekstiKansiHTML() {
     if (coverStyle === 'toistuva') {
-      return `<div class="cover-name-wrap"><span class="cover-name" style="font-size:${repFontPt}pt;color:${coverColor}">${repText}</span></div>`;
+      return `<div class="cover-name-wrap"><span class="cover-name" style="font-size:${repFontPt}pt;color:${coverColor};font-family:${kansiCss}">${repText}</span></div>`;
     }
     if (coverStyle === 'nimiteksti') {
       // kaksi riviä rinnakkain — luettuna: nimi ylimpänä, "kätkön lokivihko" sen alla
@@ -260,9 +288,9 @@ function render() {
       const sub2 = Math.max(4.5, Math.min(subFontPt, name2 * 0.45));
       return `<div class="cover-name-wrap" style="flex-direction:row;gap:1.5mm">` +
         `<span class="cover-sub" style="font-size:${sub2}pt;color:${coverColor}">${subText}</span>` +
-        `<span class="cover-name" style="font-size:${name2}pt;color:${coverColor}">${brandCover}</span></div>`;
+        `<span class="cover-name" style="font-size:${name2}pt;color:${coverColor};font-family:${kansiCss}">${brandCover}</span></div>`;
     }
-    return `<div class="cover-name-wrap"><span class="cover-name" style="font-size:${coverFontPt}pt;color:${coverColor}">${brandCover}</span></div>`;
+    return `<div class="cover-name-wrap"><span class="cover-name" style="font-size:${coverFontPt}pt;color:${coverColor};font-family:${kansiCss}">${brandCover}</span></div>`;
   }
 
   // Lokisivun HTML (viivasto + alatunniste) — käytetään etu- ja takasivulla
@@ -274,8 +302,8 @@ function render() {
     </div>`;
   }
   logLinesHTML += '</div>';
-  const ownerHTML = `<div class="owner" style="font-size:${baseFontSize}pt">${brand}</div>`;
-  const ownerHTMLBack = `<div class="owner" style="font-size:${baseFontSize}pt;transform:rotate(180deg)">${brand}</div>`;
+  const ownerHTML = `<div class="owner" style="font-size:${baseFontSize}pt;font-family:${omistajaCss};font-weight:${omistajaPaino}">${brand}</div>`;
+  const ownerHTMLBack = `<div class="owner" style="font-size:${baseFontSize}pt;transform:rotate(180deg);font-family:${omistajaCss};font-weight:${omistajaPaino}">${brand}</div>`;
 
   // Takakannen takasivun "viimeinen kirjaus" — QR tilaussivulle + teksti, korvaa 2 kirjausta
   let logLinesShortHTML = '<div class="lines">';
@@ -407,6 +435,7 @@ document.getElementById('controls').addEventListener('change', saveState);
 
 restoreState();
 render();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() { render(); });
 </script>
 </body>
 </html>
