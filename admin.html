@@ -1016,8 +1016,10 @@ Koodilla saat 10 % alennuksen koko tilauksestasi — se on voimassa 31.1.2027 as
 
 Kaupasta löytyy:
 - Pet-lokivihko (2 €): nidottu pikkuvihko omalla nimimerkilläsi, mitoitettu pet-purkkiin
+- Rullavihko (2 €): pitkäikäinen lokivihko isompiin kätköihin — noin 780 kirjauspaikkaa
+- Bisonlokivihko (2 €): 4 kolmisivuista pikkuvihkoa erässä — mahtuu bison-putkeen
 - Mikrolokivihko (2 €): vielä pienempi oikea vihko — 25 sivua, noin 430 kirjauspaikkaa
-- Lokipaperi (1 €) ja Bison-lokipaperi: edulliset lehdet ja kaistaleet mikrokätköihin
+- Lokipaperi (1 €): valmiit lokilehdet — sopii pieneenkin kätköön, mahtuu pet-purkkiinkin
 - Lahjakortit: myös PDF:nä heti sähköpostiin — näppärä lahja kätköilijälle
 
 Jokainen vihko leikataan ja nidotaan käsin, ja koko tilauksen voi jakaa usealle nimimerkille — postikulut vain kerran.
@@ -1034,10 +1036,14 @@ PS. Jos mieleen tulee kysyttävää, vastaa vain tähän viestiin.`,
 
 Jätit sähköpostiosoitteesi avauslistalle — ja nyt geokätkön lokivihkojen verkkokauppa on vihdoin auki!
 
+Ensimmäiset kymmenen ilmoittautujaa saivat jo henkilökohtaisen alennuskoodin — valitettavasti et ehtinyt heidän joukkoonsa tällä kertaa. Kannattaa kuitenkin pitää kauppaa silmällä: uusia arvontoja ja etuja on tulossa.
+
 Kaupasta löytyy:
 - Pet-lokivihko (2 €): nidottu pikkuvihko omalla nimimerkilläsi, mitoitettu pet-purkkiin
+- Rullavihko (2 €): pitkäikäinen lokivihko isompiin kätköihin — noin 780 kirjauspaikkaa
+- Bisonlokivihko (2 €): 4 kolmisivuista pikkuvihkoa erässä — mahtuu bison-putkeen
 - Mikrolokivihko (2 €): vielä pienempi oikea vihko — 25 sivua, noin 430 kirjauspaikkaa
-- Lokipaperi (1 €) ja Bison-lokipaperi: edulliset lehdet ja kaistaleet mikrokätköihin
+- Lokipaperi (1 €): valmiit lokilehdet — sopii pieneenkin kätköön, mahtuu pet-purkkiinkin
 - Lahjakortit: myös PDF:nä heti sähköpostiin — näppärä lahja kätköilijälle
 
 Jokainen vihko leikataan ja nidotaan käsin, ja koko tilauksen voi jakaa usealle nimimerkille — postikulut vain kerran.
@@ -1645,6 +1651,20 @@ function vtTulostusOhje(t) {
         osa.rivit.map(r => esc(r.nimimerkki) + ' (' + (r.malli === 'pysty' ? 'pysty' : 'vaaka') + ') — ' + r.maara + ' arkkia').join(' · ') +
         ' — jokainen arkki sisältää 12 kaistaletta samalla nimimerkällä. <strong>TULOSTA AINA 100% KOOSSA</strong> kaksipuolisena (pitkän reunan yli) — ei sovitusta, mitat muuten muuttuvat!</div>';
     }
+    if (tyyppiOsa === 'bisonvihko') {
+      const paperiOsaBv = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
+      const fonttiBv = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
+      return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaBv) + fonttiBv + ':</strong> ' +
+        osa.rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' erää').join(' · ') +
+        ' — yksi arkki = 4 kolmisivuista bisonvihkoa. <strong>TULOSTA AINA 100% KOOSSA</strong> kaksipuolisena (pitkän reunan yli) — ei sovitusta! Tarkista takapuolen kohdistus kalibrointimerkeistä kohdevaloa vasten ENNEN kuin tulostat sarjan. Leikkaa 12 kaistaletta vaakaviivoista — kaistaleet 1-3 = vihko 1, 4-6 = vihko 2 jne. (kansi+välilehti+takakansi) — nido yläreunasta. Asiakas saa valmiit vihkot.</div>';
+    }
+    if (tyyppiOsa === 'rullavihko') {
+      const paperiOsaRv = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
+      const fonttiRv = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
+      return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaRv) + fonttiRv + ':</strong> ' +
+        osa.rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' kpl').join(' · ') +
+        ' — yksi arkki = yksi rullavihko (kansi + 10 sisäsivua + takakansi). <strong>TULOSTA AINA 100% KOOSSA</strong> kaksipuolisena (pitkän reunan yli) — ei sovitusta! Leikkaa 12 kaistaletta vaakaviivoista, kootaan järjestykseen (kaistale 1 = kansi) ja nidotaan yläreunasta — asiakas saa valmiin vihkon.</div>';
+    }
     if (tyyppiOsa === 'mikrovihko') {
       const paperiOsaM = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
       const fonttiM = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
@@ -1802,7 +1822,7 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
           }
           continue;
         }
-        const tiedosto = tyyppi === 'lokipaperi' ? 'geocache_lokipaperi.html' : tyyppi === 'mikrovihko' ? 'geocache_mikrovihko.html' : 'geocache_log_tilaus.html';
+        const tiedosto = tyyppi === 'lokipaperi' ? 'geocache_lokipaperi.html' : tyyppi === 'mikrovihko' ? 'geocache_mikrovihko.html' : tyyppi === 'bisonvihko' ? 'geocache_bisonvihko_pysty.html' : tyyppi === 'rullavihko' ? 'geocache_rullavihko_pysty.html' : 'geocache_log_tilaus.html';
         pohjat[tyyppi] = await vtLuePohja(pohjaKansio, tiedosto);
       }
     } catch (e) {
@@ -1864,7 +1884,7 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
           try { await alakansio.removeEntry(tn.replace(/\.html$/, '.pdf')); } catch (e) {}
           maara++;
         }
-      } else if (tyyppi === 'mikrovihko') {
+      } else if (tyyppi === 'mikrovihko' || tyyppi === 'bisonvihko' || tyyppi === 'rullavihko') {
         // yksi tiedosto per nimimerkki — ankkurit samat kuin bisonlokissa joten sama taytto kelpaa
         for (const nimi of uniikit) {
           const html = vtTaytaBisonloki(pohja, {
@@ -1873,7 +1893,7 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
             coverImage: osaLogo ? coverImage : '',
             fontti: osa.fontti || 'perus', fonttiUpotus: fonttiUpotukset[osa.fontti] || null
           });
-          const tn = vtSiistiNimi(nimi) + '_mikrovihko.html';
+          const tn = vtSiistiNimi(nimi) + '_' + tyyppi + '.html';
           await vtKirjoita(alakansio, tn, html);
           try { await alakansio.removeEntry(tn.replace(/\.html$/, '.pdf')); } catch (e) {}
           maara++;
@@ -2650,6 +2670,8 @@ function lisaaTuoteRivi(t, avoinna = true) {
           <option value="lokipaperi"${t.tyyppi === 'lokipaperi' ? ' selected' : ''}>lokipaperi</option>
           <option value="bisonloki"${t.tyyppi === 'bisonloki' ? ' selected' : ''}>bisonloki (mikrokaistaleet — 12kpl/arkki)</option>
           <option value="mikrovihko"${t.tyyppi === 'mikrovihko' ? ' selected' : ''}>mikrovihko (mikrolokivihko 35×50 — 25 sivua/arkki)</option>
+          <option value="bisonvihko"${t.tyyppi === 'bisonvihko' ? ' selected' : ''}>bisonvihko (4× 3-sivuista vihkoa/arkki — mahtuu bisoniin)</option>
+          <option value="rullavihko"${t.tyyppi === 'rullavihko' ? ' selected' : ''}>rullavihko (kansi+10 sisäsivua/arkki — isompiin kätköihin)</option>
           <option value="lahjakortti"${t.tyyppi === 'lahjakortti' ? ' selected' : ''}>lahjakortti (ei tuotantoputkea)</option>
         </select></div>
       </div>

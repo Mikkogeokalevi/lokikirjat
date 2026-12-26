@@ -104,6 +104,12 @@ export function yhdistaVarastoSaldot(paperit, saldot) {
    mikrovihko: mikrolokivihko 35x50mm — geocache_mikrovihko.html -pohja, 1 tiedosto per nimimerkki,
                1 kpl = yksi arkki = 25 sivua = yksi vihko — sidonta ylareunasta, tuotteistettu
                PYSTY-versiona (vaaka-valitsin on vain tyokalupohjassa)
+   bisonvihko: bisonlokivihko — geocache_bisonvihko_pysty.html -pohja, 1 tiedosto per nimimerkki,
+               1 era = yksi arkki = 4 kolmisivuista vihkoa (kansi+valilehti+takakansi) jotka
+               mahtuvat bison-purkkiin — vain pysty-versio tuotteistettu
+   rullavihko: rullavihko — geocache_rullavihko_pysty.html -pohja, 1 tiedosto per nimimerkki,
+               1 kpl = yksi arkki = kansi + 10 sisasivua + takakansi rullattavaksi isompiin
+               kaytkoihin — vain pysty-versio tuotteistettu
    lahjakortti: ei tuotantoputkea — kortti tulostetaan kasin generaattorilla ja
                 koodi luodaan adminissa; ei nimimerkki-/kansi-/paperivalintoja
    Uudet tuotteet valitsevat naista — taysin uusi tuotantotyyppi vaatii aina myos koodia. */
@@ -112,13 +118,15 @@ export const TUOTETYYPIT = {
   lokipaperi: 'lokipaperi',
   bisonloki: 'bisonloki',
   mikrovihko: 'mikrovihko',
+  bisonvihko: 'bisonvihko',
+  rullavihko: 'rullavihko',
   lahjakortti: 'lahjakortti',
 };
 
 /* paperivalinta ja varastoseuranta koskevat vain vihko-putken tuotteita —
    lahjakortti tms. tulostetaan omalla tyokulullaan eika varastoa kuluteta */
 export function tyyppiKayttaaPaperia(tyyppi) {
-  return tyyppi === 'vihko' || tyyppi === 'lokipaperi' || tyyppi === 'bisonloki' || tyyppi === 'mikrovihko';
+  return tyyppi === 'vihko' || tyyppi === 'lokipaperi' || tyyppi === 'bisonloki' || tyyppi === 'mikrovihko' || tyyppi === 'bisonvihko' || tyyppi === 'rullavihko';
 }
 
 /* --- Viitenumerot — virallinen suomalainen pankkiviite ---
@@ -221,7 +229,7 @@ export function normalisoiTuote(t) {
     hinta: Number(t.hinta) || 0,
     lyhytKuvaus: String(t.lyhytKuvaus || ''),
     kuva: String(t.kuva || ''),
-    tyyppi: ['vihko', 'lokipaperi', 'bisonloki', 'mikrovihko', 'lahjakortti'].includes(t.tyyppi) ? t.tyyppi : 'vihko',
+    tyyppi: ['vihko', 'lokipaperi', 'bisonloki', 'mikrovihko', 'bisonvihko', 'rullavihko', 'lahjakortti'].includes(t.tyyppi) ? t.tyyppi : 'vihko',
     nimimerkki: t.nimimerkki !== false,
     kansi: t.kansi !== false,
     piilossa: t.piilossa === true,

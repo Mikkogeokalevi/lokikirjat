@@ -1,5 +1,19 @@
 [
   {
+    "versio": "1.61",
+    "pvm": "26.12.2026",
+    "kuvaus": "Kaksi uutta tuotantotyyppia tuotteistettu (6. ja 7. tyyppi): bisonvihko ja rullavihko — molemmat vain pystyversio, kayttavat paperia (tyyppiKayttaaPaperia true). Bisonvihko: 1 era = 4 valmista 3-sivuista pikkuvihkoa yhdelta A4-arkilta (2 EUR/era, yksikko 'eraa'), pohja geocache_bisonvihko_pysty.html — testattu mahtuvan bison-putkeen. Rullavihko: 1 kpl = 1 valmis lokivihko kaistaleista (2 EUR/kpl, ~780 kirjauspaikkaa), pohja geocache_rullavihko_pysty.html — pohjaan synkattu duplex-kalibrointikorjaukset (190mm takasarake, kalibrointimerkit, +/-15mm saato). Bisonloki-tuote piilotettu kaupasta (data sailyy). Generointiputki: vtTaytaBisonloki tayttaa molemmat (samat ankkurit), tiedostonimet <nimi>_bisonvihko/_rullavihko.html, tulostusohjeet kertovat leikkaus+nitontajarjestyksen. kauppa-yhteinen.js: TUOTETYYPIT + normalisointi; tuote.html: vinkit, eraa/kpl-yksikot, hintasuffiksi tyypin mukaan; admin.html: generointihaara ja tuotetyyppi-valitsin. Tuotteet luotu Firestoreen adminin kautta — markkinointitekstit oikoluettu ja faktat varmistettu pohjista (FTF kannen etupuolella, GC-viiva takakannessa, nimimerkki joka sivun lopussa). Avautuu pian -sivun sneak-peek: Rullavihko ja Bisonlokivihko lisatty korteiksi kokojarjestyksessa (Pet > Rulla > Bison > Mikro) + ominaisuuslistan rivi — varafallina kaistalearkkikuvat kunnes aidot tuotekuvat lisataan administa (korvautuvat automaattisesti).",
+    "tiedostot": [
+      "kauppa-yhteinen.js",
+      "tuote.html",
+      "admin.html",
+      ".gitignore",
+      "geocache_bisonvihko_pysty.html",
+      "geocache_rullavihko_pysty.html",
+      "index.html"
+    ]
+  },
+  {
     "versio": "1.60",
     "pvm": "26.12.2026",
     "kuvaus": "Avausposti-automaatio Avauslista-välilehdelle: parittaa vapaat alennuskoodit (etuliite + lkm valittavissa, oletus AVAUS/10) listan ensimmäisille ilmoittautujille — vastaanottaja kirjoitetaan koodiin Firestoreen automaattisesti eli virheparituksia ei voi tulla — ja generoi jokaiselle valmiin Gmail-kirjoituslinkin (mail.google.com compose-url, ei EmailJS-kulutusta). Lähetys on aina käyttäjän oma klikkaus Gmailissa. Paritus idempotentti: uudelleenajo käyttää samoja pareja. Tiedotusposti lopuille yhtenä BCC-viestinä (vastaanottajat eivät näe toisiaan, To-kenttään kaupan osoite). Viestitekstit muokattavissa ja säilyvät selaimen localStoragessa — sama väline palvelee myöhempiä kampanjoita (esim. miitti-flyer-ilmoittautujat) tekstin ja etuliitteen vaihdolla. {{KOODI}}-paikkamerkki korvautuu henkilökohtaisella koodilla."

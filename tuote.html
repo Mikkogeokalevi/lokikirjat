@@ -170,6 +170,8 @@
       <div class="vinkki">Kirjoita nimimerkki täsmälleen oikealla kirjainkoolla — esim. <em>mikkokalevi</em> tulostuu pienillä. Halutessasi useita eri nimimerkkejä: lisää erä koriin, palaa sitten tälle sivulle ja lisää toinen.</div>
       <div class="vinkki piilotettu" id="bisonVinkki"><strong>1 arkki = 12 kaistaletta</strong> samalla nimimerkällä ja mallilla. Valitse jokaiselle riville malli: <strong>vaaka</strong> = rivit kaistaleen pituussuunnassa, <strong>pysty</strong> = rivit kaistaleen poikki (kaupallisten bison-lokien malli). Eri riveillä voi olla eri nimimerkki ja eri malli.</div>
       <div class="vinkki piilotettu" id="mikrovihkoVinkki"><strong>1 kpl = 1 valmis vihko</strong> — 25 sivua (35×50 mm), noin 430 kirjauspaikkaa. Saat vihkon valmiina: leikattuna ja nitottuna yläreunasta. Useampi vihko samalle kätkölle tai eri kätköille? Säädä määrää tai lisää eri nimimerkki erikseen.</div>
+      <div class="vinkki piilotettu" id="bisonvihkoVinkki"><strong>1 erä = 4 valmista pikkuvihkoa</strong> — jokaisessa 3 sivua: kansi nimimerkilläsi, välilehti ja takakansi ohjeineen. Vihko on mitoitettu mahtumaan bison-putkeen. Saat ne valmiina leikattuina ja nitottuina. Useampi erä samalle kätkölle tai eri kätköille? Säädä määrää tai lisää eri nimimerkki erikseen.</div>
+      <div class="vinkki piilotettu" id="rullavihkoVinkki"><strong>1 kpl = 1 valmis rullavihko</strong> — kansi nimimerkilläsi, lokilehdet viivastoineen ja takakansi ohjeineen, yhteensä noin 780 kirjauspaikkaa pitkäikäiseen kätköön. Saat vihkon valmiina leikattuna ja nitottuna. Useampi vihko samalle tai eri kätköille? Säädä määrää tai lisää eri nimimerkki erikseen.</div>
     </div>
 
     <div id="fonttiOsio" class="piilotettu">
@@ -306,7 +308,7 @@ function lisaaNimirivi(nimi = '', maara = 1, malli = 'vaaka') {
   div.innerHTML = `<input type="text" class="rivi-nimi" maxlength="40" placeholder="nimimerkki" value="${nimi}">
     ${malliHtml}
     <input type="number" class="rivi-maara" min="1" max="200" value="${maara}">
-    <span class="kpl-teksti">${onBison() ? 'arkkia' : (tuote && tuote.tyyppi === 'mikrovihko') ? 'vihkoa' : 'kpl'}</span>
+    <span class="kpl-teksti">${onBison() ? 'arkkia' : (tuote && tuote.tyyppi === 'mikrovihko') ? 'vihkoa' : (tuote && tuote.tyyppi === 'bisonvihko') ? 'erää' : 'kpl'}</span>
     <button type="button" class="poista-rivi" title="poista rivi">×</button>`;
   div.querySelector('.poista-rivi').addEventListener('click', () => {
     if (document.querySelectorAll('.nimirivi').length > 1) { div.remove(); paivitaEra(); }
@@ -450,9 +452,10 @@ function piirraTuote() {
   $('tuoteEsittely').classList.remove('piilotettu');
   document.title = tuote.nimi + ' — Lokivihkot';
   $('tuoteOtsikko').textContent = tuote.nimi;
+  const yksikkoLyhyt = tuote.tyyppi === 'bisonvihko' ? '/erä' : tuote.tyyppi === 'mikrovihko' ? '/vihko' : tuote.tyyppi === 'bisonloki' ? '/arkki' : '/kpl';
   $('tuoteHinta').textContent = (tuote.summat && tuote.summat.length)
     ? 'alk. ' + EUR.format(Math.min(...tuote.summat))
-    : EUR.format(tuote.hinta) + '/kpl';
+    : EUR.format(tuote.hinta) + yksikkoLyhyt;
   $('tuoteLyhyt').textContent = tuote.lyhytKuvaus;
   $('tuoteSisalto').innerHTML = suodataLogoSisalto(tuote.sisaltoHtml || '', ASETUKSET.logoKaytossa);
   $('konfigurointiOsio').classList.remove('piilotettu');
@@ -476,8 +479,10 @@ function piirraTuote() {
   // rakennetaan rivit uudelleen säilyttäen jo syötetyt arvot
   $('bisonVinkki').classList.toggle('piilotettu', tuote.tyyppi !== 'bisonloki');
   $('mikrovihkoVinkki').classList.toggle('piilotettu', tuote.tyyppi !== 'mikrovihko');
+  $('bisonvihkoVinkki').classList.toggle('piilotettu', tuote.tyyppi !== 'bisonvihko');
+  $('rullavihkoVinkki').classList.toggle('piilotettu', tuote.tyyppi !== 'rullavihko');
   // yksikkoteksti rivien peraan — rivit voivat olla luotu ennen tuotteen latautumista
-  document.querySelectorAll('.kpl-teksti').forEach(el => { el.textContent = tuote.tyyppi === 'mikrovihko' ? 'vihkoa' : tuote.tyyppi === 'bisonloki' ? 'arkkia' : 'kpl'; });
+  document.querySelectorAll('.kpl-teksti').forEach(el => { el.textContent = tuote.tyyppi === 'mikrovihko' ? 'vihkoa' : tuote.tyyppi === 'bisonloki' ? 'arkkia' : tuote.tyyppi === 'bisonvihko' ? 'erää' : 'kpl'; });
   const ekaRivi = document.querySelector('.nimirivi');
   const rakenneOk = ekaRivi && (!!ekaRivi.querySelector('.rivi-malli')) === (tuote.tyyppi === 'bisonloki');
   if (!rakenneOk) {
