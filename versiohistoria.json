@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.58",
+    "pvm": "26.12.2026",
+    "kuvaus": "Lokivihko-tuote nimettiin Pet-lokivihkoksi (tuote on mitoitettu pet-purkkiin) — nimi päivitetty kaikkiin kooditason mainintoihin: OLETUS_TUOTTEET-fallback, legacy-varafallit (osaNimi, kuitti), etusivun sneak-peek ja ominaisuuslista. Bränditason monikkomuodot ('Lokivihkot tekee mikkokalevi', sähköpostien aiheet) säilyvät — ne kattavat kaikki tuotteet. Avautuu pian -sivun sneak-peek: Mikrolokivihko lisätty neljänneksi kortiksi ja korttien vuorokuvat haetaan nyt tuotteiden omista kuvista Firestoresta (data-tunnus-attribuutti + haeTuote) — aiempi paperivärimallien pyöritys korvautui, koska käyttäjä on tuottanut aidot värituotekuvat molemmille vihkoille. Lokipaperiin pet-purkki-maininta: lyhytKuvaus + sisaltoHtml 'Näin käytät' -kappale (Firestore + fallback synkattu — huom: lokipaperi on nykyään valmiiksi leikattu tuote, fallback oli jäänyt itseleikkaus-ajalle). Bugikorjaus aiemmasta: tuote.html kaatui null-viittaukseen tuotteilla jotka eivät ole OLETUS-listalla — rivin yksikköteksti luotiin ennen Firestore-latausta."
+  },
+  {
     "versio": "1.57",
     "pvm": "26.12.2026",
     "kuvaus": "TIETOTURVA: tuotantopohjat (geocache_log_tilaus/lokipaperi/bisonloki/mikrovihko.html) poistettu julkisesta julkaisusta — ne ovat kaupan 'reseptit' joilla kuka tahansa olisi voinut tulostaa omat vihkonsa ilmaiseksi. Pohjat on gitignore-listattu ja poistettu git-indeksistä; ne eivät enää palaudu GitHubiin force-pushin myötä. Vihkotiedostot-automaatio ei enää lataa pohjia palvelimelta vaan lukee ne suoraan koneen levyltä File System Access API:n kansiovalitsimella — kahva tallentuu IndexedDB:hen (avain 'pohjat'), joten kansiota kysytään vain kerran ja lukulupa uusitaan istunnoittain omalla napilla. Väärän kansion valinta ohjataan oikeaan selkeällä virheilmoituksella ja uusivalintanapilla. Automaatio säilyi siis 100%:sti — ainoa muutos on että pohjat eivät ole koskaan missään palvelimella.",

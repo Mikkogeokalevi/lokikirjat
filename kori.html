@@ -789,7 +789,7 @@ function rakennaKuitti(tilaus, hinta) {
   const nyt = new Date().toLocaleString('fi-FI', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const osatTeksti = tilausOsat(tilaus).map(osa => {
     const t = osa.tunnus ? haeTuote(ASETUKSET.tuotteet, osa.tunnus) : null;
-    const tuote = t ? t.nimi : (osa.nimi || (osa.tuote === 'lokipaperi' ? 'Lokipaperi' : 'Lokivihko'));
+    const tuote = t ? t.nimi : (osa.nimi || (osa.tuote === 'lokipaperi' ? 'Lokipaperi' : 'Pet-lokivihko'));
     if (!tyyppiKayttaaPaperia(osa.tyyppi || (t && t.tyyppi) || 'vihko')) {
       // paperiton tuote (lahjakortti tms.) — ei nimimerkki-/paperitekstejä kuitille, arvo näkyviin
       const arvo = Number(osa.summa) > 0 ? ` (arvo ${EUR.format(osa.summa)})` : '';

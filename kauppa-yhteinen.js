@@ -168,7 +168,7 @@ export function paivitaKoriLinkki() {
 export const OLETUS_TUOTTEET = [
   {
     tunnus: 'vihko',
-    nimi: 'Lokivihko',
+    nimi: 'Pet-lokivihko',
     hinta: 2.0,
     lyhytKuvaus: 'nidottu pikkuvihko kansineen — valmis kätkövihko',
     kuva: 'esimerkki_tekstikansi.png',
@@ -193,22 +193,22 @@ export const OLETUS_TUOTTEET = [
     tunnus: 'lokipaperi',
     nimi: 'Lokipaperi',
     hinta: 1.0,
-    lyhytKuvaus: 'pitkä kaksipuoleinen lokilehti — leikkaat itse kahtia',
+    lyhytKuvaus: 'pitkä kaksipuoleinen lokilehti — yksi tilausyksikkö = 2 valmista lehteä, mahtuu pet-purkkiin',
     kuva: 'esimerkki_lokipaperi.png',
     tyyppi: 'lokipaperi',
     nimimerkki: true,
     kansi: true,
     piilossa: false,
-    sisaltoHtml: `<p>Lokipaperi on pitkä kaksipuoleinen lokilehti omalla nimimerkilläsi — kätevä valmis loki kätköön ilman vihon nitomista. Saat tulosteen leikkaamattomana A4-arkkina ja leikkaat sen itse kahtia valmista leikkuuviivaa pitkin — yhdestä tulosteesta tulee <strong>kaksi samanlaista lehteä</strong> samalla nimimerkilläsi.</p>
+    sisaltoHtml: `<p>Lokipaperi on pitkä kaksipuoleinen lokilehti omalla nimimerkilläsi — kätevä valmis loki kätköön ilman vihon nitomista. <strong>Yksi tilausyksikkö (1,0 €) = kaksi samanlaista valmiiksi leikattua lehteä</strong> samalla nimimerkilläsi — saat ne käyttövalmiina, ei leikkaushommia! Käytä vaikka kahteen eri kätköön tai pidä toinen varalla.</p>
 <p><strong>Etupuoli:</strong> nimimerkkisi (tai logosi) isona, FTF-merkintäpaikka ensimmäiselle löytäjälle ja kolme palstaa lokiviivoja — yhteensä noin 80 kirjausruutua per lehti:</p>
 <div class="esimerkit">
   <figure><img src="esimerkki_lokipaperi.png" alt="Esimerkki lokipaperin etupuolesta"><figcaption>Lokipaperin etupuoli — lehti on 105 × 297 mm</figcaption></figure>
 </div>
-<p><strong>Takapuoli:</strong> ohjeteksti löytäjälle, paikka kätkön GC-koodille, QR-koodi geocaching.comiin ja kolme palstaa lisää lokiviivoja — kapasiteettia riittää pitkäikäiseen kätköön:</p>
+<p><strong>Takapuoli:</strong> ohjeteksti löytäjälle, paikka kätkön GC-koodille, QR-koodi geocaching.comiin ja kolme palstaa lisää lokiviivoja — kapasiteettia riittää pitkäikäiseen kätköön.</p>
 <div class="esimerkit">
   <figure><img src="esimerkki_lokipaperi_taka.png" alt="Esimerkki lokipaperin takapuolesta"><figcaption>Lokipaperin takapuoli — ohjeet ja lisää lokiviivoja</figcaption></figure>
 </div>
-<p><strong>Näin käytät:</strong> leikkaa tuloste leikkuuviivaa pitkin kahtia, taivuta tai rullaa lehti kätköpurkkiin sopivaksi — valmista. Sopii erityisen hyvin putkiloihin ja muihin pitkiin purkkeihin, joihin pikkuvihko ei mahdu.</p>`,
+<p><strong>Näin käytät:</strong> taivuta tai rullaa lehti kätköpurkkiin sopivaksi — valmista. Tiukalle rullattuna lehti mahtuu jopa pet-purkkiin. Se sopii erityisen hyvin putkiloihin ja muihin pitkiin purkkeihin, joihin pikkuvihko ei mahdu.</p>`,
   },
 ];
 
@@ -434,7 +434,7 @@ export function osaNimi(osa, tuotteet) {
   if (osa.nimi) return osa.nimi;
   const t = osa.tunnus ? haeTuote(tuotteet || [], osa.tunnus) : null;
   if (t) return t.nimi;
-  return (osa.tuote === 'lokipaperi' || osa.tunnus === 'lokipaperi') ? 'Lokipaperi' : 'Lokivihko';
+  return (osa.tuote === 'lokipaperi' || osa.tunnus === 'lokipaperi') ? 'Lokipaperi' : 'Pet-lokivihko';
 }
 
 /* --- Asetusten yhdistäminen Firestore-dokumentista — palauttaa täydennetyn olion --- */

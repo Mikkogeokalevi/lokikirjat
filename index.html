@@ -162,23 +162,35 @@
     <h3>Maistiaiset tulevasta valikoimasta</h3>
     <div class="esittelyrivi">
       <div class="kortti">
-        <div class="kuvat">
-          <img src="esimerkki_tekstikansi.png" alt="Lokivihko tekstikansio" class="nakyvissa">
-          <img src="esimerkki_logokansi.jpg" class="logo-maininta" alt="Lokivihko omalla logolla">
+        <div class="kuvat" data-tunnus="vihko">
+          <img src="esimerkki_tekstikansi.png" alt="Pet-lokivihko tekstikansi" class="nakyvissa">
+          <img src="esimerkki_logokansi.jpg" class="logo-maininta" alt="Pet-lokivihko omalla logolla">
         </div>
-        <div class="nimi">Lokivihko</div>
-        <div class="kuvaus">nidottu pikkuvihko kansineen — nimimerkkisi kanteen ja sivuille</div>
+        <div class="nimi">Pet-lokivihko</div>
+        <div class="kuvaus">nidottu pikkuvihko pet-purkkiin — nimimerkkisi kanteen ja sivuille</div>
       </div>
       <div class="kortti">
-        <div class="kuvat">
+        <div class="kuvat" data-tunnus="mikrovihko">
+          <img src="kuvat/valkoinen_mikrolokivihko.jpeg" alt="Mikrolokivihko — valkoinen" class="nakyvissa">
+          <img src="kuvat/vaaleansininen_mikrolokivihko.jpeg" alt="Mikrolokivihko — vaaleansininen">
+          <img src="kuvat/vaaleanpunainen_mikrolokivihko.jpeg" alt="Mikrolokivihko — vaaleanpunainen">
+          <img src="kuvat/sitruunankeltainen_mikrolokivihko.jpeg" alt="Mikrolokivihko — sitruunankeltainen">
+          <img src="kuvat/sininen_mikrolokivihko.jpeg" alt="Mikrolokivihko — sininen">
+          <img src="kuvat/unikonpunainen_mikrolokivihko.jpeg" alt="Mikrolokivihko — unikonpunainen">
+        </div>
+        <div class="nimi">Mikrolokivihko</div>
+        <div class="kuvaus">pieni nidottu vihko mikro- ja pikkukätköihin — 25 sivua, noin 430 kirjauspaikkaa</div>
+      </div>
+      <div class="kortti">
+        <div class="kuvat" data-tunnus="lokipaperi">
           <img src="esimerkki_lokipaperi.png" alt="Lokipaperi etupuoli" class="nakyvissa">
           <img src="esimerkki_lokipaperi_taka.png" alt="Lokipaperi takapuoli">
         </div>
         <div class="nimi">Lokipaperi</div>
-        <div class="kuvaus">pitkä kaksipuoleinen lokilehti — leikkaat itse kahtia</div>
+        <div class="kuvaus">pitkä kaksipuoleinen lokilehti — 2 valmista lehteä, mahtuu pet-purkkiin</div>
       </div>
       <div class="kortti">
-        <div class="kuvat">
+        <div class="kuvat" data-tunnus="lahjakortti">
           <img src="kuvat/lahjakortti_etu.jpg" alt="Lahjakortin etupuoli" class="nakyvissa">
           <img src="kuvat/lahjakortti_taka_vari.jpg" alt="Lahjakortin takapuoli">
         </div>
@@ -191,7 +203,8 @@
   <div class="ominaisuudet">
     <h3>Mitä kaupasta löytyy avautuessa</h3>
     <ul>
-      <li>Lokivihko omalla nimimerkillä — tekstikansi<span class="logo-maininta"> tai oma logo kanteen</span></li>
+      <li>Pet-lokivihko omalla nimimerkillä — tekstikansi<span class="logo-maininta"> tai oma logo kanteen</span></li>
+      <li>Mikrolokivihko — vielä pienempi vihko mikro- ja pikkukätköihin, noin 430 kirjauspaikkaa</li>
       <li>Kotimainen käsityö — leikkaus, taittaminen ja nitominen käsin</li>
       <li>Koko tilauksen voi jakaa usealle nimimerkille — postikulut vain kerran</li>
       <li>Lahjakortit kätköilylahjaksi — myös PDF:nä sähköpostiin heti maksun vahvistuttua</li>
@@ -209,7 +222,7 @@
 
 <script type="module">
   // kausibanneri automaattisesti — sama logiikka kuin kaupassa
-  import { initFirebaseJaDb, lataaAsetuksetDb, paperiMyynnissa, kirjaaKaynti } from './kauppa-yhteinen.js';
+  import { initFirebaseJaDb, lataaAsetuksetDb, haeTuote, kirjaaKaynti } from './kauppa-yhteinen.js';
 kirjaaKaynti('etusivu');
 
 
@@ -294,21 +307,19 @@ kirjaaKaynti('etusivu');
         }
       }
       if (ladattu) {
-        // lokivihko-kortin vuorokuvat myynnissa olevien paperien tuotekuvista —
-        // sama johto kuin kaupassa: loppunut/piilotettu vari ei nay.
-        // jos kuvia ei ole konfiguroitu, esimerkkikuvat jaavat voimaan.
-        const varikuvat = [];
-        (A.paperit || []).filter(paperiMyynnissa).forEach(p => {
-          if (p.kuva && !varikuvat.some(vk => vk.kuva === p.kuva)) varikuvat.push({ kuva: p.kuva, nimi: p.nimi });
-        });
-        if (varikuvat.length) {
-          const lokivihkoKortti = document.querySelector('.sneak .esittelyrivi .kortti .kuvat');
-          if (lokivihkoKortti) {
-            lokivihkoKortti.innerHTML = varikuvat.map((vk, i) =>
-              `<img src="${vk.kuva}" alt="Lokivihko — ${vk.nimi.replace(/"/g, '&quot;')}"${i === 0 ? ' class="nakyvissa"' : ''} onerror="this.remove()">`
+        // sneak-korttien vuorokuvat tuotteiden omista kuvista — sama lähde kuin
+        // kaupan gridissä, joten adminissa päivitetyt kuvat heijastuvat automaattisesti.
+        // jos tuotteella ei ole kuvia, staattiset esimerkkikuvat jäävät voimaan.
+        document.querySelectorAll('.sneak .kuvat[data-tunnus]').forEach(laatikko => {
+          const t = haeTuote(A.tuotteet || [], laatikko.dataset.tunnus);
+          const tkuvat = t && Array.isArray(t.kuvat) ? t.kuvat.filter(Boolean) : [];
+          if (tkuvat.length) {
+            const alt = (t.nimi || '').replace(/"/g, '&quot;');
+            laatikko.innerHTML = tkuvat.map((k, i) =>
+              `<img src="${k}" alt="${alt}"${i === 0 ? ' class="nakyvissa"' : ''} onerror="this.remove()">`
             ).join('');
           }
-        }
+        });
       }
       if (ladattu && A.logoKaytossa === false) {
         document.body.classList.add('logo-pois');
