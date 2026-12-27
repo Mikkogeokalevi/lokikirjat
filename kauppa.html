@@ -85,6 +85,10 @@
   input:focus, select:focus, textarea:focus { outline: 2px solid var(--vihrea); outline-offset: -1px; border-color: transparent; }
   textarea { resize: vertical; min-height: 70px; }
   .vinkki { font-size: .82rem; color: var(--harmaa); margin-top: 3px; }
+  .miitti-rivi { padding: 8px 0; border-bottom: 1px solid #e4e4e0; }
+  .miitti-rivi:last-child { border-bottom: none; }
+  .miitti-aika { display: block; font-size: .82rem; color: var(--harmaa); }
+  .miitti-nimi { display: block; font-weight: 600; margin-top: 1px; }
   .radio-ryhma { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
   .radio-ryhma label { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: 0; padding: 8px 10px; border: 1px solid var(--raja); border-radius: 8px; cursor: pointer; }
   .radio-ryhma label:has(input:checked) { border-color: var(--vihrea); background: #eef7f0; font-weight: 600; }
@@ -404,7 +408,7 @@ function paivitaAsetuksetNakyviin() {
   const miitit = tulevatMiitit(ASETUKSET.miitit);
   if (miitit.length) {
     $('miittiLista').innerHTML = miitit.map(m =>
-      `<li style="padding:4px 0"><strong>${esc(miittiPvmSuomeksi(m.pvm))}</strong>${m.aika ? ' klo ' + esc(m.aika) : ''} — ${esc(m.nimi)}</li>`).join('');
+      `<li class="miitti-rivi"><span class="miitti-aika"><strong>${esc(miittiPvmSuomeksi(m.pvm))}</strong>${m.aika ? ' klo ' + esc(m.aika) : ''}</span><span class="miitti-nimi">${esc(m.nimi)}</span></li>`).join('');
     $('miititOsio').classList.remove('piilotettu');
   }
   paivitaJsonLd();

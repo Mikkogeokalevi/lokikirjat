@@ -656,7 +656,7 @@ function piirraMiittiValinnat() {
   if (!lista.length) { kohde.innerHTML = ''; return; }
   kohde.innerHTML = '<div style="font-size:.85rem;margin-bottom:4px">Tavataan miitissä — valitse:</div>'
     + lista.map((m, i) =>
-      `<label style="display:block;padding:4px 0"><input type="radio" name="miittiValinta" value="${i}"> <span><strong>${esc(miittiTeksti(m))}</strong></span></label>`
+      `<label style="display:block;padding:5px 0;border-bottom:1px solid #eee"><input type="radio" name="miittiValinta" value="${i}" style="vertical-align:top;margin-top:5px"> <span style="display:inline-block;max-width:92%"><span style="display:block;font-size:.8rem;color:#777"><strong>${esc(miittiPvmSuomeksi(m.pvm))}</strong>${m.aika ? ' klo ' + esc(m.aika) : ''}</span><span style="display:block;font-weight:600">${esc(m.nimi)}</span></span></label>`
     ).join('')
     + `<label style="display:block;padding:4px 0"><input type="radio" name="miittiValinta" value="muu" checked> <span>Jossain muualla / muuhun aikaan — kerro alla</span></label>`;
   kohde.querySelectorAll('input[name=miittiValinta]').forEach(r => r.addEventListener('change', () => {
