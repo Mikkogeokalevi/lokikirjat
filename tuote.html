@@ -233,7 +233,7 @@
 import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, eraHinta,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb, paivitaKoriLinkki,
          suodataLogoSisalto, suodataLogoKuvat, paperiMyynnissa, tyyppiKayttaaPaperia, paperiSaldoTeksti, kirjaaKaynti, kauppaPortti,
-         FONTTI_VALINNAT, fonttiValinta, fonttiFontfaceCss, osaYksikko } from './kauppa-yhteinen.js';
+         FONTTI_VALINNAT, fonttiValinta, fonttiFontfaceCss, osaYksikko, hintaYksikko } from './kauppa-yhteinen.js';
 kirjaaKaynti('tuote');
 
 
@@ -345,7 +345,7 @@ function piirraPaperiValinnat() {
     const saldo = saldoObj ? `<span class="saldo-lippu ${saldoObj.luokka}">${saldoObj.teksti}</span>` : '';
     const kuva = p.kuva ? `<img class="paperi-rivikuva" src="${String(p.kuva).replace(/"/g, '&quot;')}" alt="" loading="lazy" onerror="this.remove()">` : '';
     return `<label><input type="radio" name="paperityyppi" value="${p.nimi.replace(/"/g, '&quot;')}"${i === 0 ? ' checked' : ''}>
-      <span>${p.nimi}${lisa ? ` (+${EUR.format(lisa)}/kpl)` : ''}${saldo}</span>${kuva}</label>`;
+      <span>${p.nimi}${lisa ? ` (+${EUR.format(lisa)}${hintaYksikko(tuote.tyyppi)})` : ''}${saldo}</span>${kuva}</label>`;
   }).join('');
   $('paperiValinnat').innerHTML = html;
   $('paperiValinnat').querySelectorAll('input[name=paperityyppi]').forEach(r =>
@@ -452,7 +452,7 @@ function piirraTuote() {
   $('tuoteEsittely').classList.remove('piilotettu');
   document.title = tuote.nimi + ' — Lokivihkot';
   $('tuoteOtsikko').textContent = tuote.nimi;
-  const yksikkoLyhyt = tuote.tyyppi === 'bisonvihko' ? '/erä' : tuote.tyyppi === 'mikrovihko' ? '/vihko' : tuote.tyyppi === 'bisonloki' ? '/arkki' : '/kpl';
+  const yksikkoLyhyt = hintaYksikko(tuote.tyyppi);
   $('tuoteHinta').textContent = (tuote.summat && tuote.summat.length)
     ? 'alk. ' + EUR.format(Math.min(...tuote.summat))
     : EUR.format(tuote.hinta) + yksikkoLyhyt;
@@ -501,7 +501,7 @@ function piirraTuote() {
     if (logoPois) document.querySelector('input[name=kansityyppi][value=teksti]').checked = true;
   }
   const lisa = Number(ASETUKSET.logoLisahinta) || 0;
-  $('logoLisaTeksti').textContent = lisa > 0 ? ` (+${EUR.format(lisa)}/kpl)` : '';
+  $('logoLisaTeksti').textContent = lisa > 0 ? ` (+${EUR.format(lisa)}${hintaYksikko(tuote.tyyppi)})` : '';
   piirraPaperiValinnat();
   paivitaEra();
 }

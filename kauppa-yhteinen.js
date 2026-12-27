@@ -135,6 +135,15 @@ export function osaYksikko(tyyppi) {
   return tyyppi === 'mikrovihko' ? 'vihkoa' : tyyppi === 'bisonloki' ? 'arkkia' : tyyppi === 'bisonvihko' ? 'erää' : 'kpl';
 }
 
+/* hintanayton yksikko nominatiivissa ("2,00 €/erä") — eramyonnissa
+   (bisonvihko 4 vihkoa/erä, lokipaperi 2 lehteä/erä) /kpl oli virheellinen */
+export function hintaYksikko(tyyppi) {
+  return tyyppi === 'bisonvihko' || tyyppi === 'lokipaperi' ? '/erä'
+    : tyyppi === 'bisonloki' ? '/arkki'
+    : tyyppi === 'mikrovihko' ? '/vihko'
+    : '/kpl';
+}
+
 /* --- Miitit — kätköilytapaamiset joissa kauppias on tavattavissa (v1.63) ---
    asetukset/yleiset.miitit = [{nimi, pvm(yyyy-mm-dd), aika}] — julkinen luku.
    Merkkijonovertailu toimii koska pvm on ISO-muotoinen. */

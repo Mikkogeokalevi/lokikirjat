@@ -243,7 +243,7 @@
 <section>
   <h2>Hinnasto</h2>
   <table class="hinnasto">
-    <tr><th>Tuote</th><th>Hinta / kpl</th></tr>
+    <tr><th>Tuote</th><th>Hinta</th></tr>
     <tbody id="hintaRivit"></tbody>
   </table>
   <p class="vinkki" id="postitiedotHinnasto"></p>
@@ -262,7 +262,7 @@
 <script type="module">
 import { EUR, normalisoiTuotteet, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
-         paivitaKoriLinkki , suodataLogoKuvat, suodataLogoSisalto , paperiMyynnissa, kirjaaKaynti, kauppaPortti, tulevatMiitit, miittiPvmSuomeksi, miittiKarttaUrl } from './kauppa-yhteinen.js';
+         paivitaKoriLinkki , suodataLogoKuvat, suodataLogoSisalto , paperiMyynnissa, kirjaaKaynti, kauppaPortti, tulevatMiitit, miittiPvmSuomeksi, miittiKarttaUrl, hintaYksikko, tyyppiKayttaaPaperia } from './kauppa-yhteinen.js';
 kirjaaKaynti('kauppa');
 
 
@@ -311,7 +311,7 @@ function piirraTuoteGridi() {
     <a class="tuote-kortti" href="tuote.html?t=${encodeURIComponent(t.tunnus)}">
       ${kuvaHtml}
       <div class="tk-nimi">${esc(t.nimi)}</div>
-      <div class="tk-hinta">${t.summat && t.summat.length ? 'alk. ' + EUR.format(Math.min(...t.summat)) : EUR.format(t.hinta) + '/kpl'}</div>
+      <div class="tk-hinta">${t.summat && t.summat.length ? 'alk. ' + EUR.format(Math.min(...t.summat)) : EUR.format(t.hinta) + hintaYksikko(t.tyyppi)}</div>
       <div class="tk-kuvaus">${esc(t.lyhytKuvaus)}</div>
     </a>`;
   }).join('');
@@ -346,8 +346,8 @@ function piirraHinnasto() {
     const kuva = eka ? `<img class="hinnasto-tn" src="${esc(eka)}" alt="" onerror="this.remove()">` : '';
     const hintaT = t.summat && t.summat.length
       ? EUR.format(Math.min(...t.summat)) + ' – ' + EUR.format(Math.max(...t.summat))
-      : EUR.format(t.hinta);
-    return `<tr><td><span class="hinnasto-tuote">${kuva}${esc(t.nimi)}${esc(paperiSelite)}</span></td><td>${hintaT}</td></tr>`;
+      : EUR.format(t.hinta) + hintaYksikko(t.tyyppi);
+    return `<tr><td><span class="hinnasto-tuote">${kuva}${esc(t.nimi)}${tyyppiKayttaaPaperia(t.tyyppi) ? esc(paperiSelite) : ''}</span></td><td>${hintaT}</td></tr>`;
   }).join('');
   if (ASETUKSET.postitusKaytossa === false) {
     $('postitiedotHinnasto').textContent = 'Toimitus noudolla tai tapaamisessa — ei postikuluja.';

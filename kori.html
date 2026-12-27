@@ -279,7 +279,7 @@ import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, tyhjennaKori,
          eraHinta, eraRivitTeksti, tilausOsat, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
          luoViite, viiteNakyvin, paivitaKoriLinkki, paperiMyynnissa, paperiSaldoTeksti, fonttiValinta,
-         tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti, osaYksikko, tulevatMiitit, miittiTeksti } from './kauppa-yhteinen.js';
+         tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti, osaYksikko, tulevatMiitit, miittiTeksti, hintaYksikko } from './kauppa-yhteinen.js';
 kirjaaKaynti('kori');
 
 
@@ -405,9 +405,9 @@ function eraPaperiOptiot(era) {
   return myynnissa;
 }
 
-function paperiOptioTeksti(p) {
+function paperiOptioTeksti(p, tyyppi) {
   const lisa = Number(p.lisahinta) || 0;
-  const hintaOsa = lisa > 0 ? ` +${EUR.format(lisa)}/kpl` : ' — sisältyy hintaan';
+  const hintaOsa = lisa > 0 ? ` +${EUR.format(lisa)}${hintaYksikko(tyyppi)}` : ' — sisältyy hintaan';
   const saldo = paperiSaldoTeksti(p);
   if (p.loppunut) return `${p.nimi} — LOPPUNUT, valitse toinen`;
   return `${p.nimi}${hintaOsa}${saldo && p.saldo <= 30 ? ' · ' + saldo.teksti : ''}`;
@@ -445,7 +445,7 @@ function renderKori() {
       if (optiot.length > 1 && eraKayttaaPaperia(era)) {
         const valittu = eraPaperi(era);
         const optioHtml = optiot.map(p =>
-          `<option value="${String(p.nimi).replace(/"/g, '&quot;')}"${p.nimi === valittu.nimi ? ' selected' : ''}>${esc(paperiOptioTeksti(p))}</option>`
+          `<option value="${String(p.nimi).replace(/"/g, '&quot;')}"${p.nimi === valittu.nimi ? ' selected' : ''}>${esc(paperiOptioTeksti(p, era.tyyppi))}</option>`
         ).join('');
         const saldo = paperiSaldoTeksti(valittu);
         const lippuHtml = saldo ? `<span class="saldo-lippu ${saldo.luokka}">${saldo.teksti}</span>` : '';
