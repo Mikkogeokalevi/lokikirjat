@@ -89,6 +89,8 @@
   .miitti-rivi:last-child { border-bottom: none; }
   .miitti-aika { display: block; font-size: .82rem; color: var(--harmaa); }
   .miitti-nimi { display: block; font-weight: 600; margin-top: 1px; }
+  .miitti-nimi a { color: var(--vihrea-tumma); text-decoration: none; border-bottom: 1px dotted var(--vihrea-tumma); }
+  .miitti-aika a { color: inherit; }
   .radio-ryhma { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
   .radio-ryhma label { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: 0; padding: 8px 10px; border: 1px solid var(--raja); border-radius: 8px; cursor: pointer; }
   .radio-ryhma label:has(input:checked) { border-color: var(--vihrea); background: #eef7f0; font-weight: 600; }
@@ -256,7 +258,7 @@
 <script type="module">
 import { EUR, normalisoiTuotteet, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
-         paivitaKoriLinkki , suodataLogoKuvat, suodataLogoSisalto , paperiMyynnissa, kirjaaKaynti, kauppaPortti, tulevatMiitit, miittiPvmSuomeksi } from './kauppa-yhteinen.js';
+         paivitaKoriLinkki , suodataLogoKuvat, suodataLogoSisalto , paperiMyynnissa, kirjaaKaynti, kauppaPortti, tulevatMiitit, miittiPvmSuomeksi, miittiKarttaUrl } from './kauppa-yhteinen.js';
 kirjaaKaynti('kauppa');
 
 
@@ -407,8 +409,11 @@ function paivitaAsetuksetNakyviin() {
   document.body.classList.toggle('logo-pois', ASETUKSET.logoKaytossa === false);
   const miitit = tulevatMiitit(ASETUKSET.miitit);
   if (miitit.length) {
-    $('miittiLista').innerHTML = miitit.map(m =>
-      `<li class="miitti-rivi"><span class="miitti-aika"><strong>${esc(miittiPvmSuomeksi(m.pvm))}</strong>${m.aika ? ' klo ' + esc(m.aika) : ''}</span><span class="miitti-nimi">${esc(m.nimi)}</span></li>`).join('');
+    $('miittiLista').innerHTML = miitit.map(m => {
+      const nimiHtml = m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.nimi)}</a>` : esc(m.nimi);
+      const kartta = miittiKarttaUrl(m) ? ` · <a href="${miittiKarttaUrl(m)}" target="_blank" rel="noopener">kartta</a>` : '';
+      return `<li class="miitti-rivi"><span class="miitti-aika"><strong>${esc(miittiPvmSuomeksi(m.pvm))}</strong>${m.aika ? ' klo ' + esc(m.aika) : ''}${kartta}</span><span class="miitti-nimi">${nimiHtml}</span></li>`;
+    }).join('');
     $('miititOsio').classList.remove('piilotettu');
   }
   paivitaJsonLd();

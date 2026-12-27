@@ -439,6 +439,11 @@
       <div class="osio">
         <h2>Miitit</h2>
         <p class="huom">Kätköilytapaamiset joissa olet paikalla — omia tai muiden järjestämiä. Tulevat miitit näkyvät kaupan sivulla ja asiakas voi valita kassalla luovutuksen miitissä ilman postikuluja. Mennyt miitti katoaa kaupasta itsestään — se näkyy tässä harmaana kunnes poistat sen.</p>
+        <div style="margin-bottom:10px">
+          <label style="font-size:.8rem;color:var(--harmaa)">Tuo Geocaching.comin GPX-tiedostolla (nimi, pvm, aika, linkki ja koordinaatit täyttyvät itsestään)</label><br>
+          <input type="file" id="miittiGpx" accept=".gpx" style="font-size:.85rem;margin-top:3px">
+          <span id="miittiGpxTila" style="font-size:.8rem;color:var(--harmaa);margin-left:8px"></span>
+        </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
           <div><label style="font-size:.8rem;color:var(--harmaa)">Miitin nimi *</label><br><input type="text" id="miittiNimi" placeholder="esim. Lahden kesämiitti" style="width:230px;padding:6px 8px"></div>
           <div><label style="font-size:.8rem;color:var(--harmaa)">Päivämäärä *</label><br><input type="date" id="miittiPvm" style="padding:5px 8px"></div>
@@ -3446,12 +3451,49 @@ $('raporttiVuosi').addEventListener('change', piirraRaportti);
 
 /* ---------- Miitit — asetukset/yleiset.miitit, näkyvät kaupassa ja kassalla ---------- */
 let miititMuokattava = -1;
+let miittiGpxTiedot = null; // {url, lat, lon} — GPX-tuonnin lisäkentät seuraavaa tallennusta varten
+
+/* Geocaching.comin GPX parsii: urlname=miitin nimi, wpt/time=pvm+alkuaika,
+   short_descriptionin "20:30 - 21:00" -kaava=aikaväli, url=miitin sivu, lat/lon=kartta */
+async function lueMiittiGpx(tiedosto) {
+  const xml = new DOMParser().parseFromString(await tiedosto.text(), 'text/xml');
+  const wpt = xml.querySelector('wpt');
+  if (!wpt) throw new Error('GPX ei sisällä reittipistettä (wpt)');
+  const nimi = (wpt.querySelector('urlname') || {}).textContent
+    || (wpt.querySelector('name') || {}).textContent || '';
+  const aikaIso = (wpt.querySelector('time') || {}).textContent || '';
+  const url = (wpt.querySelector('url') || {}).textContent || '';
+  const lat = parseFloat(wpt.getAttribute('lat'));
+  const lon = parseFloat(wpt.getAttribute('lon'));
+  let pvm = '', aika = '';
+  const m = aikaIso.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
+  if (m) { pvm = m[1]; aika = m[2]; }
+  // loppuaika etsitään short_descriptionin "HH:MM - HH:MM" -kaavasta (event-listing)
+  const sd = (wpt.querySelector('short_description') || {}).textContent || '';
+  const v = sd.match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/);
+  if (v) aika = v[1] + '–' + v[2];
+  return { nimi, pvm, aika, url, lat: isNaN(lat) ? null : lat, lon: isNaN(lon) ? null : lon };
+}
+$('miittiGpx').addEventListener('change', async () => {
+  const f = $('miittiGpx').files[0];
+  if (!f) return;
+  try {
+    const g = await lueMiittiGpx(f);
+    if (g.nimi) $('miittiNimi').value = g.nimi;
+    if (g.pvm) $('miittiPvm').value = g.pvm;
+    if (g.aika) $('miittiAika').value = g.aika;
+    miittiGpxTiedot = { url: g.url || null, lat: g.lat, lon: g.lon };
+    $('miittiGpxTila').textContent = 'Tuotu: ' + g.nimi + ' ' + g.pvm + (g.url ? ' + linkki' : '') + (g.lat != null ? ' + koordinaatit' : '');
+  } catch (e) {
+    $('miittiGpxTila').textContent = 'GPX-luku epäonnistui: ' + e.message;
+  }
+});
 function piirraMiitit() {
   const lista = asetuksetData.miitit || [];
   const tanaan = new Date().toISOString().slice(0, 10);
   $('miittiLista').innerHTML = lista.length ? lista.map((m, i) => `
     <div class="miitti-rivi${m.pvm < tanaan ? ' mennyt' : ''}">
-      <span class="miitti-teksti"><strong>${esc(miittiPvmSuomeksi(m.pvm))}</strong>${m.aika ? ' klo ' + esc(m.aika) : ''} — ${esc(m.nimi)}</span>
+      <span class="miitti-teksti"><strong>${esc(miittiPvmSuomeksi(m.pvm))}</strong>${m.aika ? ' klo ' + esc(m.aika) : ''} — ${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.nimi)}</a>` : esc(m.nimi)}${m.lat != null ? ` <a href="https://www.google.com/maps?q=${m.lat},${m.lon}" target="_blank" rel="noopener" style="font-size:.75rem">kartta</a>` : ''}</span>
       <button type="button" class="miitti-muokkaa" data-i="${i}">muokkaa</button>
       <button type="button" class="poista-pieni miitti-poista" data-i="${i}">poista</button>
     </div>`).join('') : '<div class="lataus">Ei miittejä — lisää ensimmäinen yllä.</div>';
@@ -3461,6 +3503,7 @@ function piirraMiitit() {
     $('miittiNimi').value = m.nimi || '';
     $('miittiPvm').value = m.pvm || '';
     $('miittiAika').value = m.aika || '';
+    miittiGpxTiedot = { url: m.url || null, lat: m.lat ?? null, lon: m.lon ?? null };
     miititMuokattava = Number(b.dataset.i);
     $('miittiLisaa').textContent = 'tallenna muutos';
     $('miittiNimi').focus();
@@ -3489,6 +3532,11 @@ $('miittiLisaa').addEventListener('click', async () => {
   if (!pvm) { alert('Valitse päivämäärä.'); return; }
   if (!Array.isArray(asetuksetData.miitit)) asetuksetData.miitit = [];
   const rivi = { nimi, pvm, aika };
+  if (miittiGpxTiedot) {
+    if (miittiGpxTiedot.url) rivi.url = miittiGpxTiedot.url;
+    if (miittiGpxTiedot.lat != null) rivi.lat = miittiGpxTiedot.lat;
+    if (miittiGpxTiedot.lon != null) rivi.lon = miittiGpxTiedot.lon;
+  }
   if (miititMuokattava >= 0 && asetuksetData.miitit[miititMuokattava]) {
     asetuksetData.miitit[miititMuokattava] = rivi;
   } else {
@@ -3496,7 +3544,9 @@ $('miittiLisaa').addEventListener('click', async () => {
   }
   asetuksetData.miitit.sort((a, b) => String(a.pvm).localeCompare(String(b.pvm)));
   miititMuokattava = -1;
+  miittiGpxTiedot = null;
   $('miittiLisaa').textContent = 'lisää miitti';
+  $('miittiGpx').value = ''; $('miittiGpxTila').textContent = '';
   $('miittiNimi').value = ''; $('miittiPvm').value = ''; $('miittiAika').value = '';
   piirraMiitit();
   await tallennaMiitit('Miitti tallennettu');

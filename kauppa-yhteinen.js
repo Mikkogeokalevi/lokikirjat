@@ -152,6 +152,11 @@ export function miittiPvmSuomeksi(pvm) {
 export function miittiTeksti(m) {
   return m.nimi + ' — ' + miittiPvmSuomeksi(m.pvm) + (m.aika ? ' klo ' + m.aika : '');
 }
+// Google Maps -linkki koordinaateille (GPX-tuonti tallentaa lat/lon miittiin)
+export function miittiKarttaUrl(m) {
+  if (m.lat == null || m.lon == null) return null;
+  return 'https://www.google.com/maps?q=' + m.lat + ',' + m.lon;
+}
 
 /* --- Viitenumerot — virallinen suomalainen pankkiviite ---
    Pohjan numerot kerrotaan oikealta vasemmalle painoilla 7,3,1,7,3,1...
