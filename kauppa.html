@@ -366,20 +366,23 @@ function paivitaPaperitiedotHinnastoon() {
     if ((la === 0) !== (lb === 0)) return la === 0 ? -1 : 1;
     return String(a.nimi).localeCompare(String(b.nimi), 'fi');
   });
+  // lisähintaa ei näytetä hinnastossa — määrä on tuotekohtainen (pakasterasiavihko
+  // syö kaksi arkkia per vihko jne.), tarkka hinta näytetään aina tuotesivun
+  // konfiguraattorissa missä se on jo yksikköön laskettuna
   const rivit = jarj.map(p => {
     const lisa = Number(p.lisahinta) || 0;
     const hinta = lisa > 0
-      ? `<span class="pp-lisa">+${EUR.format(lisa)}/kpl</span>`
+      ? '<span class="pp-lisa">lisämaksullinen</span>'
       : '<span class="pp-sis">sisältyy hintaan</span>';
     const tn = p.kuva ? `<img class="hinnasto-tn" src="${esc(p.kuva)}" alt="" onerror="this.remove()">` : '';
     return `<tr><td><span class="hinnasto-tuote">${tn}${esc(p.nimi)}</span></td><td class="pp-hinta">${hinta}</td></tr>`;
   }).join('');
   $('paperitiedotHinnasto').innerHTML =
     `<table class="hinnasto paperitaulu">
-      <tr><th>Paperilaatu</th><th style="text-align:right">Lisähinta</th></tr>
+      <tr><th>Paperilaatu</th><th style="text-align:right">&nbsp;</th></tr>
       <tbody>${rivit}</tbody>
     </table>
-    <p class="vinkki">Paperilaatu valitaan tuotesivulla vihkoa koottaessa.</p>`;
+    <p class="vinkki">Lisämaksullisten paperilaatujen tarkka hinta on tuotekohtainen ja näkyy tuotesivun konfiguraattorissa — paperilaatu valitaan vihkoa koottaessa.</p>`;
 }
 
 /* hakukoneiden strukturoitu data: tuotelista aina ajantasaisin hinnoin.

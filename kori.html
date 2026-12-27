@@ -279,7 +279,7 @@ import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, tyhjennaKori,
          eraHinta, eraRivitTeksti, tilausOsat, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
          luoViite, viiteNakyvin, paivitaKoriLinkki, paperiMyynnissa, paperiSaldoTeksti, fonttiValinta,
-         tilauksenPaperiKulut, tyyppiPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti, osaYksikko, tulevatMiitit, miittiTeksti, hintaYksikko } from './kauppa-yhteinen.js';
+         tilauksenPaperiKulut, tyyppiPaperiKulut, tuotePaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti, osaYksikko, tulevatMiitit, miittiTeksti, hintaYksikko } from './kauppa-yhteinen.js';
 kirjaaKaynti('kori');
 
 
@@ -405,8 +405,8 @@ function eraPaperiOptiot(era) {
   return myynnissa;
 }
 
-function paperiOptioTeksti(p, tyyppi) {
-  const lisa = (Number(p.lisahinta) || 0) * tyyppiPaperiKulut(tyyppi);
+function paperiOptioTeksti(p, era) {
+  const lisa = (Number(p.lisahinta) || 0) * (Number(era.paperiArkit) || tyyppiPaperiKulut(era.tyyppi));
   const hintaOsa = lisa > 0 ? ` +${EUR.format(lisa)}${hintaYksikko(tyyppi)}` : ' — sisältyy hintaan';
   const saldo = paperiSaldoTeksti(p);
   if (p.loppunut) return `${p.nimi} — LOPPUNUT, valitse toinen`;
@@ -425,7 +425,8 @@ function eraHintaAsetuksilla(era) {
   // lisähinta tarttuisi erään vaikka valintaa ei edes näytetä
   if (!eraKayttaaPaperia(era)) return eraHinta(era, t, 0, Number(ASETUKSET.logoLisahinta) || 0);
   const paperi = eraPaperi(era);
-  return eraHinta(era, t, (Number(paperi.lisahinta) || 0) * tyyppiPaperiKulut((t && t.tyyppi) || era.tyyppi), Number(ASETUKSET.logoLisahinta) || 0);
+  const kerroin = t ? tuotePaperiKulut(t) : (Number(era.paperiArkit) || tyyppiPaperiKulut(era.tyyppi));
+  return eraHinta(era, t, (Number(paperi.lisahinta) || 0) * kerroin, Number(ASETUKSET.logoLisahinta) || 0);
 }
 
 function renderKori() {
@@ -445,7 +446,7 @@ function renderKori() {
       if (optiot.length > 1 && eraKayttaaPaperia(era)) {
         const valittu = eraPaperi(era);
         const optioHtml = optiot.map(p =>
-          `<option value="${String(p.nimi).replace(/"/g, '&quot;')}"${p.nimi === valittu.nimi ? ' selected' : ''}>${esc(paperiOptioTeksti(p, era.tyyppi))}</option>`
+          `<option value="${String(p.nimi).replace(/"/g, '&quot;')}"${p.nimi === valittu.nimi ? ' selected' : ''}>${esc(paperiOptioTeksti(p, era))}</option>`
         ).join('');
         const saldo = paperiSaldoTeksti(valittu);
         const lippuHtml = saldo ? `<span class="saldo-lippu ${saldo.luokka}">${saldo.teksti}</span>` : '';
@@ -1060,6 +1061,8 @@ $('tilauslomake').addEventListener('submit', async ev => {
       paperi: eraKayttaaPaperia(era) ? (eraPaperi(era).nimi || null) : null,
     };
     if (Number(era.summa) > 0) osaX.summa = Number(era.summa);
+    const pa = (t && Number(t.paperiArkit)) || Number(era.paperiArkit) || tyyppiPaperiKulut(osaX.tyyppi);
+    if (pa > 1) osaX.paperiArkit = pa;
     if (era.fontti && era.fontti !== 'perus') osaX.fontti = era.fontti;
     return osaX;
   });

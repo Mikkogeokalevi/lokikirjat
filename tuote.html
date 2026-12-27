@@ -233,7 +233,7 @@
 import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, eraHinta,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb, paivitaKoriLinkki,
          suodataLogoSisalto, suodataLogoKuvat, paperiMyynnissa, tyyppiKayttaaPaperia, paperiSaldoTeksti, kirjaaKaynti, kauppaPortti,
-         FONTTI_VALINNAT, fonttiValinta, fonttiFontfaceCss, osaYksikko, hintaYksikko, alkaenPrefix, tyyppiPaperiKulut } from './kauppa-yhteinen.js';
+         FONTTI_VALINNAT, fonttiValinta, fonttiFontfaceCss, osaYksikko, hintaYksikko, alkaenPrefix, tyyppiPaperiKulut, tuotePaperiKulut } from './kauppa-yhteinen.js';
 kirjaaKaynti('tuote');
 
 
@@ -340,7 +340,7 @@ function piirraPaperiValinnat() {
   const osio = $('paperiOsio');
   osio.classList.toggle('piilotettu', paperit.length <= 1 || (tuote && !tyyppiKayttaaPaperia(tuote.tyyppi)));
   const html = paperit.map((p, i) => {
-    const lisa = (Number(p.lisahinta) || 0) * tyyppiPaperiKulut(tuote && tuote.tyyppi);
+    const lisa = (Number(p.lisahinta) || 0) * tuotePaperiKulut(tuote);
     const saldoObj = paperiSaldoTeksti(p);
     const saldo = saldoObj ? `<span class="saldo-lippu ${saldoObj.luokka}">${saldoObj.teksti}</span>` : '';
     const kuva = p.kuva ? `<img class="paperi-rivikuva" src="${String(p.kuva).replace(/"/g, '&quot;')}" alt="" loading="lazy" onerror="this.remove()">` : '';
@@ -362,7 +362,7 @@ function valittuPaperi() {
 
 function valitunPaperiLisa() {
   const p = valittuPaperi();
-  return p ? (Number(p.lisahinta) || 0) * tyyppiPaperiKulut(tuote && tuote.tyyppi) : 0;
+  return p ? (Number(p.lisahinta) || 0) * tuotePaperiKulut(tuote) : 0;
 }
 
 function nykyinenEra() {
@@ -424,6 +424,7 @@ $('lisaaKoriin').addEventListener('click', () => {
     maara,
     summa: summa || undefined,
   };
+  if (Number(tuote.paperiArkit) > 1) eraUusi.paperiArkit = Number(tuote.paperiArkit);
   // fontti vain nimimerkkituotteille — lahjakortilla ei fonttivalintaa
   if (tuote.nimimerkki) eraUusi.fontti = valittuFontti();
   kori.push(eraUusi);

@@ -694,7 +694,7 @@
 </div>
 
 <script type="module">
-import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, tyyppiPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta, osaYksikko, eraHinta, toimitustapaTeksti, tulevatMiitit, miittiPvmSuomeksi, parseKoordinaatit, koordinaatitDDM } from './kauppa-yhteinen.js';
+import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, tyyppiPaperiKulut, tuotePaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta, osaYksikko, eraHinta, toimitustapaTeksti, tulevatMiitit, miittiPvmSuomeksi, parseKoordinaatit, koordinaatitDDM } from './kauppa-yhteinen.js';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
@@ -1277,7 +1277,7 @@ function piirraMyynti() {
   // erän € eraHinta-laskurilla — sama kaava kuin kassalla
   const osaEuro = (t, o) => {
     const tuote = haeTuote(asetuksetData.tuotteet || [], o.tunnus);
-    const pl = tyyppiKayttaaPaperia(o.tyyppi || 'vihko') ? paperiLisa(osaPaperiNimi(o, t)) * tyyppiPaperiKulut(o.tyyppi) : 0;
+    const pl = tyyppiKayttaaPaperia(o.tyyppi || 'vihko') ? paperiLisa(osaPaperiNimi(o, t)) * (tuotePaperiKulut(tuote) || tyyppiPaperiKulut(o.tyyppi)) : 0;
     return eraHinta(o, tuote, pl, Number(asetuksetData.logoLisahinta) || 0).summa;
   };
   const litista = [];
@@ -2891,6 +2891,9 @@ function lisaaTuoteRivi(t, avoinna = true) {
           <option value="lahjakortti"${t.tyyppi === 'lahjakortti' ? ' selected' : ''}>lahjakortti (ei tuotantoputkea)</option>
         </select></div>
       </div>
+      <div class="tke-rivi2">
+        <div><label>Paperia arkkia / yksikkö</label><input type="number" class="tk-paperiarkit" min="1" max="20" step="1" value="${Number(t.paperiArkit) || 1}"></div>
+      </div>
       <label>Summavaihtoehdot € — pilkulla erotettuna, vain lahjakortille (esim. 10, 15, 20) — tyhjä = ei summavalintaa</label>
       <input type="text" class="tk-summat" value="${tkeEsc((t.summat || []).join(', '))}" placeholder="esim. 10, 15, 20">
       <label>Lyhyt kuvaus (näkyy kortilla)</label>
@@ -2946,6 +2949,7 @@ function haeTuotteet() {
     kuvat: div.querySelector('.tk-kuva').value.split(',').map(x => x.trim()).filter(Boolean),
     tyyppi: div.querySelector('.tk-tyyppi').value,
     summat: div.querySelector('.tk-summat').value.split(',').map(x => parseFloat(x.trim().replace(',', '.'))).filter(x => !isNaN(x) && x > 0),
+    paperiArkit: Math.max(1, Math.round(Number(div.querySelector('.tk-paperiarkit').value) || 0)) || 1,
     nimimerkki: div.querySelector('.tk-nimimerkki').checked,
     kansi: div.querySelector('.tk-kansi').checked,
     piilossa: !div.querySelector('.tk-nakyy').checked,

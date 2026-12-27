@@ -315,6 +315,9 @@ export function normalisoiTuote(t) {
     sisaltoHtml: String(t.sisaltoHtml || ''),
     kuvat: Array.isArray(t.kuvat) && t.kuvat.length ? t.kuvat.map(String) : null,
   };
+  // moniko A4-arkki yhta tilausyksikkoa kuluttaa — datana tuotteessa (admin-editori),
+  // oletus tyyppikohtaisesti: pakasterasiavihko 2 (vihko = 2 A4), muut 1
+  tulos.paperiArkit = Math.max(1, Math.round(Number(t.paperiArkit) || 0)) || (tulos.tyyppi === 'pakasterasiavihko' ? 2 : 1);
   // vanhoissa Firestore-tallenteissa saattaa olla vanha kirjoitusmuoto "nitottu" — korjataan lennosta
   tulos.lyhytKuvaus = tulos.lyhytKuvaus.replace(/nitottu/g, 'nidottu');
   tulos.sisaltoHtml = tulos.sisaltoHtml.replace(/nitottu/g, 'nidottu');
@@ -404,7 +407,7 @@ export function tilauksenPaperiKulut(tilaus) {
       const paperi = osa.paperi || tilaus.paperi;
       if (!paperi) return;
       const maara = Number(osa.maara) || osa.rivit.reduce((yht, r) => yht + (Number(r.maara) || 0), 0) || 0;
-      if (maara) kulut[paperi] = (kulut[paperi] || 0) + maara * tyyppiPaperiKulut(osa.tyyppi);
+      if (maara) kulut[paperi] = (kulut[paperi] || 0) + maara * (Number(osa.paperiArkit) || tyyppiPaperiKulut(osa.tyyppi));
     });
   } else if (tilaus.paperi) {
     const maara = Number(tilaus.maara) || 0;
@@ -417,6 +420,13 @@ export function tilauksenPaperiKulut(tilaus) {
    pakasterasiavihko = 2 arkkia/vihko, muut tyypit 1 */
 export function tyyppiPaperiKulut(tyyppi) {
   return tyyppi === 'pakasterasiavihko' ? 2 : 1;
+}
+
+/* tuotekohtainen arkki-kerroin — lukee paperiArkit-kentan (oletus tyyppista).
+   KAYTA TATA aina kun tuote-olio on kasilla; tyyppiPaperiKulut vain varavarana. */
+export function tuotePaperiKulut(tuote) {
+  if (tuote && Number(tuote.paperiArkit) > 0) return Number(tuote.paperiArkit);
+  return tyyppiPaperiKulut(tuote && tuote.tyyppi);
 }
 
 // osan paperin näyttönimi uusissa ja vanhoissa tilauksissa — null jos ei tietoa
