@@ -150,8 +150,8 @@
   .miitti-rivi .miitti-teksti { flex: 1; }
   .miitti-rivi.mennyt { opacity: .45; }
   .miitti-muokkaa { background: none; border: 1px solid var(--raja); border-radius: 5px; padding: 2px 10px; cursor: pointer; font-size: .8rem; }
-  .miitti-rivi .mv-aika { display: block; font-size: .8rem; color: var(--harmaa); }
-  .miitti-rivi .mv-nimi { display: block; }
+  .miitti-rivi .mv-aika { display: block; font-size: .95rem; color: #222; }
+  .miitti-rivi .mv-nimi { display: block; font-size: .88rem; color: var(--harmaa); }
 
   /* Raportti */
   .raportti-otsikot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
@@ -452,6 +452,8 @@
           <div><label style="font-size:.8rem;color:var(--harmaa)">Kellonaika</label><br><input type="text" id="miittiAika" placeholder="10:30–11:00" style="width:120px;padding:6px 8px"></div>
           <div><label style="font-size:.8rem;color:var(--harmaa)">Linkki miitin sivulle</label><br><input type="text" id="miittiUrl" placeholder="https://www.geocaching.com/geocache/GC…" style="width:250px;padding:6px 8px"></div>
           <div><label style="font-size:.8rem;color:var(--harmaa)">Koordinaatit (lat,lon)</label><br><input type="text" id="miittiKord" placeholder="N 64° 58.701 E 025° 33.664" style="width:150px;padding:6px 8px"></div>
+          <div><label style="font-size:.8rem;color:var(--harmaa)">Paikkakunta</label><br><input type="text" id="miittiPaikkakunta" placeholder="esim. Lahti" style="width:110px;padding:6px 8px">
+          <button type="button" id="miittiHaePaikkakunta" style="margin-left:4px;padding:6px 8px;font-size:.75rem;cursor:pointer" title="Hae koordinaateista">hae</button></div>
           <button id="miittiLisaa" class="nappi" style="background:var(--vihrea,#2a7a2a);color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer">lisää miitti</button>
           <span id="miittiTila" style="font-size:.85rem;color:var(--harmaa)"></span>
         </div>
@@ -3487,6 +3489,7 @@ $('miittiGpx').addEventListener('change', async () => {
     if (g.aika) $('miittiAika').value = g.aika;
     $('miittiUrl').value = g.url || '';
     $('miittiKord').value = (g.lat != null && g.lon != null) ? koordinaatitDDM(g.lat, g.lon) : '';
+    if (g.lat != null) haePaikkakuntaKoordinaateista(g.lat, g.lon);
     $('miittiGpxTila').textContent = 'Tuotu: ' + g.nimi + ' ' + g.pvm + (g.url ? ' + linkki' : '') + (g.lat != null ? ' + koordinaatit' : '');
   } catch (e) {
     $('miittiGpxTila').textContent = 'GPX-luku epäonnistui: ' + e.message;
@@ -3497,7 +3500,7 @@ function piirraMiitit() {
   const tanaan = new Date().toISOString().slice(0, 10);
   $('miittiLista').innerHTML = lista.length ? lista.map((m, i) => `
     <div class="miitti-rivi${m.pvm < tanaan ? ' mennyt' : ''}">
-      <span class="miitti-teksti"><span class="mv-aika"><strong>${esc(miittiPvmSuomeksi(m.pvm))}</strong>${m.aika ? ' klo ' + esc(m.aika) : ''}</span><span class="mv-nimi">${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.nimi)}</a>` : `<strong>${esc(m.nimi)}</strong>`}${m.lat != null ? ` · <a href="https://www.google.com/maps?q=${m.lat},${m.lon}" target="_blank" rel="noopener" style="font-size:.78rem;font-weight:400">kartta</a>` : ''}</span></span>
+      <span class="miitti-teksti"><span class="mv-aika"><strong>${esc(miittiPvmSuomeksi(m.pvm))}</strong>${m.aika ? ' klo ' + esc(m.aika) : ''}${m.paikkakunta ? ' · ' + esc(m.paikkakunta) : ''}${m.lat != null ? ` · <a href="https://www.google.com/maps?q=${m.lat},${m.lon}" target="_blank" rel="noopener" style="font-size:.8rem">kartta</a>` : ''}</span><span class="mv-nimi">${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.nimi)}</a>` : esc(m.nimi)}</span></span>
       <button type="button" class="miitti-muokkaa" data-i="${i}">muokkaa</button>
       <button type="button" class="poista-pieni miitti-poista" data-i="${i}">poista</button>
     </div>`).join('') : '<div class="lataus">Ei miittejä — lisää ensimmäinen yllä.</div>';
@@ -3509,6 +3512,7 @@ function piirraMiitit() {
     $('miittiAika').value = m.aika || '';
     $('miittiUrl').value = m.url || '';
     $('miittiKord').value = (m.lat != null && m.lon != null) ? koordinaatitDDM(m.lat, m.lon) : '';
+    $('miittiPaikkakunta').value = m.paikkakunta || '';
     miititMuokattava = Number(b.dataset.i);
     $('miittiLisaa').textContent = 'tallenna muutos';
     $('miittiNimi').focus();
@@ -3531,6 +3535,23 @@ async function tallennaMiitit(viesti) {
     $('miittiTila').textContent = 'Tallennus epäonnistui: ' + e.message;
   }
 }
+/* paikkakunta reverse-geokoodauksella (OpenStreetMap/Nominatim) — kerran per tuonti,
+   tulos kirjoittuu kenttaan joten sita voi aina korjata kasin */
+async function haePaikkakuntaKoordinaateista(lat, lon) {
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/reverse?lat=' + lat + '&lon=' + lon + '&format=json&accept-language=fi&zoom=10');
+    const d = await r.json();
+    const a = d.address || {};
+    const nimi = a.city || a.town || a.village || a.municipality || a.suburb || '';
+    if (nimi) $('miittiPaikkakunta').value = nimi;
+  } catch (e) { /* hiljainen — kentan voi aina tayttaa kasin */ }
+}
+$('miittiHaePaikkakunta').addEventListener('click', () => {
+  const kord = parseKoordinaatit($('miittiKord').value);
+  if (!kord) { alert('Syota ensin koordinaatit.'); return; }
+  haePaikkakuntaKoordinaateista(kord.lat, kord.lon);
+});
+
 $('miittiLisaa').addEventListener('click', async () => {
   const nimi = $('miittiNimi').value.trim(), pvm = $('miittiPvm').value, aika = $('miittiAika').value.trim();
   if (!nimi) { alert('Anna miitille nimi.'); return; }
@@ -3541,6 +3562,8 @@ $('miittiLisaa').addEventListener('click', async () => {
   const kord = parseKoordinaatit($('miittiKord').value);
   if (url) rivi.url = url;
   if (kord) { rivi.lat = kord.lat; rivi.lon = kord.lon; }
+  const paikkakunta = $('miittiPaikkakunta').value.trim();
+  if (paikkakunta) rivi.paikkakunta = paikkakunta;
   if ($('miittiKord').value.trim() && !kord) { alert('Koordinaatteja ei tunnistettu — kayta muotoa "N 64° 58.701 E 025° 33.664" tai "60.948, 25.888".'); return; }
   if (miititMuokattava >= 0 && asetuksetData.miitit[miititMuokattava]) {
     asetuksetData.miitit[miititMuokattava] = rivi;
@@ -3552,7 +3575,7 @@ $('miittiLisaa').addEventListener('click', async () => {
   $('miittiLisaa').textContent = 'lisää miitti';
   $('miittiGpx').value = ''; $('miittiGpxTila').textContent = '';
   $('miittiNimi').value = ''; $('miittiPvm').value = ''; $('miittiAika').value = '';
-  $('miittiUrl').value = ''; $('miittiKord').value = '';
+  $('miittiUrl').value = ''; $('miittiKord').value = ''; $('miittiPaikkakunta').value = '';
   piirraMiitit();
   await tallennaMiitit('Miitti tallennettu');
 });
