@@ -48,7 +48,7 @@
     <a href="kori.html">ostoskori<span class="kori-maara" id="koriMaara">0</span></a>
   </div>
   <h1>Tietosuojaseloste</h1>
-  <p>mikkokalevi-verkkokauppa — päivitetty 23.12.2026</p>
+  <p>mikkokalevi-verkkokauppa — päivitetty 27.12.2026</p>
 </header>
 
 <main>
@@ -67,7 +67,9 @@
     <li>puhelinnumero (vapaaehtoinen — yhteydenoton varalle)</li>
     <li>postiosoite (vain jos valitset postituksen — pakettia varten)</li>
     <li>geocaching-nimimerkkisi (tilattavien tuotteiden painosivuja varten)</li>
+    <li class="ehdot-valinnainen" data-ehto="lahjakortti" hidden>lahjakortin saajan nimi ja lähettäjän nimi (vain jos ilmoitat ne lahjakorttia varten — lahjakortin saaja voi olla kolmas henkilö, joka saa pyynnöstä tietää tietojensa käsittelystä)</li>
     <li>tilauksen sisältö, hinta, viitenumero ja tilauksen käsittelyvaiheet</li>
+    <li class="ehdot-valinnainen" data-ehto="logo" hidden>logokantaa varten lähettämäsi kuva sähköpostitse (tulostusta varten — kuvaa ei tallenneta kaupan tietokantaan, vain sähköpostiini)</li>
   </ul>
   <p>Käsittelyn oikeusperuste on <strong>sopimuksen täytäntöönpano</strong> — tietoja tarvitaan tilauksesi valmistamiseen, maksun yhdistämiseen ja toimitukseen.</p>
   <p><strong>Avausilmoituksen tilaajilta</strong> kerätään pelkkä sähköpostiosoite, jolla lähetetään yksi ilmoitus kaupan avautumisesta. Oikeusperuste on <strong>suostumus</strong>, ja osoite poistetaan listalta pyynnöstä.</p>
@@ -119,8 +121,18 @@
 </footer>
 
 <script type="module">
-import { paivitaKoriLinkki } from './kauppa-yhteinen.js';
+import { paivitaKoriLinkki, initFirebaseJaDb, lataaAsetuksetDb } from './kauppa-yhteinen.js';
 paivitaKoriLinkki();
+
+/* ominaisuuskohtaiset rivit näkyviin vain jos ominaisuus on käytössä */
+const ASETUKSET = { logoKaytossa: false, tuotteet: [] };
+const db = await initFirebaseJaDb();
+await lataaAsetuksetDb(db, ASETUKSET);
+const nayta = {
+  logo: !!ASETUKSET.logoKaytossa,
+  lahjakortti: (ASETUKSET.tuotteet || []).some(t => t.tyyppi === 'lahjakortti' && !t.piilossa),
+};
+document.querySelectorAll('.ehdot-valinnainen').forEach(el => { el.hidden = !nayta[el.dataset.ehto]; });
 </script>
 
 </body>
