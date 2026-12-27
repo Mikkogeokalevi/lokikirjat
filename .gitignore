@@ -9,6 +9,8 @@
 *.bat
 *.mjs
 *.txt
+# Devin väliaikaistiedostot eivät koskaan julkaisuun
+_tmp*
 # robots.txt ja sitemap.xml ovat poikkeus — ne KUULUVAT julkaisuun (SEO)
 !robots.txt
 
