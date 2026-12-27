@@ -157,6 +157,36 @@ export function miittiKarttaUrl(m) {
   if (m.lat == null || m.lon == null) return null;
   return 'https://www.google.com/maps?q=' + m.lat + ',' + m.lon;
 }
+/* koordinaattimuodot: data on aina desimaalia (lat/lon numerot),
+   geokakkoilijan DDM-muoto "N 64° 58.701 E 025° 33.664" on pelkkaa nayttoa.
+   parsija hyvaksyy molemmat: DDM (N/S/E/W-kirjaimin) TAI pelkat desimaalit. */
+export function parseKoordinaatit(syote) {
+  const s = String(syote || '').trim();
+  if (!s) return null;
+  const ddm = s.match(/([NS])\s*(\d{1,3})\s*[°ºo]?\s*(\d+[.,]?\d*)['′]?\s+([EW])\s*(\d{1,3})\s*[°ºo]?\s*(\d+[.,]?\d*)['′]?/i);
+  if (ddm) {
+    let lat = Number(ddm[2]) + parseFloat(ddm[3].replace(',', '.')) / 60;
+    let lon = Number(ddm[5]) + parseFloat(ddm[6].replace(',', '.')) / 60;
+    if (ddm[1].toUpperCase() === 'S') lat = -lat;
+    if (ddm[4].toUpperCase() === 'W') lon = -lon;
+    return { lat, lon };
+  }
+  const dec = s.match(/(-?\d+[.,]?\d*)\s*[,;\s]\s*(-?\d+[.,]?\d*)/);
+  if (dec) {
+    const lat = parseFloat(dec[1].replace(',', '.')), lon = parseFloat(dec[2].replace(',', '.'));
+    if (!isNaN(lat) && !isNaN(lon)) return { lat, lon };
+  }
+  return null;
+}
+export function koordinaatitDDM(lat, lon) {
+  const fmt = (v, pos, neg, leveys) => {
+    const a = Math.abs(v);
+    const deg = Math.floor(a);
+    const min = ((a - deg) * 60).toFixed(3);
+    return (v < 0 ? neg : pos) + ' ' + String(deg).padStart(leveys, '0') + '° ' + min;
+  };
+  return fmt(lat, 'N', 'S', 2) + ' ' + fmt(lon, 'E', 'W', 3);
+}
 
 /* --- Viitenumerot — virallinen suomalainen pankkiviite ---
    Pohjan numerot kerrotaan oikealta vasemmalle painoilla 7,3,1,7,3,1...

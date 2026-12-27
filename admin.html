@@ -150,6 +150,8 @@
   .miitti-rivi .miitti-teksti { flex: 1; }
   .miitti-rivi.mennyt { opacity: .45; }
   .miitti-muokkaa { background: none; border: 1px solid var(--raja); border-radius: 5px; padding: 2px 10px; cursor: pointer; font-size: .8rem; }
+  .miitti-rivi .mv-aika { display: block; font-size: .8rem; color: var(--harmaa); }
+  .miitti-rivi .mv-nimi { display: block; }
 
   /* Raportti */
   .raportti-otsikot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
@@ -448,6 +450,8 @@
           <div><label style="font-size:.8rem;color:var(--harmaa)">Miitin nimi *</label><br><input type="text" id="miittiNimi" placeholder="esim. Lahden kesämiitti" style="width:230px;padding:6px 8px"></div>
           <div><label style="font-size:.8rem;color:var(--harmaa)">Päivämäärä *</label><br><input type="date" id="miittiPvm" style="padding:5px 8px"></div>
           <div><label style="font-size:.8rem;color:var(--harmaa)">Kellonaika</label><br><input type="text" id="miittiAika" placeholder="10:30–11:00" style="width:120px;padding:6px 8px"></div>
+          <div><label style="font-size:.8rem;color:var(--harmaa)">Linkki miitin sivulle</label><br><input type="text" id="miittiUrl" placeholder="https://www.geocaching.com/geocache/GC…" style="width:250px;padding:6px 8px"></div>
+          <div><label style="font-size:.8rem;color:var(--harmaa)">Koordinaatit (lat,lon)</label><br><input type="text" id="miittiKord" placeholder="N 64° 58.701 E 025° 33.664" style="width:150px;padding:6px 8px"></div>
           <button id="miittiLisaa" class="nappi" style="background:var(--vihrea,#2a7a2a);color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer">lisää miitti</button>
           <span id="miittiTila" style="font-size:.85rem;color:var(--harmaa)"></span>
         </div>
@@ -663,7 +667,7 @@
 </div>
 
 <script type="module">
-import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta, osaYksikko, tulevatMiitit, miittiPvmSuomeksi } from './kauppa-yhteinen.js';
+import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta, osaYksikko, tulevatMiitit, miittiPvmSuomeksi, parseKoordinaatit, koordinaatitDDM } from './kauppa-yhteinen.js';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
@@ -3451,7 +3455,6 @@ $('raporttiVuosi').addEventListener('change', piirraRaportti);
 
 /* ---------- Miitit — asetukset/yleiset.miitit, näkyvät kaupassa ja kassalla ---------- */
 let miititMuokattava = -1;
-let miittiGpxTiedot = null; // {url, lat, lon} — GPX-tuonnin lisäkentät seuraavaa tallennusta varten
 
 /* Geocaching.comin GPX parsii: urlname=miitin nimi, wpt/time=pvm+alkuaika,
    short_descriptionin "20:30 - 21:00" -kaava=aikaväli, url=miitin sivu, lat/lon=kartta */
@@ -3482,7 +3485,8 @@ $('miittiGpx').addEventListener('change', async () => {
     if (g.nimi) $('miittiNimi').value = g.nimi;
     if (g.pvm) $('miittiPvm').value = g.pvm;
     if (g.aika) $('miittiAika').value = g.aika;
-    miittiGpxTiedot = { url: g.url || null, lat: g.lat, lon: g.lon };
+    $('miittiUrl').value = g.url || '';
+    $('miittiKord').value = (g.lat != null && g.lon != null) ? koordinaatitDDM(g.lat, g.lon) : '';
     $('miittiGpxTila').textContent = 'Tuotu: ' + g.nimi + ' ' + g.pvm + (g.url ? ' + linkki' : '') + (g.lat != null ? ' + koordinaatit' : '');
   } catch (e) {
     $('miittiGpxTila').textContent = 'GPX-luku epäonnistui: ' + e.message;
@@ -3493,7 +3497,7 @@ function piirraMiitit() {
   const tanaan = new Date().toISOString().slice(0, 10);
   $('miittiLista').innerHTML = lista.length ? lista.map((m, i) => `
     <div class="miitti-rivi${m.pvm < tanaan ? ' mennyt' : ''}">
-      <span class="miitti-teksti"><strong>${esc(miittiPvmSuomeksi(m.pvm))}</strong>${m.aika ? ' klo ' + esc(m.aika) : ''} — ${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.nimi)}</a>` : esc(m.nimi)}${m.lat != null ? ` <a href="https://www.google.com/maps?q=${m.lat},${m.lon}" target="_blank" rel="noopener" style="font-size:.75rem">kartta</a>` : ''}</span>
+      <span class="miitti-teksti"><span class="mv-aika"><strong>${esc(miittiPvmSuomeksi(m.pvm))}</strong>${m.aika ? ' klo ' + esc(m.aika) : ''}</span><span class="mv-nimi">${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.nimi)}</a>` : `<strong>${esc(m.nimi)}</strong>`}${m.lat != null ? ` · <a href="https://www.google.com/maps?q=${m.lat},${m.lon}" target="_blank" rel="noopener" style="font-size:.78rem;font-weight:400">kartta</a>` : ''}</span></span>
       <button type="button" class="miitti-muokkaa" data-i="${i}">muokkaa</button>
       <button type="button" class="poista-pieni miitti-poista" data-i="${i}">poista</button>
     </div>`).join('') : '<div class="lataus">Ei miittejä — lisää ensimmäinen yllä.</div>';
@@ -3503,7 +3507,8 @@ function piirraMiitit() {
     $('miittiNimi').value = m.nimi || '';
     $('miittiPvm').value = m.pvm || '';
     $('miittiAika').value = m.aika || '';
-    miittiGpxTiedot = { url: m.url || null, lat: m.lat ?? null, lon: m.lon ?? null };
+    $('miittiUrl').value = m.url || '';
+    $('miittiKord').value = (m.lat != null && m.lon != null) ? koordinaatitDDM(m.lat, m.lon) : '';
     miititMuokattava = Number(b.dataset.i);
     $('miittiLisaa').textContent = 'tallenna muutos';
     $('miittiNimi').focus();
@@ -3532,11 +3537,11 @@ $('miittiLisaa').addEventListener('click', async () => {
   if (!pvm) { alert('Valitse päivämäärä.'); return; }
   if (!Array.isArray(asetuksetData.miitit)) asetuksetData.miitit = [];
   const rivi = { nimi, pvm, aika };
-  if (miittiGpxTiedot) {
-    if (miittiGpxTiedot.url) rivi.url = miittiGpxTiedot.url;
-    if (miittiGpxTiedot.lat != null) rivi.lat = miittiGpxTiedot.lat;
-    if (miittiGpxTiedot.lon != null) rivi.lon = miittiGpxTiedot.lon;
-  }
+  const url = $('miittiUrl').value.trim();
+  const kord = parseKoordinaatit($('miittiKord').value);
+  if (url) rivi.url = url;
+  if (kord) { rivi.lat = kord.lat; rivi.lon = kord.lon; }
+  if ($('miittiKord').value.trim() && !kord) { alert('Koordinaatteja ei tunnistettu — kayta muotoa "N 64° 58.701 E 025° 33.664" tai "60.948, 25.888".'); return; }
   if (miititMuokattava >= 0 && asetuksetData.miitit[miititMuokattava]) {
     asetuksetData.miitit[miititMuokattava] = rivi;
   } else {
@@ -3544,10 +3549,10 @@ $('miittiLisaa').addEventListener('click', async () => {
   }
   asetuksetData.miitit.sort((a, b) => String(a.pvm).localeCompare(String(b.pvm)));
   miititMuokattava = -1;
-  miittiGpxTiedot = null;
   $('miittiLisaa').textContent = 'lisää miitti';
   $('miittiGpx').value = ''; $('miittiGpxTila').textContent = '';
   $('miittiNimi').value = ''; $('miittiPvm').value = ''; $('miittiAika').value = '';
+  $('miittiUrl').value = ''; $('miittiKord').value = '';
   piirraMiitit();
   await tallennaMiitit('Miitti tallennettu');
 });
