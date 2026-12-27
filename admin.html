@@ -1220,7 +1220,7 @@ document.querySelectorAll('.välilehdet button').forEach(b => {
   b.addEventListener('click', () => {
     document.querySelectorAll('.välilehdet button').forEach(x => x.classList.remove('aktiivinen'));
     b.classList.add('aktiivinen');
-    for (const v of ['tilaukset', 'valmiit', 'poistetut', 'kirjanpito', 'raportti', 'kaynnit', 'tuotteet', 'avauslista', 'asetukset', 'versiot']) {
+    for (const v of ['tilaukset', 'valmiit', 'poistetut', 'kirjanpito', 'raportti', 'kaynnit', 'tuotteet', 'avauslista', 'miitit', 'asetukset', 'versiot']) {
       $('valilehti-' + v).classList.toggle('piilotettu', v !== b.dataset.valilehti);
     }
     if (b.dataset.valilehti === 'raportti') piirraRaportti();
