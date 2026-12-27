@@ -60,7 +60,7 @@
   <h2>2. Tilaaminen ja maksu</h2>
   <p>Tilaus tehdään verkkokaupan sivulla olevalla lomakkeella. Maksu tapahtuu etukäteen tilisiirtona<span class="ehdot-valinnainen" data-ehto="mobilepay" hidden> tai MobilePaylla</span><span class="ehdot-valinnainen" data-ehto="kateinen" hidden> — noudettaessa tai tavattaessa voi maksaa myös käteisellä</span>. Tuotteet valmistetaan kun maksu on näkynyt. Käytä maksussa aina tilausvahvistuksen viitenumeroa, jotta maksu osataan yhdistää tilaukseesi.</p>
   <p><strong>Alennus- ja lahjakorttikoodit</strong> ovat kertakäyttöisiä ja voimassa niihin merkittyyn päivään asti. Koodin arvoa ei voi vaihtaa rahaksi eikä sitä palauteta käyttämättömänä.</p>
-  <p><strong>Oma kuva tai logo.</strong> Jos tilaat tuotteeseen oman kuvan tai logon painatuksen, lähetä kuva sähköpostitse tilauksen jälkeen. Vastaat itse siitä, että sinulla on oikeus käyttää lähettämääsi kuvaa — en tarkista kuvien tekijänoikeuksia.</p>
+  <p class="ehdot-valinnainen" data-ehto="logo" hidden><strong>Oma kuva tai logo.</strong> Jos tilaat tuotteeseen oman kuvan tai logon painatuksen, lähetä kuva sähköpostitse tilauksen jälkeen. Vastaat itse siitä, että sinulla on oikeus käyttää lähettämääsi kuvaa — en tarkista kuvien tekijänoikeuksia.</p>
 
   <h2>3. Toimitus</h2>
   <p>Postitettavat tilaukset lähetetään pikkupakettina — kuljetus hoituu Postin, Matkahuollon tai PostNordin kautta tilanteen mukaan. Postikulut lisätään tilauksen hintaan ja näkyvät hintalaskurissa jo ennen tilauksen lähettämistä — sama maksu kattaa koko tilauksen riippumatta tuotteiden määrästä. Nouto ja tapaaminen sovitaan erikseen, ja tilauksen voi noutaa myös kaupan sivuilla ilmoitetuissa kätköilytapaamisissa — näissä ei ole postikuluja.<span class="ehdot-valinnainen" data-ehto="lahjakortti" hidden> <strong>Lahjakortti</strong> toimitetaan postitettuna korttina tai PDF-tiedostona sähköpostiin — pdf-toimituksessa ei ole postikuluja eikä odotusaikaa maksun vahvistumisen jälkeen.</span> Koska tuotteet valmistetaan käsin tilauksesta, toimitus kestää yleensä noin 1–2 viikkoa maksun näkymisestä. Tarkemmasta aikataulusta tiedotetaan sähköpostitse.</p>
@@ -88,12 +88,13 @@ paivitaKoriLinkki();
 
 /* ominaisuusehdot näkyviin vain jos ominaisuus on oikeasti käytössä —
    data-ehto="mobilepay|kateinen|lahjakortti", piilossa oletuksena */
-const ASETUKSET = { mobilepayKaytossa: false, kateinenSallittu: false, tuotteet: [] };
+const ASETUKSET = { mobilepayKaytossa: false, kateinenSallittu: false, logoKaytossa: false, tuotteet: [] };
 const db = await initFirebaseJaDb();
 await lataaAsetuksetDb(db, ASETUKSET);
 const nayta = {
   mobilepay: !!ASETUKSET.mobilepayKaytossa,
   kateinen: ASETUKSET.kateinenSallittu === true,
+  logo: !!ASETUKSET.logoKaytossa,
   lahjakortti: (ASETUKSET.tuotteet || []).some(t => t.tyyppi === 'lahjakortti' && !t.piilossa),
 };
 document.querySelectorAll('.ehdot-valinnainen').forEach(el => { el.hidden = !nayta[el.dataset.ehto]; });
