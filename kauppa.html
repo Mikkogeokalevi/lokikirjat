@@ -234,6 +234,7 @@
   <h2>Miitinouto — tavataan tapaamisessa!</h2>
   <p class="vinkki">Olen paikalla näissä kätköilytapaamisissa — valitse kassalla toimitustavaksi "Luovutus kätkötapaamisessa" ja nappaat tilauksesi mukaan ilman postikuluja:</p>
   <ul id="miittiLista" style="list-style:none;padding:0"></ul>
+  <button id="miittiNaytaKaikki" class="piilotettu" style="background:none;border:none;color:var(--vihrea-tumma);font-size:.85rem;cursor:pointer;padding:6px 0;text-decoration:underline"></button>
 </section>
 
 <section>
@@ -409,12 +410,26 @@ function paivitaAsetuksetNakyviin() {
   document.body.classList.toggle('logo-pois', ASETUKSET.logoKaytossa === false);
   const miitit = tulevatMiitit(ASETUKSET.miitit);
   if (miitit.length) {
-    $('miittiLista').innerHTML = miitit.map(m => {
+    const MIITTI_NAKYVIN = 4;
+    const rendaa = (m, i) => {
       const nimiHtml = m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.nimi)}</a>` : esc(m.nimi);
       const paikka = m.paikkakunta ? ' · ' + esc(m.paikkakunta) : '';
       const kartta = miittiKarttaUrl(m) ? ` · <a href="${miittiKarttaUrl(m)}" target="_blank" rel="noopener" style="font-weight:400;font-size:.82rem">kartta</a>` : '';
-      return `<li class="miitti-rivi"><span class="miitti-aika"><strong>${esc(miittiPvmSuomeksi(m.pvm))}</strong>${m.aika ? ' klo ' + esc(m.aika) : ''}${paikka}${kartta}</span><span class="miitti-nimi">${nimiHtml}</span></li>`;
-    }).join('');
+      return `<li class="miitti-rivi${i >= MIITTI_NAKYVIN ? ' piilotettu' : ''}"><span class="miitti-aika"><strong>${esc(miittiPvmSuomeksi(m.pvm))}</strong>${m.aika ? ' klo ' + esc(m.aika) : ''}${paikka}${kartta}</span><span class="miitti-nimi">${nimiHtml}</span></li>`;
+    };
+    $('miittiLista').innerHTML = miitit.map(rendaa).join('');
+    if (miitit.length > MIITTI_NAKYVIN) {
+      const nappi = $('miittiNaytaKaikki');
+      nappi.textContent = 'näytä kaikki ' + miitit.length + ' tapaamista ↓';
+      nappi.classList.remove('piilotettu');
+      nappi.onclick = () => {
+        const avautuu = nappi.textContent.startsWith('näytä kaikki');
+        document.querySelectorAll('#miittiLista .miitti-rivi').forEach((li, i) => {
+          if (i >= MIITTI_NAKYVIN) li.classList.toggle('piilotettu', !avautuu);
+        });
+        nappi.textContent = avautuu ? 'näytä vähemmän ↑' : 'näytä kaikki ' + miitit.length + ' tapaamista ↓';
+      };
+    }
     $('miititOsio').classList.remove('piilotettu');
   }
   paivitaJsonLd();
