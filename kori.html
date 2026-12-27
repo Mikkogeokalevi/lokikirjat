@@ -279,7 +279,7 @@ import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, tyhjennaKori,
          eraHinta, eraRivitTeksti, tilausOsat, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
          luoViite, viiteNakyvin, paivitaKoriLinkki, paperiMyynnissa, paperiSaldoTeksti, fonttiValinta,
-         tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti, osaYksikko, tulevatMiitit, miittiTeksti, hintaYksikko } from './kauppa-yhteinen.js';
+         tilauksenPaperiKulut, tyyppiPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti, osaYksikko, tulevatMiitit, miittiTeksti, hintaYksikko } from './kauppa-yhteinen.js';
 kirjaaKaynti('kori');
 
 
@@ -406,7 +406,7 @@ function eraPaperiOptiot(era) {
 }
 
 function paperiOptioTeksti(p, tyyppi) {
-  const lisa = Number(p.lisahinta) || 0;
+  const lisa = (Number(p.lisahinta) || 0) * tyyppiPaperiKulut(tyyppi);
   const hintaOsa = lisa > 0 ? ` +${EUR.format(lisa)}${hintaYksikko(tyyppi)}` : ' — sisältyy hintaan';
   const saldo = paperiSaldoTeksti(p);
   if (p.loppunut) return `${p.nimi} — LOPPUNUT, valitse toinen`;
@@ -425,7 +425,7 @@ function eraHintaAsetuksilla(era) {
   // lisähinta tarttuisi erään vaikka valintaa ei edes näytetä
   if (!eraKayttaaPaperia(era)) return eraHinta(era, t, 0, Number(ASETUKSET.logoLisahinta) || 0);
   const paperi = eraPaperi(era);
-  return eraHinta(era, t, Number(paperi.lisahinta) || 0, Number(ASETUKSET.logoLisahinta) || 0);
+  return eraHinta(era, t, (Number(paperi.lisahinta) || 0) * tyyppiPaperiKulut((t && t.tyyppi) || era.tyyppi), Number(ASETUKSET.logoLisahinta) || 0);
 }
 
 function renderKori() {

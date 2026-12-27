@@ -694,7 +694,7 @@
 </div>
 
 <script type="module">
-import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta, osaYksikko, eraHinta, toimitustapaTeksti, tulevatMiitit, miittiPvmSuomeksi, parseKoordinaatit, koordinaatitDDM } from './kauppa-yhteinen.js';
+import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, tyyppiPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta, osaYksikko, eraHinta, toimitustapaTeksti, tulevatMiitit, miittiPvmSuomeksi, parseKoordinaatit, koordinaatitDDM } from './kauppa-yhteinen.js';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
@@ -1277,7 +1277,7 @@ function piirraMyynti() {
   // erän € eraHinta-laskurilla — sama kaava kuin kassalla
   const osaEuro = (t, o) => {
     const tuote = haeTuote(asetuksetData.tuotteet || [], o.tunnus);
-    const pl = tyyppiKayttaaPaperia(o.tyyppi || 'vihko') ? paperiLisa(osaPaperiNimi(o, t)) : 0;
+    const pl = tyyppiKayttaaPaperia(o.tyyppi || 'vihko') ? paperiLisa(osaPaperiNimi(o, t)) * tyyppiPaperiKulut(o.tyyppi) : 0;
     return eraHinta(o, tuote, pl, Number(asetuksetData.logoLisahinta) || 0).summa;
   };
   const litista = [];
@@ -1848,6 +1848,13 @@ function vtTulostusOhje(t) {
         osa.rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' kpl').join(' · ') +
         ' — yksi arkki = yksi rullavihko (kansi + 10 sisäsivua + takakansi). <strong>TULOSTA AINA 100% KOOSSA</strong> kaksipuolisena (pitkän reunan yli) — ei sovitusta! Leikkaa 12 kaistaletta vaakaviivoista, kootaan järjestykseen (kaistale 1 = kansi) ja nidotaan yläreunasta — asiakas saa valmiin vihkon.</div>';
     }
+    if (tyyppiOsa === 'pakasterasiavihko') {
+      const paperiOsaP = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
+      const fonttiP = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
+      return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaP) + fonttiP + ':</strong> ' +
+        osa.rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' vihkoa').join(' · ') +
+        ' — yksi vihko = 2 A4-arkkia duplex (32 lehteä = 64 sivua). <strong>TULOSTA AINA 100% KOOSSA</strong> kaksipuolisena (pitkän reunan yli) — ei sovitusta! Leikkaa lehdet viivoja pitkin — HUOM: oikean sarakkeen 4 lehteä ovat tarkoituksella ylösalaisin, käännetään nippuun oikein päin — kootaan järjestykseen (sivu 1 = kansi) ja nidotaan VASEMMALTA SIVULTA (kirja aukeaa sivulta).</div>';
+    }
     if (tyyppiOsa === 'mikrovihko') {
       const paperiOsaM = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
       const fonttiM = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
@@ -2005,7 +2012,7 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
           }
           continue;
         }
-        const tiedosto = tyyppi === 'lokipaperi' ? 'geocache_lokipaperi.html' : tyyppi === 'mikrovihko' ? 'geocache_mikrovihko.html' : tyyppi === 'bisonvihko' ? 'geocache_bisonvihko_pysty.html' : tyyppi === 'rullavihko' ? 'geocache_rullavihko_pysty.html' : 'geocache_log_tilaus.html';
+        const tiedosto = tyyppi === 'lokipaperi' ? 'geocache_lokipaperi.html' : tyyppi === 'mikrovihko' ? 'geocache_mikrovihko.html' : tyyppi === 'bisonvihko' ? 'geocache_bisonvihko_pysty.html' : tyyppi === 'rullavihko' ? 'geocache_rullavihko_pysty.html' : tyyppi === 'pakasterasiavihko' ? 'geocache_pakasterasiavihko.html' : 'geocache_log_tilaus.html';
         pohjat[tyyppi] = await vtLuePohja(pohjaKansio, tiedosto);
       }
     } catch (e) {
@@ -2067,7 +2074,7 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
           try { await alakansio.removeEntry(tn.replace(/\.html$/, '.pdf')); } catch (e) {}
           maara++;
         }
-      } else if (tyyppi === 'mikrovihko' || tyyppi === 'bisonvihko' || tyyppi === 'rullavihko') {
+      } else if (tyyppi === 'mikrovihko' || tyyppi === 'bisonvihko' || tyyppi === 'rullavihko' || tyyppi === 'pakasterasiavihko') {
         // yksi tiedosto per nimimerkki — ankkurit samat kuin bisonlokissa joten sama taytto kelpaa
         for (const nimi of uniikit) {
           const html = vtTaytaBisonloki(pohja, {
@@ -2880,6 +2887,7 @@ function lisaaTuoteRivi(t, avoinna = true) {
           <option value="mikrovihko"${t.tyyppi === 'mikrovihko' ? ' selected' : ''}>mikrovihko (mikrolokivihko 35×50 — 25 sivua/arkki)</option>
           <option value="bisonvihko"${t.tyyppi === 'bisonvihko' ? ' selected' : ''}>bisonvihko (4× 3-sivuista vihkoa/arkki — mahtuu bisoniin)</option>
           <option value="rullavihko"${t.tyyppi === 'rullavihko' ? ' selected' : ''}>rullavihko (kansi+10 sisäsivua/arkki — isompiin kätköihin)</option>
+          <option value="pakasterasiavihko"${t.tyyppi === 'pakasterasiavihko' ? ' selected' : ''}>pakasterasiavihko (52×70 vihko — 32 lehteä = 2 A4)</option>
           <option value="lahjakortti"${t.tyyppi === 'lahjakortti' ? ' selected' : ''}>lahjakortti (ei tuotantoputkea)</option>
         </select></div>
       </div>

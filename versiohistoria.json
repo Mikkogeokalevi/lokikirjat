@@ -1,5 +1,10 @@
 [
  {
+  "versio": "1.66",
+  "pvm": "27.12.2026",
+  "kuvaus": "Pakasterasiavihko tuotteistettu: uusi tyyppi pakasterasiavihko (52×70mm nidottu vihko, 32 lehteä = 2 A4 = 64 sivua ~620 kirj. 6mm rivivalilla). Pohja tilaussivu/geocache_pakasterasiavihko.html (gitignoressa — ei julkaisuun). tyyppiKayttaaPaperia+normalisoiTuote+osaYksikko(\"vihkoa\")+admin tyyppi-optio+vt pohja-map+generointi (yksi tiedosto/nimimerkki vtTaytaBisonloki-ankkureilla)+vtTulostusOhje (sivusidonta vasemmalta + oikean sarakkeen 180-aste lehdet). Hinta 2,50e/kpl. KAYTTAJAN IDEA: tulostimen tulostamattomat reunavyohykkeet hyodynnetaan nitomavarana — vasen sarake suoraan, oikea sarake tulostetaan 180 astetta ylosalaisin; GRID_Y 8,5mm kattaa yla/ala-vyohykkeen. Testityokalu jai tyokalut/-kansioon."
+ },
+ {
   "versio": "1.65",
   "pvm": "27.12.2026",
   "kuvaus": "Myyntitilastot: uusi \"Myynti\"-valilehti adminiin — laskee kaiken muistissa olevasta tilaukset-taulukosta ilman lisahakuja. Yhteenvetolaatikot (tilaukset/myynti€/tuotteita yht./keskiostos), tuotteittain (maara oikealla yksikolla osaYksikko + euro eraHinta-laskurilla, nimi tuoteluettelosta), varit/paperit (asiakkaan erakohtainen paperivalinta osaPaperiNimi:lla — vanhat tilaukset ilman valintaa ryhmaan \"nicht erfasst (aelltere Bestellung)\"), toimitustavat (postitus jaettuna lahettajittain), maksutavat + kansit (teksti vs logo), kuukausittain 12 kk CSS-palkkeina. Peruutetut ja poistetut eivat sisally."

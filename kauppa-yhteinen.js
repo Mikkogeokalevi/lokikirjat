@@ -126,13 +126,13 @@ export const TUOTETYYPIT = {
 /* paperivalinta ja varastoseuranta koskevat vain vihko-putken tuotteita —
    lahjakortti tms. tulostetaan omalla tyokulullaan eika varastoa kuluteta */
 export function tyyppiKayttaaPaperia(tyyppi) {
-  return tyyppi === 'vihko' || tyyppi === 'lokipaperi' || tyyppi === 'bisonloki' || tyyppi === 'mikrovihko' || tyyppi === 'bisonvihko' || tyyppi === 'rullavihko';
+  return tyyppi === 'vihko' || tyyppi === 'lokipaperi' || tyyppi === 'bisonloki' || tyyppi === 'mikrovihko' || tyyppi === 'bisonvihko' || tyyppi === 'rullavihko' || tyyppi === 'pakasterasiavihko';
 }
 
 /* maaran yksikko osatyypin mukaan — kayta TATA aina kun tulostat maaran
    (kpl-teksti, kuitti, sahkopostit) ettei era-tyyppisille tule "kpl"-virhetta */
 export function osaYksikko(tyyppi) {
-  return tyyppi === 'mikrovihko' ? 'vihkoa' : tyyppi === 'bisonloki' ? 'arkkia' : tyyppi === 'bisonvihko' ? 'erää' : 'kpl';
+  return tyyppi === 'mikrovihko' || tyyppi === 'pakasterasiavihko' ? 'vihkoa' : tyyppi === 'bisonloki' ? 'arkkia' : tyyppi === 'bisonvihko' ? 'erää' : 'kpl';
 }
 
 /* hintanayton yksikko nominatiivissa ("2,00 €/erä") — eramyonnissa
@@ -307,7 +307,7 @@ export function normalisoiTuote(t) {
     hinta: Number(t.hinta) || 0,
     lyhytKuvaus: String(t.lyhytKuvaus || ''),
     kuva: String(t.kuva || ''),
-    tyyppi: ['vihko', 'lokipaperi', 'bisonloki', 'mikrovihko', 'bisonvihko', 'rullavihko', 'lahjakortti'].includes(t.tyyppi) ? t.tyyppi : 'vihko',
+    tyyppi: ['vihko', 'lokipaperi', 'bisonloki', 'mikrovihko', 'bisonvihko', 'rullavihko', 'pakasterasiavihko', 'lahjakortti'].includes(t.tyyppi) ? t.tyyppi : 'vihko',
     nimimerkki: t.nimimerkki !== false,
     kansi: t.kansi !== false,
     piilossa: t.piilossa === true,
@@ -404,13 +404,19 @@ export function tilauksenPaperiKulut(tilaus) {
       const paperi = osa.paperi || tilaus.paperi;
       if (!paperi) return;
       const maara = Number(osa.maara) || osa.rivit.reduce((yht, r) => yht + (Number(r.maara) || 0), 0) || 0;
-      if (maara) kulut[paperi] = (kulut[paperi] || 0) + maara;
+      if (maara) kulut[paperi] = (kulut[paperi] || 0) + maara * tyyppiPaperiKulut(osa.tyyppi);
     });
   } else if (tilaus.paperi) {
     const maara = Number(tilaus.maara) || 0;
     if (maara) kulut[tilaus.paperi] = maara;
   }
   return kulut;
+}
+
+/* monenko A4-arkin paperia yksi tilausyksikkö kuluttaa —
+   pakasterasiavihko = 2 arkkia/vihko, muut tyypit 1 */
+export function tyyppiPaperiKulut(tyyppi) {
+  return tyyppi === 'pakasterasiavihko' ? 2 : 1;
 }
 
 // osan paperin näyttönimi uusissa ja vanhoissa tilauksissa — null jos ei tietoa
