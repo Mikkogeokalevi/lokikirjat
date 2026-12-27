@@ -1308,7 +1308,7 @@ function piirraMyynti() {
   // värit = paperivalinnat
   const perPaperi = {};
   litista.filter(x => tyyppiKayttaaPaperia(x.o.tyyppi || 'vihko')).forEach(x => {
-    const nimi = osaPaperiNimi(x.o, x.t) || 'nicht erfasst (ältere Bestellung)';
+    const nimi = osaPaperiNimi(x.o, x.t) || 'ei kirjattu (vanha tilaus)';
     if (!perPaperi[nimi]) perPaperi[nimi] = { maara: 0, euro: 0 };
     perPaperi[nimi].maara += Number(x.o.maara) || (x.o.rivit || []).reduce((s, r) => s + (Number(r.maara) || 0), 0) || 0;
     perPaperi[nimi].euro += x.euro;
