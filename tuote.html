@@ -233,7 +233,7 @@
 import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, eraHinta,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb, paivitaKoriLinkki,
          suodataLogoSisalto, suodataLogoKuvat, paperiMyynnissa, tyyppiKayttaaPaperia, paperiSaldoTeksti, kirjaaKaynti, kauppaPortti,
-         FONTTI_VALINNAT, fonttiValinta, fonttiFontfaceCss, osaYksikko, hintaYksikko } from './kauppa-yhteinen.js';
+         FONTTI_VALINNAT, fonttiValinta, fonttiFontfaceCss, osaYksikko, hintaYksikko, alkaenPrefix } from './kauppa-yhteinen.js';
 kirjaaKaynti('tuote');
 
 
@@ -455,7 +455,7 @@ function piirraTuote() {
   const yksikkoLyhyt = hintaYksikko(tuote.tyyppi);
   $('tuoteHinta').textContent = (tuote.summat && tuote.summat.length)
     ? 'alk. ' + EUR.format(Math.min(...tuote.summat))
-    : EUR.format(tuote.hinta) + yksikkoLyhyt;
+    : alkaenPrefix(tuote, ASETUKSET) + EUR.format(tuote.hinta) + yksikkoLyhyt;
   $('tuoteLyhyt').textContent = tuote.lyhytKuvaus;
   $('tuoteSisalto').innerHTML = suodataLogoSisalto(tuote.sisaltoHtml || '', ASETUKSET.logoKaytossa);
   $('konfigurointiOsio').classList.remove('piilotettu');

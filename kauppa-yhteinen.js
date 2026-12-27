@@ -144,6 +144,16 @@ export function hintaYksikko(tyyppi) {
     : '/kpl';
 }
 
+/* "alk. "-etuliite kun tuotteen hinta voi nousta valinnoista ylöspäin
+   (lisähintainen paperilaatu tai logokansi) — näytetty hinta on alin mahdollinen.
+   summat-tuotteet ohitetaan: niille näytetään jo "alk." tai hintahaarukka. */
+export function alkaenPrefix(t, ASETUKSET) {
+  if (!t || !ASETUKSET || (t.summat && t.summat.length)) return '';
+  if (tyyppiKayttaaPaperia(t.tyyppi) && (ASETUKSET.paperit || []).some(p => !p.piilossa && Number(p.lisahinta) > 0)) return 'alk. ';
+  if (t.kansi !== false && t.logoKaytossa !== false && ASETUKSET.logoKaytossa !== false && Number(ASETUKSET.logoLisahinta) > 0) return 'alk. ';
+  return '';
+}
+
 /* --- Miitit — kätköilytapaamiset joissa kauppias on tavattavissa (v1.63) ---
    asetukset/yleiset.miitit = [{nimi, pvm(yyyy-mm-dd), aika}] — julkinen luku.
    Merkkijonovertailu toimii koska pvm on ISO-muotoinen. */
