@@ -1,5 +1,16 @@
 [
  {
+  "versio": "1.63",
+  "pvm": "27.12.2026",
+  "kuvaus": "Miitit-ominaisuus: uusi Miitit-valilehti adminiin (lisaa/muokkaa/poista, tallennus asetukset/yleiset.miitit=[{nimi,pvm,aika}] merge:lla — julkinen luku sallittu jo säännöissä, ei sääntömuutosta). kauppa.html: Miitinouto-osio tuotteiden ja hinnaston väliin (vain tulevat miitit — menneet katoavat automaattisesti merkkijonovertailulla). kori.html: tapaaminen-osiossa tulevat miitit radio-valintoina + \"Jossain muualla\" vapaa kenttä — valittu miitti menee tapaaminenTiedot-kenttään \"Miitti: ...\" -muotona (virtaa kuittiin/mailit/admin-korttiin automaattisesti). Helperit kauppa-yhteinen.js: tulevatMiitit/miittiPvmSuomeksi/miittiTeksti + yhdistaAsetukset-whitelistiin miitit-kentta. EI nay avautuu-pian-etusivulla (kayttajan paatos). Admin listaa myos menneet harmaana kunnes poistaa.",
+  "tiedostot": [
+   "admin.html",
+   "kauppa-yhteinen.js",
+   "kauppa.html",
+   "kori.html"
+  ]
+ },
+ {
   "versio": "1.62",
   "pvm": "27.12.2026",
   "kuvaus": "Peruutusvirran kirjanpitokorjaus: peru-nappi ei nay enaa valmis-vaiheen jalkeen (yksiloidyt tuotteet eivat ole peruutettavissa), maksetun tilauksen peruutus vaatii aina nimenomaisen palautuspaatoksen (OK = hyvitysrivi kirjaantuu automaattisesti, Peruuta = maksu jaa), raportin perutut-lista liputtaa punaisella jos maksetulta tilaukselta puuttuu hyvitys, ja raportin selitysteksti korjattu kertomaan oikea logiikka. Asiakasviestien kartoitus asiakkaan_viestit.txt-tiedostoon projektin juureen."

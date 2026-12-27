@@ -224,6 +224,12 @@
   <p class="vinkki">Klikkaa tuotetta nähdäksesi tarkemmat tiedot ja lisätäksesi sen ostoskoriin. Voit koota tilaukseen useita tuotteita ja nimimerkkejä — postikulut maksat vain kerran.</p>
 </section>
 
+<section id="miititOsio" class="piilotettu">
+  <h2>Miitinouto — tavataan tapaamisessa!</h2>
+  <p class="vinkki">Olen paikalla näissä kätköilytapaamisissa — valitse kassalla toimitustavaksi "Luovutus kätkötapaamisessa" ja nappaat tilauksesi mukaan ilman postikuluja:</p>
+  <ul id="miittiLista" style="list-style:none;padding:0"></ul>
+</section>
+
 <section>
   <h2>Hinnasto</h2>
   <table class="hinnasto">
@@ -246,7 +252,7 @@
 <script type="module">
 import { EUR, normalisoiTuotteet, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
-         paivitaKoriLinkki , suodataLogoKuvat, suodataLogoSisalto , paperiMyynnissa, kirjaaKaynti, kauppaPortti } from './kauppa-yhteinen.js';
+         paivitaKoriLinkki , suodataLogoKuvat, suodataLogoSisalto , paperiMyynnissa, kirjaaKaynti, kauppaPortti, tulevatMiitit, miittiPvmSuomeksi } from './kauppa-yhteinen.js';
 kirjaaKaynti('kauppa');
 
 
@@ -395,6 +401,12 @@ function paivitaJsonLd() {
 
 function paivitaAsetuksetNakyviin() {
   document.body.classList.toggle('logo-pois', ASETUKSET.logoKaytossa === false);
+  const miitit = tulevatMiitit(ASETUKSET.miitit);
+  if (miitit.length) {
+    $('miittiLista').innerHTML = miitit.map(m =>
+      `<li style="padding:4px 0"><strong>${esc(miittiPvmSuomeksi(m.pvm))}</strong>${m.aika ? ' klo ' + esc(m.aika) : ''} — ${esc(m.nimi)}</li>`).join('');
+    $('miititOsio').classList.remove('piilotettu');
+  }
   paivitaJsonLd();
   $('footerEmail').textContent = ASETUKSET.email;
   $('footerEmail').href = 'mailto:' + ASETUKSET.email;

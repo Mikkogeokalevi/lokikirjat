@@ -135,6 +135,24 @@ export function osaYksikko(tyyppi) {
   return tyyppi === 'mikrovihko' ? 'vihkoa' : tyyppi === 'bisonloki' ? 'arkkia' : tyyppi === 'bisonvihko' ? 'erää' : 'kpl';
 }
 
+/* --- Miitit — kätköilytapaamiset joissa kauppias on tavattavissa (v1.63) ---
+   asetukset/yleiset.miitit = [{nimi, pvm(yyyy-mm-dd), aika}] — julkinen luku.
+   Merkkijonovertailu toimii koska pvm on ISO-muotoinen. */
+export function tulevatMiitit(lista) {
+  const tanaan = new Date().toISOString().slice(0, 10);
+  return (Array.isArray(lista) ? lista : [])
+    .filter(m => m && m.nimi && m.pvm && m.pvm >= tanaan)
+    .slice()
+    .sort((a, b) => (a.pvm + String(a.aika || '')).localeCompare(b.pvm + String(b.aika || '')));
+}
+export function miittiPvmSuomeksi(pvm) {
+  const osat = String(pvm || '').split('-');
+  return osat.length === 3 ? Number(osat[2]) + '.' + Number(osat[1]) + '.' + osat[0] : String(pvm || '');
+}
+export function miittiTeksti(m) {
+  return m.nimi + ' — ' + miittiPvmSuomeksi(m.pvm) + (m.aika ? ' klo ' + m.aika : '');
+}
+
 /* --- Viitenumerot — virallinen suomalainen pankkiviite ---
    Pohjan numerot kerrotaan oikealta vasemmalle painoilla 7,3,1,7,3,1...
    Tarkiste = summa vähennettynä seuraavasta täydestä kymmenestä (10 -> 0).
@@ -475,6 +493,7 @@ export function yhdistaAsetukset(d, ASETUKSET) {
     A.hintaPorras = [...d.hintaPorras].sort((a, b) => a.min - b.min);
   }
   if (Array.isArray(d.tuotteet)) A.tuotteet = normalisoiTuotteet(d.tuotteet);
+  if (Array.isArray(d.miitit)) A.miitit = d.miitit.filter(m => m && m.nimi && m.pvm);
   return A;
 }
 

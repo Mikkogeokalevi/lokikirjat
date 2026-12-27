@@ -211,7 +211,8 @@
     </div>
 
     <div id="tapaaminenOsio" class="piilotettu">
-      <label for="tapaaminenTiedot">Missä ja milloin? *</label>
+      <div id="miittiValinnat"></div>
+      <label for="tapaaminenTiedot" id="tapaaminenTiedotLabel">Missä ja milloin? *</label>
       <input type="text" id="tapaaminenTiedot" placeholder="esim. Mega-eventti Hämeenlinna 12.7.">
     </div>
 
@@ -278,7 +279,7 @@ import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, tyhjennaKori,
          eraHinta, eraRivitTeksti, tilausOsat, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
          luoViite, viiteNakyvin, paivitaKoriLinkki, paperiMyynnissa, paperiSaldoTeksti, fonttiValinta,
-         tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti, osaYksikko } from './kauppa-yhteinen.js';
+         tilauksenPaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti, osaYksikko, tulevatMiitit, miittiTeksti } from './kauppa-yhteinen.js';
 kirjaaKaynti('kori');
 
 
@@ -643,7 +644,26 @@ function paivitaAsetuksetNakyviin() {
     }
     paivitaNakyvyydet();
   }
+  piirraMiittiValinnat();
   renderKori();
+}
+
+/* miitti-valinnat tapaaminen-osioon — adminin Miitit-välilehdeltä tulevat
+   tapaamiset (vain tulevat). "Muu"-valinta palauttaa vapaan tekstikentän. */
+function piirraMiittiValinnat() {
+  const lista = tulevatMiitit(ASETUKSET.miitit);
+  const kohde = $('miittiValinnat');
+  if (!lista.length) { kohde.innerHTML = ''; return; }
+  kohde.innerHTML = '<div style="font-size:.85rem;margin-bottom:4px">Tavataan miitissä — valitse:</div>'
+    + lista.map((m, i) =>
+      `<label style="display:block;padding:4px 0"><input type="radio" name="miittiValinta" value="${i}"> <span><strong>${esc(miittiTeksti(m))}</strong></span></label>`
+    ).join('')
+    + `<label style="display:block;padding:4px 0"><input type="radio" name="miittiValinta" value="muu" checked> <span>Jossain muualla / muuhun aikaan — kerro alla</span></label>`;
+  kohde.querySelectorAll('input[name=miittiValinta]').forEach(r => r.addEventListener('change', () => {
+    const muu = kohde.querySelector('input[name=miittiValinta][value=muu]').checked;
+    $('tapaaminenTiedot').classList.toggle('piilotettu', !muu);
+    $('tapaaminenTiedotLabel').classList.toggle('piilotettu', !muu);
+  }));
 }
 
 /* atomisesti: tilaus ja saldovähennykset samassa transaktiossa — jos paperi ehti
@@ -985,8 +1005,14 @@ $('tilauslomake').addEventListener('submit', async ev => {
   }
   let tapaaminenTiedot = '';
   if (tt === 'tapaaminen') {
-    tapaaminenTiedot = $('tapaaminenTiedot').value.trim();
-    if (!tapaaminenTiedot) virheet.push(virhe('tapaaminenTiedot', 'Kerro missä tavataan'));
+    const mv = document.querySelector('input[name=miittiValinta]:checked');
+    const miitit = tulevatMiitit(ASETUKSET.miitit);
+    if (mv && mv.value !== 'muu' && miitit[Number(mv.value)]) {
+      tapaaminenTiedot = 'Miitti: ' + miittiTeksti(miitit[Number(mv.value)]);
+    } else {
+      tapaaminenTiedot = $('tapaaminenTiedot').value.trim();
+      if (!tapaaminenTiedot) virheet.push(virhe('tapaaminenTiedot', 'Kerro missä tavataan'));
+    }
   }
   // roskatilaussuojat: honeypot-kentta ja aikaloukku — botti tormaa, ihminen ei koskaan
   if (document.querySelector('input[name=kotisivu]').value) return;
