@@ -596,8 +596,8 @@ function paivitaNakyvyydet() {
   const tt = document.querySelector('input[name=toimitustapa]:checked').value;
   $('osoiteOsio').classList.toggle('piilotettu', tt !== 'postitus');
   $('tapaaminenOsio').classList.toggle('piilotettu', tt !== 'tapaaminen');
-  // käteinen vain nouto/tapaaminen — ei postituksiin
-  const kateinenOk = tt === 'nouto' || tt === 'tapaaminen';
+  // käteinen vain nouto/tapaaminen — ei postituksiin; kateinenSallittu-kytkin voi poistaa kokonaan
+  const kateinenOk = (tt === 'nouto' || tt === 'tapaaminen') && ASETUKSET.kateinenSallittu !== false;
   $('kateinenValinta').classList.toggle('piilotettu', !kateinenOk);
   if (!kateinenOk) {
     const valittu = document.querySelector('input[name=maksutapa]:checked');

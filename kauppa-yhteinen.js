@@ -512,6 +512,7 @@ export function yhdistaAsetukset(d, ASETUKSET) {
   if (d.tilinumeroIban) A.tilinumeroIban = d.tilinumeroIban;
   if (d.maksunsaaja) A.maksunsaaja = d.maksunsaaja;
   if (typeof d.mobilepayKaytossa === 'boolean') A.mobilepayKaytossa = d.mobilepayKaytossa;
+  if (typeof d.kateinenSallittu === 'boolean') A.kateinenSallittu = d.kateinenSallittu;
   if (typeof d.postitusKaytossa === 'boolean') A.postitusKaytossa = d.postitusKaytossa;
   if (Array.isArray(d.alennuskoodit)) A.alennuskoodit = d.alennuskoodit.filter(k => k.koodi && k.prosentti > 0);
   if (Array.isArray(d.paperit)) A.paperit = d.paperit.filter(p => p && p.nimi);

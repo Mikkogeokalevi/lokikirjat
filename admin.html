@@ -509,6 +509,12 @@
             </label>
             <div class="huom" style="margin-top:2px">Ota rasti pois jos haluat piilottaa postitusvaihtoehdon tilauslomakkeelta — esim. kunnes postikulut on varmistettu.</div>
           </div>
+          <div class="levea" style="margin-top:8px">
+            <label style="display:flex;align-items:center;gap:8px;font-weight:600">
+              <input type="checkbox" id="asetusKateinenKaytossa" style="width:auto"> Käteinen käytössä maksutapana (nouto/miitti)
+            </label>
+            <div class="huom" style="margin-top:2px">Ota rasti pois jos haluat kaikki tilaukset ennakkoon tilille — yksilöidyt vihkot tehdään valmiiksi, joten maksamaton nouto on riski jos hakija ei tulekaan.</div>
+          </div>
         </div>
         <div style="margin-top:16px;border-top:1px solid #e5e0d5;padding-top:12px">
           <label style="font-weight:700">Automaattinen tilausvahvistus asiakkaalle (EmailJS)</label>
@@ -1433,7 +1439,7 @@ Toni Kauppinen / mikkokalevi`;
   } else if (tyyppi === 'postitettu') {
     aihe = `Lokivihkotilauksesi ${viiteT}: tilauksesi on matkalla`;
     const seuranta = t.lahetystunnus
-      ? `Lähetystunnus: ${t.lahetystunnus}\nVoit seurata lähetystä osoitteessa posti.fi.\n`
+      ? `Lähetystunnus: ${t.lahetystunnus}\nVoit seurata lähetystä osoitteessa ${LAHETTAJA_SIVUT[t.lahettaja || 'posti']}.\n`
       : 'Arvioitu toimitusaika on 2–4 arkipäivää.\n';
     teksti = `Hei ${t.nimi},
 
@@ -1447,6 +1453,16 @@ Toni Kauppinen / mikkokalevi`;
   }
   return `mailto:${encodeURIComponent(t.email)}?subject=${encodeURIComponent(aihe)}&body=${encodeURIComponent(teksti)}`;
 }
+
+// lahettajakohtainen seurantasivu postitettu-mailiin — domainit varmennettu,
+// syvalinkkiformaatit vaihtelevat joten teksti antaa sivun + tunnuksen erikseen
+const LAHETTAJA_SIVUT = {
+  posti: 'posti.fi',
+  matkahuolto: 'matkahuolto.fi',
+  postnord: 'postnord.fi',
+  muu: 'lahettajan ilmoittamalla sivulla',
+};
+const LAHETTAJA_NIMET = { posti: 'Posti', matkahuolto: 'Matkahuolto', postnord: 'PostNord', muu: 'muu' };
 
 /* ---------- Kuitti adminissa — sama muoto kuin asiakkaan vahvistuksessa ---------- */
 function maksuohjeTekstitAdmin(t) {
@@ -2366,8 +2382,13 @@ function piirraTilaukset() {
     viestiNapit.push(`<button class="viesti-nappi" data-id="${t.id}" data-viesti="valmiit">✉ vihkot valmiit</button>`);
     if (t.toimitustapa === 'postitus') viestiNapit.push(`<button class="viesti-nappi" data-id="${t.id}" data-viesti="postitettu">✉ postitettu</button>`);
     const tunnusRivi = t.toimitustapa === 'postitus' ? `
-      <div class="tunnus-rivi">Lähetystunnus:
-        <input type="text" class="tunnus-input" data-id="${t.id}" value="${esc(t.lahetystunnus || '')}" placeholder="esim. JJFI0000…">
+      <div class="tunnus-rivi">Lähetys:
+        <select class="lahettaja-select" data-id="${t.id}">
+          ${['posti','matkahuolto','postnord','muu'].map(l =>
+            `<option value="${l}"${(t.lahettaja || 'posti') === l ? ' selected' : ''}>${LAHETTAJA_NIMET[l]}</option>`
+          ).join('')}
+        </select>
+        <input type="text" class="tunnus-input" data-id="${t.id}" value="${esc(t.lahetystunnus || '')}" placeholder="lähetystunnus">
         <button class="viesti-nappi tunnus-tallenna" data-id="${t.id}">tallenna</button>
       </div>` : '';
 
@@ -2513,7 +2534,8 @@ function piirraTilaukset() {
   }));
   document.querySelectorAll('.tunnus-tallenna').forEach(b => b.addEventListener('click', async () => {
     const input = document.querySelector(`.tunnus-input[data-id="${b.dataset.id}"]`);
-    await updateDoc(doc(db, 'tilaukset', b.dataset.id), { lahetystunnus: input.value.trim() });
+    const lahettajaEl = document.querySelector(`.lahettaja-select[data-id="${b.dataset.id}"]`);
+    await updateDoc(doc(db, 'tilaukset', b.dataset.id), { lahetystunnus: input.value.trim(), lahettaja: lahettajaEl ? lahettajaEl.value : 'posti' });
     b.textContent = 'tallennettu';
     setTimeout(() => { b.textContent = 'tallenna'; }, 1500);
   }));
@@ -2618,6 +2640,7 @@ async function lataaAsetuksetNakyviin() {
   $('asetusSaaja').value = d0.maksunsaaja;
   $('asetusMpKaytossa').checked = d0.mobilepayKaytossa;
   $('asetusPostitusKaytossa').checked = d0.postitusKaytossa !== false;
+  $('asetusKateinenKaytossa').checked = d0.kateinenSallittu !== false;
   $('asetusMpNumero').value = d0.mobilepayNumero;
   $('asetusLogoLisa').value = d0.logoLisahinta;
   $('asetusLogoKaytossa').checked = d0.logoKaytossa !== false;
@@ -2640,6 +2663,7 @@ async function lataaAsetuksetNakyviin() {
     $('asetusSaaja').value = d.maksunsaaja || '';
     $('asetusMpKaytossa').checked = !!d.mobilepayKaytossa;
     $('asetusPostitusKaytossa').checked = d.postitusKaytossa !== false;
+    $('asetusKateinenKaytossa').checked = d.kateinenSallittu !== false;
     $('asetusMpNumero').value = d.mobilepayNumero || '';
     $('asetusLogoLisa').value = d.logoLisahinta ?? 0.5;
     $('asetusLogoKaytossa').checked = d.logoKaytossa !== false;
@@ -3168,6 +3192,7 @@ $('asetusTallenna').addEventListener('click', async () => {
       maksunsaaja: $('asetusSaaja').value.trim(),
       mobilepayKaytossa: $('asetusMpKaytossa').checked,
       postitusKaytossa: $('asetusPostitusKaytossa').checked,
+      kateinenSallittu: $('asetusKateinenKaytossa').checked,
       mobilepayNumero: $('asetusMpNumero').value.trim(),
       kauppaAuki: $('asetusKauppaAuki').checked,
       taukoViesti: $('asetusTaukoViesti').value.trim(),
@@ -3184,6 +3209,7 @@ $('asetusTallenna').addEventListener('click', async () => {
       maksunsaaja: $('asetusSaaja').value.trim(),
       mobilepayNumero: $('asetusMpNumero').value.trim(),
       postitusKaytossa: $('asetusPostitusKaytossa').checked,
+      kateinenSallittu: $('asetusKateinenKaytossa').checked,
       kauppaAuki: $('asetusKauppaAuki').checked,
       taukoViesti: $('asetusTaukoViesti').value.trim(),
       emailjsServiceId: $('asetusEmailjsService').value.trim(),
