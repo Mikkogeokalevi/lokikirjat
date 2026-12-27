@@ -189,6 +189,8 @@
 
   /* Leveät taulukot scrollautuvat vaakasuunnassa kapealla näytöllä */
   .taulu-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.myynti-taulu { width: 100%; table-layout: auto; }
+  table.myynti-taulu td:first-child { overflow-wrap: anywhere; }
   .taulu-scroll .kirjanpito { min-width: 560px; }
   #kulutLista, #tulotLista { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   #kulutLista .kirjanpito, #tulotLista .kirjanpito { min-width: 560px; }
@@ -362,10 +364,10 @@
         <p class="huom">Yhteenveto tilauksista — peruutetut ja poistetut eivät sisälly. "Väri" = asiakkaan erälle valitsema paperilaatu. Eurot lasketaan erähinnalla — postikulut ja alennukset näkyvät vain yhteenvedon tilaussummassa.</p>
         <div class="yhteenveto-laatikot" id="myyntiYhteenveto"></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:14px">
-          <div><h3 style="font-size:.9rem;margin:0 0 4px">Tuotteittain</h3><div class="taulu-scroll"><table class="kirjanpito"><thead><tr><th>Tuote</th><th style="text-align:right">Määrä</th><th style="text-align:right">€</th></tr></thead><tbody id="myyntiTuotteet"></tbody></table></div></div>
-          <div><h3 style="font-size:.9rem;margin:0 0 4px">Värit / paperit</h3><div class="taulu-scroll"><table class="kirjanpito"><thead><tr><th>Paperi</th><th style="text-align:right">Määrä</th><th style="text-align:right">€</th></tr></thead><tbody id="myyntiVarit"></tbody></table></div></div>
-          <div><h3 style="font-size:.9rem;margin:0 0 4px">Toimitustavat</h3><div class="taulu-scroll"><table class="kirjanpito"><thead><tr><th>Tapa</th><th style="text-align:right">Tilauksia</th><th style="text-align:right">€</th></tr></thead><tbody id="myyntiToimitus"></tbody></table></div></div>
-          <div><h3 style="font-size:.9rem;margin:0 0 4px">Maksutavat &amp; kannet</h3><div class="taulu-scroll"><table class="kirjanpito"><thead><tr><th>&nbsp;</th><th style="text-align:right">Lkm</th><th style="text-align:right">€</th></tr></thead><tbody id="myyntiMaksu"></tbody></table></div></div>
+          <div><h3 style="font-size:.9rem;margin:0 0 4px">Tuotteittain</h3><table class="kirjanpito myynti-taulu"><thead><tr><th>Tuote</th><th style="text-align:right">Määrä</th><th style="text-align:right">€</th></tr></thead><tbody id="myyntiTuotteet"></tbody></table></div>
+          <div><h3 style="font-size:.9rem;margin:0 0 4px">Värit / paperit</h3><table class="kirjanpito myynti-taulu"><thead><tr><th>Paperi</th><th style="text-align:right">Määrä</th><th style="text-align:right">€</th></tr></thead><tbody id="myyntiVarit"></tbody></table></div>
+          <div><h3 style="font-size:.9rem;margin:0 0 4px">Toimitustavat</h3><table class="kirjanpito myynti-taulu"><thead><tr><th>Tapa</th><th style="text-align:right">Tilauksia</th><th style="text-align:right">€</th></tr></thead><tbody id="myyntiToimitus"></tbody></table></div>
+          <div><h3 style="font-size:.9rem;margin:0 0 4px">Maksutavat &amp; kannet</h3><table class="kirjanpito myynti-taulu"><thead><tr><th>&nbsp;</th><th style="text-align:right">Lkm</th><th style="text-align:right">€</th></tr></thead><tbody id="myyntiMaksu"></tbody></table></div></div>
         </div>
         <h3 style="font-size:.9rem;margin:16px 0 4px">Kuukausittain — tilaukset ja myynti €</h3>
         <div id="myyntiKuukaudet"></div>
