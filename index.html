@@ -363,12 +363,13 @@ kirjaaKaynti('etusivu');
     let nakyva = 0;
     setTimeout(() => {
       setInterval(() => {
-        // kuvat kysytään tuoreeltaan — logokuva voi poistua dom:sta asetusten mukaan
+        // kuvat kysytään tuoreeltaan ja näkyvä etsitään luokasta — onerror:lla
+        // poistunut kuva (404/logo pois) ei saa vuoroa eikä jätä tyhjää
         const kuvat = [...laatikko.querySelectorAll('img')];
         if (kuvat.length < 2) return;
-        kuvat[nakyva % kuvat.length].classList.remove('nakyvissa');
-        nakyva = (nakyva + 1) % kuvat.length;
-        kuvat[nakyva].classList.add('nakyvissa');
+        const cur = kuvat.findIndex(i => i.classList.contains('nakyvissa'));
+        if (cur >= 0) kuvat[cur].classList.remove('nakyvissa');
+        kuvat[(cur + 1) % kuvat.length].classList.add('nakyvissa');
       }, 4000);
     }, 1400 * korttiNro);
   });

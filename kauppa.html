@@ -317,14 +317,15 @@ function piirraTuoteGridi() {
   }).join('');
   // vuorottele korttien kuvat ristiinhäivytyksellä — porrastettu aloitus etteivät vaihdu yhtaikaa
   document.querySelectorAll('.tk-kuvat').forEach((laatikko, korttiNro) => {
-    const kuvat = laatikko.querySelectorAll('img');
-    if (kuvat.length < 2) return;
-    let nakyva = 0;
     setTimeout(() => {
       setInterval(() => {
-        kuvat[nakyva].classList.remove('nakyvissa');
-        nakyva = (nakyva + 1) % kuvat.length;
-        kuvat[nakyva].classList.add('nakyvissa');
+        // kuvat kysytaan tuoreeltaan ja nakyva etsitaan luokasta — onerror:lla
+        // poistunut 404-kuva ei saa enaa vuoroa eika jata tyhjaa ruutua
+        const kuvat = [...laatikko.querySelectorAll('img')];
+        if (kuvat.length < 2) return;
+        const cur = kuvat.findIndex(i => i.classList.contains('nakyvissa'));
+        if (cur >= 0) kuvat[cur].classList.remove('nakyvissa');
+        kuvat[(cur + 1) % kuvat.length].classList.add('nakyvissa');
       }, 4000);
     }, 1400 * korttiNro);
   });
