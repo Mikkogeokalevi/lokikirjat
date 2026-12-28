@@ -1565,10 +1565,14 @@ function rakennaViesti(t, tyyppi) {
   const viiteT = viiteNakyvin(t.viite);
   const summaT = EUR.format(t.summa || 0);
   // yksikko osatyypin mukaan — bisonvihko-tilauksessa "erää" ei "kpl"
+  const tuotteetV = (asetuksetData && asetuksetData.tuotteet) || [];
   const rivitT = tilausOsat(t).flatMap(osa => {
     const yks = osaYksikko(osa.tyyppi || 'vihko');
+    const tuoteT = osaNimi(osa, tuotteetV) || '';
+    const paperiT = tyyppiKayttaaPaperia(osa.tyyppi || 'vihko') ? (osaPaperiNimi(osa, t) || '') : '';
+    const tarkenne = [tuoteT, paperiT].filter(Boolean).join(', ');
     const rs = (osa.rivit && osa.rivit.length ? osa.rivit : [{ nimimerkki: osa.nimimerkki || t.nimimerkki, maara: osa.maara || t.maara }]);
-    return rs.map(r => `- ${r.nimimerkki}${r.malli ? ' (' + r.malli + ')' : ''} — ${r.maara} ${yks}`);
+    return rs.map(r => `- ${r.nimimerkki}${r.malli ? ' (' + r.malli + ')' : ''} — ${r.maara} ${yks}${tarkenne ? ' (' + tarkenne + ')' : ''}`);
   }).join('\n');
   const kateinenMuistutus = t.maksutapa === 'käteinen' ? `\nMaksu käteisellä luovutuksen yhteydessä: ${summaT}.\n` : '';
   let aihe = '', teksti = '';
