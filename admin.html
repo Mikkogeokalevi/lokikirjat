@@ -252,6 +252,44 @@
       <div class="osio">
         <h2>Työn alla olevat tilaukset</h2>
         <p class="huom">Tilaukset jotka vaativat vielä toimenpiteitä — myös toimitettu mutta maksamaton tilaus pysyy tällä listalla kunnes maksu on merkitty.</p>
+        <button id="mtAvaa" class="nappi" style="background:#fff;color:var(--vihrea-tumma,#1a5c1a);border:1px solid var(--vihrea,#2a7a2a);padding:6px 14px;border-radius:6px;cursor:pointer;margin-bottom:10px;font-size:.85rem">+ Lisää tilaus käsin</button>
+        <div id="manuaaliTilaus" style="display:none;background:#f8fbf8;border:1px solid var(--raja,#ddd);border-radius:8px;padding:14px;margin-bottom:14px">
+          <h3 style="margin:0 0 4px;font-size:1rem">Manuaalinen tilaus</h3>
+          <p class="huom" style="margin:0 0 10px">Sähköposti-/puhelintilaus tai kantaan kirjoittamaton tilaus — dokumentista tulee sama rakenne kuin asiakkaan tekemästä. Viite generoituu automaattisesti jos jätät kentän tyhjäksi.</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:8px">
+            <div><label style="font-size:.78rem;color:var(--harmaa)">Tilaajan nimi *</label><br><input type="text" id="mtNimi" style="width:100%;padding:6px 8px;box-sizing:border-box"></div>
+            <div><label style="font-size:.78rem;color:var(--harmaa)">Sähköposti *</label><br><input type="email" id="mtEmail" style="width:100%;padding:6px 8px;box-sizing:border-box"></div>
+            <div><label style="font-size:.78rem;color:var(--harmaa)">Puhelin</label><br><input type="text" id="mtPuhelin" style="width:100%;padding:6px 8px;box-sizing:border-box"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px">
+            <div><label style="font-size:.78rem;color:var(--harmaa)">Viite (tyhjä = generoituu)</label><br><input type="text" id="mtViite" style="width:100%;padding:6px 8px;box-sizing:border-box"></div>
+            <div><label style="font-size:.78rem;color:var(--harmaa)">Maksutapa</label><br><select id="mtMaksutapa" style="width:100%;padding:6px 8px"><option value="tilisiirto">tilisiirto</option><option value="käteinen">käteinen</option><option value="mobilepay">MobilePay</option></select></div>
+            <div><label style="font-size:.78rem;color:var(--harmaa)">Toimitustapa</label><br><select id="mtToimitustapa" style="width:100%;padding:6px 8px"><option value="postitus">postitus</option><option value="tapaaminen">tapaaminen</option><option value="nouto">nouto</option><option value="pdf">pdf (sähköpostiin)</option></select></div>
+          </div>
+          <div id="mtOsoiteKentat" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:8px">
+            <div><label style="font-size:.78rem;color:var(--harmaa)">Vastaanottaja</label><br><input type="text" id="mtOsNimi" style="width:100%;padding:6px 8px;box-sizing:border-box"></div>
+            <div><label style="font-size:.78rem;color:var(--harmaa)">Katuosoite</label><br><input type="text" id="mtOsKatu" style="width:100%;padding:6px 8px;box-sizing:border-box"></div>
+            <div><label style="font-size:.78rem;color:var(--harmaa)">Postinro</label><br><input type="text" id="mtOsPostinro" style="width:90px;padding:6px 8px;box-sizing:border-box" maxlength="5"></div>
+            <div><label style="font-size:.78rem;color:var(--harmaa)">Postitmp</label><br><input type="text" id="mtOsPostitmp" style="width:100%;padding:6px 8px;box-sizing:border-box"></div>
+          </div>
+          <div id="mtTapaaminenKentat" style="display:none;margin-bottom:8px">
+            <label style="font-size:.78rem;color:var(--harmaa)">Tapaamisen/noudon tiedot</label><br>
+            <input type="text" id="mtTapaaminenTiedot" placeholder="esim. Miitti: Kesämiitti 2027 — 15.6. klo 12" style="width:100%;padding:6px 8px;box-sizing:border-box">
+          </div>
+          <div style="margin-bottom:8px">
+            <label style="font-size:.78rem;color:var(--harmaa)"><strong>Erät</strong> — yksi rivi per tuote+nimimerkki-pari</label>
+            <div id="mtErat"></div>
+            <button type="button" id="mtLisaaEra" class="nappi" style="background:#fff;border:1px solid var(--raja,#ccc);padding:4px 10px;border-radius:5px;cursor:pointer;font-size:.82rem;margin-top:6px">+ lisää erä</button>
+          </div>
+          <div style="display:flex;gap:14px;align-items:end;flex-wrap:wrap;margin-bottom:8px">
+            <div><label style="font-size:.78rem;color:var(--harmaa)">Summa € (lasketaan eristä, voi korjata)</label><br><input type="text" id="mtSumma" inputmode="decimal" style="width:100px;padding:6px 8px;text-align:right"></div>
+            <label style="font-size:.85rem;display:flex;gap:6px;align-items:center"><input type="checkbox" id="mtVarastoVahennys" checked> vähennä paperi varastosta</label>
+          </div>
+          <div style="margin-bottom:8px"><label style="font-size:.78rem;color:var(--harmaa)">Lisätiedot</label><br><textarea id="mtLisatiedot" rows="2" style="width:100%;padding:6px 8px;box-sizing:border-box"></textarea></div>
+          <button type="button" id="mtTallenna" class="paa" style="padding:8px 20px;border-radius:6px;cursor:pointer">Tallenna tilaus</button>
+          <button type="button" id="mtPeruuta" class="nappi" style="background:none;border:none;color:var(--harmaa);cursor:pointer;margin-left:8px">peruuta</button>
+          <span id="mtTila" style="font-size:.85rem;color:var(--vihrea-tumma);margin-left:10px"></span>
+        </div>
         <input type="text" id="tilausHaku" placeholder="Hae viitteellä, nimimerkillä tai tilaajan nimellä…" style="margin-bottom:10px">
         <div id="tilauksetLista"><div class="lataus">Ladataan…</div></div>
       </div>
@@ -694,7 +732,7 @@
 </div>
 
 <script type="module">
-import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, tyyppiPaperiKulut, tuotePaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta, osaYksikko, eraHinta, toimitustapaTeksti, tulevatMiitit, miittiPvmSuomeksi, parseKoordinaatit, koordinaatitDDM } from './kauppa-yhteinen.js';
+import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, tyyppiPaperiKulut, tuotePaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta, osaYksikko, eraHinta, toimitustapaTeksti, tulevatMiitit, miittiPvmSuomeksi, parseKoordinaatit, koordinaatitDDM, luoViite } from './kauppa-yhteinen.js';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
@@ -2741,6 +2779,175 @@ function piirraTilaukset() {
 }
 
 $('tilausHaku').addEventListener('input', piirraTilaukset);
+
+/* --- Manuaalinen tilaus ("Lisää tilaus käsin") ---
+   sähköposti-/puhelintilauksille tai kantaan kirjoittamattomille
+   (esim. tallennus kaatui asiakkaan paassa). Dokumentista tulee
+   sama rakenne kuin kori.html:n luomasta tilauksesta. */
+let mtSummaKasitty = false;
+
+function mtTuoteOptiot(valittu) {
+  return (asetuksetData.tuotteet || []).map(t =>
+    `<option value="${esc(t.tunnus)}"${t.tunnus === valittu ? ' selected' : ''}>${esc(t.nimi)}${t.piilossa ? ' (piilossa)' : ''}</option>`
+  ).join('');
+}
+function mtPaperiOptiot() {
+  return '<option value="">— ei paperia —</option>' + (asetuksetData.paperit || []).map(p =>
+    `<option value="${esc(p.nimi)}">${esc(p.nimi)}</option>`
+  ).join('');
+}
+function mtLisaaEra() {
+  const div = document.createElement('div');
+  div.className = 'mt-era';
+  div.style.cssText = 'display:grid;grid-template-columns:1.3fr 1.2fr .5fr 1.2fr .8fr auto;gap:6px;align-items:center;margin-top:6px';
+  div.innerHTML =
+    `<select class="mt-tuote" style="padding:5px 6px">${mtTuoteOptiot()}</select>` +
+    `<input type="text" class="mt-nimimerkki" placeholder="nimimerkki" maxlength="40" style="padding:5px 6px">` +
+    `<input type="number" class="mt-maara" value="1" min="1" style="padding:5px 6px;width:56px">` +
+    `<select class="mt-paperi" style="padding:5px 6px">${mtPaperiOptiot()}</select>` +
+    `<select class="mt-kansi" style="padding:5px 6px"><option value="teksti">tekstikansi</option><option value="logo">logokansi</option></select>` +
+    `<button type="button" class="mt-poista" title="poista erä" style="background:none;border:none;color:#c00;cursor:pointer;font-size:1rem">✕</button>`;
+  div.querySelector('.mt-poista').addEventListener('click', () => { div.remove(); mtLaskeSumma(); });
+  ['.mt-tuote', '.mt-nimimerkki', '.mt-maara', '.mt-paperi', '.mt-kansi'].forEach(sel =>
+    div.querySelector(sel).addEventListener('input', mtLaskeSumma));
+  $('mtErat').appendChild(div);
+  return div;
+}
+function mtLaskeSumma() {
+  if (mtSummaKasitty) return; // admin korjasi kasin — älä ylikirjoita
+  let yht = 0;
+  document.querySelectorAll('#mtErat .mt-era').forEach(row => {
+    const t = haeTuote(asetuksetData.tuotteet || [], row.querySelector('.mt-tuote').value);
+    if (!t) return;
+    const maara = Math.max(0, parseInt(row.querySelector('.mt-maara').value) || 0);
+    const kansityyppi = row.querySelector('.mt-kansi').value;
+    let paperiLisaKpl = 0;
+    if (tyyppiKayttaaPaperia(t.tyyppi)) {
+      const pNimi = row.querySelector('.mt-paperi').value;
+      const p = (asetuksetData.paperit || []).find(pp => pp.nimi === pNimi);
+      paperiLisaKpl = ((p && Number(p.lisahinta)) || 0) * tuotePaperiKulut(t);
+    }
+    yht += eraHinta({ maara, kansityyppi }, t, paperiLisaKpl, Number(asetuksetData.logoLisahinta) || 0).summa;
+  });
+  if ($('mtToimitustapa').value === 'postitus') yht += Number(asetuksetData.postikulut) || 0;
+  $('mtSumma').value = yht.toFixed(2).replace('.', ',');
+}
+$('mtAvaa').addEventListener('click', () => {
+  const on = $('manuaaliTilaus').style.display === 'none';
+  $('manuaaliTilaus').style.display = on ? '' : 'none';
+  if (on && !$('mtErat').children.length) { mtLisaaEra(); mtLaskeSumma(); }
+});
+$('mtPeruuta').addEventListener('click', () => { $('manuaaliTilaus').style.display = 'none'; });
+$('mtLisaaEra').addEventListener('click', () => { mtLisaaEra(); mtLaskeSumma(); });
+$('mtSumma').addEventListener('input', () => { mtSummaKasitty = true; });
+$('mtToimitustapa').addEventListener('change', () => {
+  const tt = $('mtToimitustapa').value;
+  $('mtOsoiteKentat').style.display = tt === 'postitus' ? '' : 'none';
+  $('mtTapaaminenKentat').style.display = (tt === 'tapaaminen' || tt === 'nouto') ? '' : 'none';
+  mtLaskeSumma();
+});
+$('mtTallenna').addEventListener('click', tallennaManuaaliTilaus);
+
+async function tallennaManuaaliTilaus() {
+  const tilaEl = $('mtTila');
+  tilaEl.style.color = 'var(--vihrea-tumma)';
+  const nimi = $('mtNimi').value.trim();
+  const email = $('mtEmail').value.trim();
+  if (!nimi) { tilaEl.textContent = 'Tilaajan nimi puuttuu.'; return; }
+  if (!email || !email.includes('@')) { tilaEl.textContent = 'Tarkista sähköposti.'; return; }
+  const eraRows = [...document.querySelectorAll('#mtErat .mt-era')];
+  if (!eraRows.length) { tilaEl.textContent = 'Lisää vähintään yksi erä.'; return; }
+  const osat = [];
+  for (const row of eraRows) {
+    const t = haeTuote(asetuksetData.tuotteet || [], row.querySelector('.mt-tuote').value);
+    if (!t) { tilaEl.textContent = 'Valitse tuote jokaiselle erälle.'; return; }
+    const nimimerkki = row.querySelector('.mt-nimimerkki').value.trim();
+    const maara = Math.max(1, parseInt(row.querySelector('.mt-maara').value) || 1);
+    if (t.nimimerkki !== false && !nimimerkki) { tilaEl.textContent = 'Nimimerkki puuttuu erältä: ' + t.nimi; return; }
+    const osa = {
+      tunnus: t.tunnus, nimi: t.nimi, tyyppi: t.tyyppi,
+      rivit: [{ nimimerkki, maara }],
+      kansityyppi: row.querySelector('.mt-kansi').value,
+      maara, paperi: null,
+    };
+    if (tyyppiKayttaaPaperia(t.tyyppi)) {
+      osa.paperi = row.querySelector('.mt-paperi').value || null;
+      if (!osa.paperi) { tilaEl.textContent = 'Valitse paperi erälle: ' + t.nimi; return; }
+      const pa = tuotePaperiKulut(t);
+      if (pa > 1) osa.paperiArkit = pa;
+    }
+    osat.push(osa);
+  }
+  const tt = $('mtToimitustapa').value;
+  const kaikkiRivit = osat.flatMap(o => o.rivit);
+  const tilaus = {
+    viite: $('mtViite').value.trim() || luoViite(),
+    nimimerkki: kaikkiRivit.map(r => r.nimimerkki).filter(Boolean).join(' + '),
+    rivit: kaikkiRivit,
+    osat,
+    kansityyppi: osat.some(o => o.kansityyppi === 'logo') ? 'logo' : 'teksti',
+    vari: '#000000', logoTiedot: '',
+    maara: osat.reduce((y, o) => y + o.maara, 0),
+    toimitustapa: tt,
+    osoite: null, tapaaminenTiedot: '',
+    lahjaKenelle: '', lahjaKenelta: '',
+    osOsoite: null, nimi, email,
+    puhelin: $('mtPuhelin').value.trim(),
+    maksutapa: $('mtMaksutapa').value,
+    lisatiedot: $('mtLisatiedot').value.trim(),
+    summa: Number(String($('mtSumma').value).replace(',', '.')) || 0,
+    alennuskoodi: null, alennusProsentti: 0, alennusEuro: 0, kertaKoodi: false,
+    logoLisa: osat.some(o => o.kansityyppi === 'logo') ? (Number(asetuksetData.logoLisahinta) || 0) : 0,
+    numero: tilaukset.reduce((m, t2) => Math.max(m, Number(t2.numero) || 0), 0) + 1,
+  };
+  if (tt === 'postitus') {
+    const on = $('mtOsNimi').value.trim(), ok = $('mtOsKatu').value.trim(),
+          op = $('mtOsPostinro').value.trim(), ot = $('mtOsPostitmp').value.trim();
+    if (!on || !ok || !op || !ot) { tilaEl.textContent = 'Postiosoite on puutteellinen.'; return; }
+    tilaus.osoite = `${on}, ${ok}, ${op} ${ot}`;
+    tilaus.osOsoite = { nimi: on, katu: ok, postinro: op, postitmp: ot };
+  }
+  if (tt === 'tapaaminen' || tt === 'nouto') {
+    const tiedot = $('mtTapaaminenTiedot').value.trim();
+    if (!tiedot) { tilaEl.textContent = 'Kerro tapaamisen/noudon tiedot.'; return; }
+    tilaus.tapaaminenTiedot = tiedot;
+  }
+  if (tt === 'postitus') tilaus.postikulut = Number(asetuksetData.postikulut) || 0;
+  tilaEl.textContent = 'Tallennetaan…';
+  $('mtTallenna').disabled = true;
+  try {
+    const { collection, doc, addDoc, getDoc, updateDoc, serverTimestamp } =
+      await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+    if ($('mtVarastoVahennys').checked) {
+      const kulut = tilauksenPaperiKulut(tilaus);
+      const tulokset = [];
+      for (const [pNimi, ark] of Object.entries(kulut)) {
+        const paperi = (asetuksetData.paperit || []).find(pp => pp.nimi === pNimi);
+        if (!paperi || !paperi.varastoId) continue;
+        const ref = doc(db, 'varasto', paperi.varastoId);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) continue;
+        const saldo = Number(snap.data().saldo) || 0;
+        const uusi = Math.max(0, saldo - ark);
+        await updateDoc(ref, { saldo: uusi });
+        tulokset.push(`${pNimi} ${saldo}→${uusi}`);
+      }
+      if (tulokset.length) console.info('Manuaalitilauksen varastovähennys:', tulokset.join(', '));
+    }
+    await addDoc(collection(db, 'tilaukset'), {
+      ...tilaus, luotu: serverTimestamp(), tila: 'uusi',
+      historia: [{ vaihe: 'uusi', aika: serverTimestamp() }],
+    });
+    tilaEl.textContent = 'Tilaus #' + tilaus.numero + ' tallennettu (viite ' + tilaus.viite + ') — näkyy Työn alla -listalla.';
+    $('manuaaliTilaus').style.display = 'none';
+    $('mtErat').innerHTML = ''; mtSummaKasitty = false;
+  } catch (e) {
+    console.warn('Manuaalitilauksen tallennus epäonnistui:', e);
+    tilaEl.style.color = '#c00';
+    tilaEl.textContent = 'Tallennus epäonnistui: ' + e.message;
+  }
+  $('mtTallenna').disabled = false;
+}
 $('valmiitHaku').addEventListener('input', piirraTilaukset);
 
 /* ---------- Asetukset ---------- */
