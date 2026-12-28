@@ -1,5 +1,25 @@
 [
   {
+    "versio": "1.72",
+    "pvm": "28.12.2026",
+    "kuvaus": "Maksuvahvistusmailin tilausrivit nayttavat nyt myos tuotteen ja paperin (muoto: '- Nimimerkki - 5 kpl (Pet-lokivihko, sitruunankeltainen toimistopaperi)') - aiemmin pelkka nimimerkki+maara, mika ei riita monituotteisessa tilauksessa. rakennaViesti: osaNimi+osaPaperiNimi lisatty rivimuotoiluun, paperi vain paperia kayttaville tyypeille."
+  },
+  {
+    "versio": "1.71",
+    "pvm": "28.12.2026",
+    "kuvaus": "Admin: 'Lisaa tilaus kasin' -toiminto Tyon alla -valilehdelle - tilaus voidaan kirjata kasin (tilaajan tiedot, viite, maksu/toimitustapa, osoite, vapaasti lisattavat erarivit tuote+nimimerkki+maara+paperi+kansi, automaattinen summalaskenta korjattavissa, valinnainen varastovahennys transaktiona). Luotu v1.68-jalkeisessa tilanteessa kun asiakkaan tilaus karkasi Firestoren Spark-paivakvootin tayttymiseen - tallennus epaonnistui mutta vahvistusmaili lahti; tilaus palautettiin talla toiminnolla mailin tiedoista. Osa koodista: serverTimestamp ei kay taulukossa -> historia kayttaa new Date()."
+  },
+  {
+    "versio": "1.70",
+    "pvm": "28.12.2026",
+    "kuvaus": "Tuotekohtainen kayntiseuranta: tuote.html kirjaa kaynnin muodossa 'tuote:<tunnus>' (esim. tuote:pakasterasiavihko) eika enaa yhteisena 'tuote'-rivina - adminin Kaynat-valilehden 'Ladatut sivut' -taulukko ratkaisee tunnukset tuotenimiksi. Lisaksi tuote.html nimimerkki-osioon vinkki: 'Nimimerkki voi olla enintaan 40 merkkia - pitka nimi ei katkea vaan painetaan pienemmalla. Selkeimmalta nayttaa noin 20 merkin nimimerkki.' (nakyy kaikilla tuotteilla joilla nimimerkki-kentta, myos lokipaperi)."
+  },
+  {
+    "versio": "1.69",
+    "pvm": "28.12.2026",
+    "kuvaus": "Avaus-SEO: index.html og/twitter/meta/title paivitetty 'avautuu pian' -> 'kauppa auki!' -teksteihin (nakyy Google-haussa ja FB-linkkiesikatseluissa); sitemap.xml laajennettu 2 -> 9 URL:ia (kaikki 7 tuotesivua); googled15a103e97a56b5b.html Search Console -varmistustiedosto lisatty (omistajuus varmistettu - tiedoston on jaatava paikalleen). Merkinta tehty jalikateen - sisalto oli jo livena ilman versionumeroa."
+  },
+  {
     "versio": "1.68",
     "pvm": "28.12.2026",
     "kuvaus": "Kori-kaatumakorjaus + varaston omat tulostukset parannettu. KRIITTINEN: kori.html paperiOptioTeksti viittasi olemattomaan `tyyppi`-muuttujaan (oikea: era.tyyppi) — ReferenceError kaatoi koririvin uudelleenrenderoinnin joka asetusten latauksen jalkeen -> vanhentunut nakya jai (hinta 0,00 €, paperivalitsin puuttui). Loydettty lopputestissa ennen avausta. Varasto: omat tulostukset -rivi nyt KAIKILLA papeririveilla (ei vain varastoId-riveilla); +-nappi luo varastoId:n lennosta tallentamattomalle/kasin syotetylle saldolle (kantuu datasetin kautta tallennukseen); tallennuksen jalkeen paperirivit renderoidaan uudelleen jotta uusien varastoId:ien rivit ilmestyvat. TOINEN KRIITTINEN: kori.html:n importeista puuttui miittiPvmSuomeksi (kauppa.html/admin.html importtasivat sen) — ReferenceError piirraMiittiValinnat-funktiossa kaatoi paivitaAsetuksetNakyviin:n ennen renderKori-kutsua aina kun >=1 tuleva miitti oli >=3 vrk paassa -> kori jai esiasetusten tilaan (hinnat 0,00, paperivalitsimet poissa). Kattaako lopputesti: 7 tuotetyyppia korissa, monierainen tilaus 4 seuratulla paperilla (vahennykset oikein per paperi), peruutus palautti kaikki, kauppa/ehdot/tietosuoja/adminin kaikki 12 valilehtea virhekuuntelijalla puhtaat, node --check kaikille moduuleille, import-auditointi kauppa-yhteinen.js:n 50 exportille."
