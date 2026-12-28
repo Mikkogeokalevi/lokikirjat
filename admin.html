@@ -385,6 +385,7 @@
         <p class="huom">Kaupan oma kävijälaskuri — ei kolmansia osapuolia, ei evästeitä. <strong>Kävijä</strong> = yksi selainistunto (voi sisältää usean sivulatauksen), <strong>lataus</strong> = yksittäinen sivunlataus. Lähde kertoo mistä kävijä saapui — facebook.com tarkoittaa mainostasi. Botit suodatetaan automaattisesti.</p>
         <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
           <button id="paivitaKaynnit" class="nappi" style="background:var(--vihrea,#2a7a2a);color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer">Päivitä luvut</button>
+          <button id="migroiKaynnit" class="nappi" style="background:#fff;color:var(--harmaa);border:1px solid var(--raja);padding:8px 16px;border-radius:6px;cursor:pointer;font-size:.82rem">Yhdistä vanhat kävijätiedot</button>
           <span id="kaynnitHuom" style="font-size:.85rem;color:var(--harmaa)"></span>
         </div>
         <div id="kaynnitYhteenveto"></div>
@@ -1431,41 +1432,85 @@ async function paivitaKaynnitTilastot() {
   const huom = $('kaynnitHuom');
   huom.textContent = 'Ladataan…';
   try {
-    const q = query(collection(db, 'kaynnit'), orderBy('aika', 'desc'), limit(2000));
-    const snap = await getDocs(q);
-    const kaynnit = snap.docs.map(d => d.data()).filter(k => k.aika && k.aika.toDate);
-    if (!kaynnit.length) {
-      huom.textContent = 'Ei käyntejä vielä — laskuri alkaa kerätä dataa kun Firestore-säännöt on päivitetty.';
+    const snap = await getDocs(query(collection(db, 'kaynnit_pv'), orderBy('pvm', 'desc')));
+    const paivat = snap.docs.map(d => d.data());
+    if (!paivat.length) {
+      huom.textContent = 'Ei käyntejä vielä — jos vanhaa kävijädataa on, yhdistä se alla olevalla napilla.';
       $('kaynnitYhteenveto').innerHTML = '';
       $('kaynnitPaivat').innerHTML = '';
       $('kaynnitLahteet').innerHTML = '';
       $('kaynnitSivut').innerHTML = '';
       return;
     }
-    piirraKaynnit(kaynnit);
-    const viimeisin = kaynnit[0].aika.toDate();
-    huom.textContent = kaynnit.length + ' sivulatausta yhteensä — viimeisin ' +
-      viimeisin.toLocaleDateString('fi-FI') + ' klo ' + viimeisin.toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' }) +
-      (snap.size >= 2000 ? ' (näytetään 2000 viimeisintä)' : '');
+    piirraKaynnit(paivat);
+    const kaikki = paivat.reduce((s, pv) => s + (pv.yhteensa || 0), 0);
+    huom.textContent = kaikki + ' sivulatausta yhteensä (' + paivat.length + ' pv koostetta)';
   } catch (e) {
     console.warn('Käyntien lataus epäonnistui:', e);
-    huom.textContent = 'Lataus epäonnistui — onko Firestore-sääntöihin lisätty kaynnit-lohko? (ohje: FIRESTORE-SAANNOT.txt)';
+    huom.textContent = 'Lataus epäonnistui — onko Firestore-sääntöihin lisätty kaynnit_pv-lohko? (ohje: FIRESTORE-SAANNOT.txt)';
   }
 }
 
-function piirraKaynnit(kaynnit) {
-  const pvAvain = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const nyt = new Date();
-  const raja7 = new Date(nyt); raja7.setDate(raja7.getDate() - 7);
-  const raja30 = new Date(nyt); raja30.setDate(raja30.getDate() - 30);
+// Vanhat per-käynti-merkinnät (kaynnit-kokoelma) yhdistetään päiväkoonteihin kerran —
+// kirjoitetaan absoluuttiset arvot joten ajo on toistoturvallinen. Pieni huomio:
+// tämän päivän samanaikaiset kirjaukset voivat jäädä ylikirjoituksen alle (sekunnit).
+async function migroiKaynnit() {
+  const huom = $('kaynnitHuom');
+  huom.textContent = 'Muunnetaan vanhat käyntimerkinnät…';
+  try {
+    const snap = await getDocs(collection(db, 'kaynnit'));
+    if (snap.empty) { huom.textContent = 'Ei vanhoja merkintöjä — kaikki on jo koostemuodossa.'; return; }
+    const sane = s => String(s).slice(0, 60).replace(/[./*[\]`]/g, '_');
+    const pvAvain = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const kooste = {};
+    snap.docs.forEach(d => {
+      const k = d.data();
+      if (!k.aika || !k.aika.toDate) return;
+      const pv = pvAvain(k.aika.toDate());
+      if (!kooste[pv]) kooste[pv] = { yhteensa: 0, sivut: {}, lahteet: {}, sivuNimet: {}, lahdeNimet: {}, istunnot: new Set() };
+      const o = kooste[pv];
+      o.yhteensa++;
+      const sv = k.sivu || '?', l = k.lahde || 'suora';
+      o.sivut[sane(sv)] = (o.sivut[sane(sv)] || 0) + 1;
+      o.lahteet[sane(l)] = (o.lahteet[sane(l)] || 0) + 1;
+      o.sivuNimet[sane(sv)] = sv;
+      o.lahdeNimet[sane(l)] = l;
+      if (k.istunto) o.istunnot.add(k.istunto);
+    });
+    for (const [pv, o] of Object.entries(kooste)) {
+      await setDoc(doc(db, 'kaynnit_pv', pv), {
+        pvm: pv, yhteensa: o.yhteensa, sivut: o.sivut, lahteet: o.lahteet,
+        sivuNimet: o.sivuNimet, lahdeNimet: o.lahdeNimet,
+        istunnot: [...o.istunnot], viimeksi: serverTimestamp(),
+      }, { merge: true });
+    }
+    huom.textContent = 'Muunnettu ' + snap.size + ' merkintää → ' + Object.keys(kooste).length + ' päiväkoostetta. Ladataan tilastot…';
+    await paivitaKaynnitTilastot();
+  } catch (e) {
+    console.warn('Käyntien muunnos epäonnistui:', e);
+    huom.textContent = 'Muunnos epäonnistui: ' + e.message;
+  }
+}
+$('migroiKaynnit').addEventListener('click', migroiKaynnit);
 
-  // kayttajat = uniikit istunnot; lataukset = rivit
+function piirraKaynnit(paivat) {
+  // paivat = kaynnit_pv-dokumentit { pvm:'YYYY-MM-DD', yhteensa, sivut, lahteet, sivuNimet, lahdeNimet, istunnot[] }
+  const pvStr = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const nyt = new Date();
+  const raja7d = new Date(nyt); raja7d.setDate(raja7d.getDate() - 7);
+  const raja30d = new Date(nyt); raja30d.setDate(raja30d.getDate() - 30);
+  const raja7 = pvStr(raja7d), raja30 = pvStr(raja30d);
+
+  // uniikit istunnot yhdistetään päivien yli — täsmällinen 7/30 vrk luku
   const istunnot7 = new Set(), istunnot30 = new Set(), istunnotKaikki = new Set();
-  kaynnit.forEach(k => {
-    const d = k.aika.toDate();
-    istunnotKaikki.add(k.istunto);
-    if (d >= raja7) istunnot7.add(k.istunto);
-    if (d >= raja30) istunnot30.add(k.istunto);
+  let latauksia = 0;
+  paivat.forEach(p => {
+    (p.istunnot || []).forEach(i => {
+      istunnotKaikki.add(i);
+      if (p.pvm >= raja7) istunnot7.add(i);
+      if (p.pvm >= raja30) istunnot30.add(i);
+    });
+    latauksia += p.yhteensa || 0;
   });
 
   $('kaynnitYhteenveto').innerHTML = `
@@ -1474,7 +1519,7 @@ function piirraKaynnit(kaynnit) {
         ['Kävijöitä 7 vrk', istunnot7.size],
         ['Kävijöitä 30 vrk', istunnot30.size],
         ['Kävijöitä yhteensä', istunnotKaikki.size],
-        ['Sivulatauksia yhteensä', kaynnit.length],
+        ['Sivulatauksia yhteensä', latauksia],
       ].map(([nimi, luku]) => `
         <div style="background:#f2f7f2;border:1px solid var(--raja,#ddd);border-radius:8px;padding:10px 12px;text-align:center">
           <div style="font-size:1.5rem;font-weight:700;color:var(--vihrea,#2a7a2a)">${luku}</div>
@@ -1482,31 +1527,26 @@ function piirraKaynnit(kaynnit) {
         </div>`).join('')}
     </div>`;
 
-  // paivittainen taulukko — viimeiset 14 kaynti-paivaa
-  const pvKartta = {};
-  kaynnit.forEach(k => {
-    const avain = pvAvain(k.aika.toDate());
-    if (!pvKartta[avain]) pvKartta[avain] = { latauksia: 0, istunnot: new Set() };
-    pvKartta[avain].latauksia++;
-    pvKartta[avain].istunnot.add(k.istunto);
-  });
-  const paivat = Object.keys(pvKartta).sort().reverse().slice(0, 14);
+  // paivittainen taulukko — viimeiset 14 kaynti-paivaa (dokumentit ovat jo pvm-jarjestyksessa)
   $('kaynnitPaivat').innerHTML = `
     <h3 style="margin:0 0 6px">Kävijät päivittäin</h3>
     <table class="taulu" style="width:100%;border-collapse:collapse">
       <tr><th style="text-align:left">Päivä</th><th style="text-align:right">Kävijöitä</th><th style="text-align:right">Latauksia</th></tr>
-      ${paivat.map(avain => {
-        const [vv, kk, pp] = avain.split('-');
+      ${paivat.slice(0, 14).map(pv => {
+        const [vv, kk, pp] = (pv.pvm || '').split('-');
         return `<tr><td>${pp}.${kk}.${vv}</td>
-          <td style="text-align:right"><strong>${pvKartta[avain].istunnot.size}</strong></td>
-          <td style="text-align:right">${pvKartta[avain].latauksia}</td></tr>`;
+          <td style="text-align:right"><strong>${(pv.istunnot || []).length}</strong></td>
+          <td style="text-align:right">${pv.yhteensa || 0}</td></tr>`;
       }).join('')}
     </table>`;
 
   // lahteet — mista saavuttiin (sisaiset sivuston siirtymat eriteltyna)
-  const lahdeKartta = {};
-  kaynnit.forEach(k => { const l = k.lahde || 'suora'; lahdeKartta[l] = (lahdeKartta[l] || 0) + 1; });
-  const lahteet = Object.entries(lahdeKartta).sort((a, b) => b[1] - a[1]);
+  const lahdeKartta = {}, lahdeNimet = {};
+  paivat.forEach(p => {
+    Object.entries(p.lahteet || {}).forEach(([k, n]) => { lahdeKartta[k] = (lahdeKartta[k] || 0) + n; });
+    Object.assign(lahdeNimet, p.lahdeNimet || {});
+  });
+  const lahteet = Object.entries(lahdeKartta).map(([k, n]) => [lahdeNimet[k] || k, n]).sort((a, b) => b[1] - a[1]);
   $('kaynnitLahteet').innerHTML = `
     <h3 style="margin:0 0 6px">Mistä saavuttu</h3>
     <table class="taulu" style="width:100%;border-collapse:collapse">
@@ -1518,9 +1558,12 @@ function piirraKaynnit(kaynnit) {
     </table>`;
 
   // sivut — mitka sivuista kiinnostavat; tuote:<tunnus> naytetaan tuotenimena
-  const sivuKartta = {};
-  kaynnit.forEach(k => { const sv = k.sivu || '?'; sivuKartta[sv] = (sivuKartta[sv] || 0) + 1; });
-  const sivut = Object.entries(sivuKartta).sort((a, b) => b[1] - a[1]);
+  const sivuKartta = {}, sivuNimet = {};
+  paivat.forEach(p => {
+    Object.entries(p.sivut || {}).forEach(([k, n]) => { sivuKartta[k] = (sivuKartta[k] || 0) + n; });
+    Object.assign(sivuNimet, p.sivuNimet || {});
+  });
+  const sivut = Object.entries(sivuKartta).map(([k, n]) => [sivuNimet[k] || k, n]).sort((a, b) => b[1] - a[1]);
   const sivuNimi = sv => {
     if (sv.startsWith('tuote:')) {
       const t = haeTuote((asetuksetData && asetuksetData.tuotteet) || [], sv.slice(6));

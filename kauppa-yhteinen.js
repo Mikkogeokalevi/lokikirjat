@@ -699,14 +699,34 @@ export function kirjaaKaynti(sivu) {
       try {
         const db = await initFirebaseJaDb();
         if (!db) return;
-        const { collection, addDoc, serverTimestamp } =
+        const { doc, updateDoc, setDoc, increment, arrayUnion, serverTimestamp } =
           await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-        await addDoc(collection(db, 'kaynnit'), {
-          aika: serverTimestamp(),
-          sivu: String(sivu).slice(0, 30),
-          lahde: String(lahde).slice(0, 200),
-          istunto,
-        });
+        // päiväkoonti: yksi dokumentti per päivä (kaynnit_pv/YYYY-MM-DD) pitää
+        // luentakustannukset ~30 dokumentissa aina — ei tuhansissa per haku.
+        // Kenttäpolut eivät salli . * [ ] ` merkkejä — saneerataan ja
+        // alkuperäiset nimet säilyvät sivuNimet/lahdeNimet-karttoihin näyttöä varten.
+        const sane = s => String(s).slice(0, 60).replace(/[./*[\]`]/g, '_');
+        const nyt2 = new Date();
+        const pvm = nyt2.getFullYear() + '-' + String(nyt2.getMonth() + 1).padStart(2, '0') + '-' + String(nyt2.getDate()).padStart(2, '0');
+        const sivuS = String(sivu).slice(0, 30);
+        const lahdeS = String(lahde).slice(0, 200);
+        const paivitys = {
+          pvm,
+          yhteensa: increment(1),
+          [`sivut.${sane(sivuS)}`]: increment(1),
+          [`lahteet.${sane(lahdeS)}`]: increment(1),
+          [`sivuNimet.${sane(sivuS)}`]: sivuS,
+          [`lahdeNimet.${sane(lahdeS)}`]: lahdeS,
+          istunnot: arrayUnion(istunto),
+          viimeksi: serverTimestamp(),
+        };
+        const ref = doc(db, 'kaynnit_pv', pvm);
+        try {
+          await updateDoc(ref, paivitys);
+        } catch (e) {
+          // päivän ensimmäinen käynti — dokumenttia ei ole vielä
+          await setDoc(ref, paivitys, { merge: true }).catch(() => {});
+        }
       } catch (e) { /* hiljaa — laskuri ei ole koskaan asiakkaan ongelma */ }
     }, 800);
   } catch (e) { /* sessionStorage voi olla estetty — jätetään kirjaaamatta */ }

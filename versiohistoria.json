@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.73",
+    "pvm": "28.12.2026",
+    "kuvaus": "Kavijalaskurin luentakustannusten romahdutus: kaynnit korvattu paivakoonteilla (uusi kaynnit_pv-kokoelma — yksi dokumentti per paiva, increment-laskurit sivut/lahteet + istunnot[]-arrayUnion joka sailyttaa uniikkien kayntien laskennan). AIEMMIN: Kaynat-valilehti luki limit(2000) dokumenttia JOKA avauksella — tama poltti Spark-paivakvootin ja jatkui rajatusti Blazessakin. NYT: admin lukee ~30 dokumenttia koko historian kattavasti. kirjaaKaynti kauppa-yhteinen.js: updateDoc incrementeilla, paivan ensimmainen kaynti luo dokumentin setDoc-merge:lla. Kenttapolut saneerataan (. * [ ] ` ei kelpaa poluissa) + alkuperaiset nimet sivuNimet/lahdeNimet-kartoissa nayttoa varten. Admin: migroiKaynnit ('Yhdistaa vanhat kayijatiedot' -nappi Kaynat-valilehdella) muuntaa vanhat per-kaynti-merkinnat koosteiksi — absoluuttiset arvot = toistoturvallinen; raakamerkinnat jatetaan koskemattomiksi. VAATII: Firestore-saantoihin uusi kaynnit_pv-lohko (FIRESTORE-SAANNOT.txt paivitetty — kayttaja paivittaa konsolissa, muuten laskuri ei tallenna eika tilastot lataudu)."
+  },
+  {
     "versio": "1.72",
     "pvm": "28.12.2026",
     "kuvaus": "Maksuvahvistusmailin tilausrivit nayttavat nyt myos tuotteen ja paperin (muoto: '- Nimimerkki - 5 kpl (Pet-lokivihko, sitruunankeltainen toimistopaperi)') - aiemmin pelkka nimimerkki+maara, mika ei riita monituotteisessa tilauksessa. rakennaViesti: osaNimi+osaPaperiNimi lisatty rivimuotoiluun, paperi vain paperia kayttaville tyypeille."
