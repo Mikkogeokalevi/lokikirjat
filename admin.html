@@ -2936,7 +2936,7 @@ async function tallennaManuaaliTilaus() {
     }
     await addDoc(collection(db, 'tilaukset'), {
       ...tilaus, luotu: serverTimestamp(), tila: 'uusi',
-      historia: [{ vaihe: 'uusi', aika: serverTimestamp() }],
+      historia: [{ vaihe: 'uusi', aika: new Date() }],
     });
     tilaEl.textContent = 'Tilaus #' + tilaus.numero + ' tallennettu (viite ' + tilaus.viite + ') — näkyy Työn alla -listalla.';
     $('manuaaliTilaus').style.display = 'none';
