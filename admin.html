@@ -3251,13 +3251,13 @@ function lisaaPaperiRivi(p = {}) {
       <span class="paperi-lippu"></span>
       <label class="pr-kentta pr-kuva" title="Tuotekuvan tiedostonimi kaupan kansiosta — näkyy asiakkaalle valinnan yhteydessä">tuotekuva<input type="text" class="paperi-kuva" value="${String(kuva).replace(/"/g, '&quot;')}" placeholder="kuva.jpg"></label>
     </div>
-    ${p.varastoId ? `<div class="pr-omat" style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:.82rem;color:#666">
+    ${`<div class="pr-omat" style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:.82rem;color:#666">
       <span>omat tulostukset:</span>
       <input type="number" class="paperi-omat" min="1" step="1" placeholder="arkkia" style="width:64px;padding:3px 6px" title="Montako arkkia omien lokivihkojesi (ei kauppatilausten) tulostus kulutti — vähennetään saldosta">
       <button type="button" class="viesti-nappi paperi-omat-nappi">− vähennä saldosta</button>
       <button type="button" class="viesti-nappi paperi-lisaa-nappi">+ lisää saldoon</button>
       <span class="paperi-omat-tila" style="font-size:.78rem"></span>
-    </div>` : ''}
+    </div>`}
     `;
   div.querySelector('.poista-pieni').addEventListener('click', () => { div.remove(); paivitaVarastoVaroitukset(); });
   div.querySelector('.paperi-saldo').addEventListener('input', ev => { ev.target.dataset.koskettu = '1'; paivitaPaperiLippu(div); });
@@ -3269,8 +3269,15 @@ function lisaaPaperiRivi(p = {}) {
     const tila = div.querySelector('.paperi-omat-tila');
     const n = Math.round(Number(input.value) || 0);
     if (!(n > 0)) { tila.textContent = 'anna arkkimäärä'; return; }
-    const vid = div.dataset.varastoId;
     const saldoInput = div.querySelector('.paperi-saldo');
+    let vid = div.dataset.varastoId;
+    if (!vid && suunta < 0 && saldoInput.value.trim() === '') {
+      tila.textContent = 'saldoa ei seurata — täytä saldo-kenttä ensin';
+      return;
+    }
+    // uusi/tallentamaton paperi: luo varastoId lennosta — se menee
+    // datasettiin jolloin haePaperit kantaa saman id:n tallennukseen
+    if (!vid) { const tmp = {}; varmistaVarastoId(tmp); vid = tmp.varastoId; div.dataset.varastoId = vid; }
     const nyky = typeof varastoSaldot[vid] === 'number' ? varastoSaldot[vid] : (parseInt(saldoInput.value) || 0);
     const uusi = Math.max(0, nyky + suunta * n);
     tila.textContent = 'kirjoitetaan…';
@@ -3375,6 +3382,13 @@ $('tuotteetTallenna').addEventListener('click', async () => {
       logoLisahinta: logoLisaTall,
       logoKaytossa: logoKaytossaTall,
     };
+    // uudelleenrenderöinti: juuri luodut varastoId:t tulevat nyt datasettiin,
+    // joten saldorivien data-asema on synkassa tietokannan kanssa
+    $('paperiRivit').innerHTML = '';
+    paperitTall.forEach(p => {
+      if (p.varastoId && typeof varastoSaldot[p.varastoId] === 'number') p.saldo = varastoSaldot[p.varastoId];
+      lisaaPaperiRivi(p);
+    });
     $('tuotteetTila').textContent = 'Tuotteet & varasto tallennettu — tilaussivulla voimassa heti.';
     setTimeout(() => { $('tuotteetTila').textContent = ''; }, 4000);
     // nollataan koskettu-liput — seuraava tallennus lähtee taas puhtaalta pöydältä.

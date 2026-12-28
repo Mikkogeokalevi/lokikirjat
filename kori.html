@@ -407,7 +407,7 @@ function eraPaperiOptiot(era) {
 
 function paperiOptioTeksti(p, era) {
   const lisa = (Number(p.lisahinta) || 0) * (Number(era.paperiArkit) || tyyppiPaperiKulut(era.tyyppi));
-  const hintaOsa = lisa > 0 ? ` +${EUR.format(lisa)}${hintaYksikko(tyyppi)}` : ' — sisältyy hintaan';
+  const hintaOsa = lisa > 0 ? ` +${EUR.format(lisa)}${hintaYksikko(era.tyyppi)}` : ' — sisältyy hintaan';
   const saldo = paperiSaldoTeksti(p);
   if (p.loppunut) return `${p.nimi} — LOPPUNUT, valitse toinen`;
   return `${p.nimi}${hintaOsa}${saldo && p.saldo <= 30 ? ' · ' + saldo.teksti : ''}`;
