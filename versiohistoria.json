@@ -1,5 +1,18 @@
 [
  {
+  "versio": "1.67",
+  "pvm": "28.12.2026",
+  "kuvaus": "Maksuvalvonta + miitti-rajapinta + ominaisuusohjatut ehdot. MAKSAVALMONTA: tilauskortti nayttaa tilauksen ian (\"maksu puuttuu N pv\"); kun tilaus on >=3 pv eika maksettu -> \"maksumuistutus\"-nappi (mailto-pohja muistutus maksusta + koko maksuohje lohkoineen); kun >=7 pv -> punainen \"peru — maksu saapumatta\"-nappi joka esitayttaa peruutus-syyn ja avaa peruutusmailin asiakkaalle automaattisesti (\"tilaus peruttu saapumattoman suorituksen johdosta — voit tilata uudelleen\"). Rajat: MUISTUTUS 3 pv, PERUUTUS 7 pv ikaPv-laskurilla luotu-aikaleimasta. Kateinen ei koskaan nayta muistutus-/peru-nappeja. MIITTI-LEIKKAUS: kori.html paivitaMiittiValinnat nayttaa vain miitit joiden pvm >= tanaan+3vrk — tilaus ehtii valmistua ennen tapaamista; index.html edelleen nayttaa kaikki tulevat miitit tiedoksi. OMINAISUUSOHJATUT LAINSAANTISIVUT: ehdot.html + tietosuoja.html lataavat nyt ASETUKSET (initFirebaseJaDb+lataaAsetuksetDb) — data-ehto-attribuuteilla merkityt kohdat (mobilepay/kateinen/logo/lahjakortti) nakyvat vain jos ominaisuus on oikeasti paalla (esim. logokansi pois -> oma kuva/logo-ehdot eivat nay). EHDOT-PAIVITYS: maksu viimeistaan 7 vrk tilausvahvistuksesta + muistutus + peruutus saapumattomasta maksusta; alennus-/lahjakorttikoodit kertakayttoisia; asiakas vastaa lahettamansa kuvan oikeuksista; lahjakortin voimassaolo 12 kk; toimitus monitoimittajalla (posti/MH/PostNord) + miitti-leikkaus + pdf-lahjakortti. TIETOSUOJA: lahjakortin saajan kolmannen osapuolen tiedot + logokuva vain sahkopostissa. Pakasterasiavihko: paperiArkit-datakentta (oletus 1) — arkki-kerroin ei enaa kovakoodattu vaan adminin Tuotteet-editorin kentta; tilaus kantaa sen osa.paperiArkit:ssa. Pakasterasiavihkon tuotekuvat + rajaustyokalu (sisalto-bbox, ~40% valkoista pois).",
+  "tiedostot": [
+   "admin.html",
+   "kori.html",
+   "ehdot.html",
+   "tietosuoja.html",
+   "kauppa-yhteinen.js",
+   "versiohistoria.json"
+  ]
+ },
+ {
   "versio": "1.66",
   "pvm": "27.12.2026",
   "kuvaus": "Pakasterasiavihko tuotteistettu: uusi tyyppi pakasterasiavihko (52×70mm nidottu vihko, 32 lehteä = 2 A4 = 64 sivua ~620 kirj. 6mm rivivalilla). Pohja tilaussivu/geocache_pakasterasiavihko.html (gitignoressa — ei julkaisuun). tyyppiKayttaaPaperia+normalisoiTuote+osaYksikko(\"vihkoa\")+admin tyyppi-optio+vt pohja-map+generointi (yksi tiedosto/nimimerkki vtTaytaBisonloki-ankkureilla)+vtTulostusOhje (sivusidonta vasemmalta + oikean sarakkeen 180-aste lehdet). Hinta 2,50e/kpl. KAYTTAJAN IDEA: tulostimen tulostamattomat reunavyohykkeet hyodynnetaan nitomavarana — vasen sarake suoraan, oikea sarake tulostetaan 180 astetta ylosalaisin; GRID_Y 8,5mm kattaa yla/ala-vyohykkeen. Testityokalu jai tyokalut/-kansioon."

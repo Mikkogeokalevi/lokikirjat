@@ -1582,6 +1582,28 @@ Kiitos tilauksestasi — toivottavasti tuotteet palvelevat kätköilijän poluil
 
 Terveisin,
 Toni Kauppinen / mikkokalevi`;
+  } else if (tyyppi === 'muistutus') {
+    aihe = `Lokivihkotilauksesi ${viiteT}: muistutus maksusta`;
+    teksti = `Hei ${t.nimi},
+
+Pieni muistutus — tilauksesi ${viiteT} maksua ei ole vielä saapunut tililleni. Aloitan valmistuksen heti kun maksu näkyy.
+
+${maksuohjeTekstitAdmin(t).join('\n')}
+
+Jos maksu on jo laitettu matkaan, älä välitä tästä viestistä. Ja jos et enää haluakaan tilausta, kerrothan — vapautan sen mieluummin kuin se jää roikkumaan.
+
+Terveisin,
+Toni Kauppinen / mikkokalevi`;
+  } else if (tyyppi === 'peruutettu') {
+    aihe = `Lokivihkotilauksesi ${viiteT}: tilaus peruutettu`;
+    teksti = `Hei ${t.nimi},
+
+Tilauksesi ${viiteT} on peruutettu saapumattoman suorituksen johdosta — maksua ei saapunut määräajassa.
+
+Jos haluat vihkot silti, voit tehdä uuden tilauksen kaupassa ja suorittaa maksun — alan sitten valmistamaan vihkoja. Jos maksu lähti jo matkaan, ota yhteyttä niin katson tilanteen.
+
+Terveisin,
+Toni Kauppinen / mikkokalevi`;
   }
   return `mailto:${encodeURIComponent(t.email)}?subject=${encodeURIComponent(aihe)}&body=${encodeURIComponent(teksti)}`;
 }
@@ -2515,9 +2537,14 @@ function piirraTilaukset() {
     }).join('');
     const ajanjanaLohko = ajRivit ? `<div class="ajanjana">${ajRivit}</div>` : '';
 
+    // tilauksen ikä päivinä — maksumuistutus >=3 pv, peruutusmahdollisuus >=7 pv
+    const ikaPv = (t.luotu && t.luotu.toDate) ? (Date.now() - t.luotu.toDate()) / 864e5 : 99;
+
     // asiakasviestit — mailto-pohjat tilanteen mukaan
     const viestiNapit = [];
     if (t.maksutapa !== 'käteinen') viestiNapit.push(`<button class="viesti-nappi" data-id="${t.id}" data-viesti="maksu">✉ maksu saapunut</button>`);
+    if (t.maksutapa !== 'käteinen' && !onVaihe(t, 'maksettu') && tila !== 'peruttu' && ikaPv >= 3)
+      viestiNapit.push(`<button class="viesti-nappi" data-id="${t.id}" data-viesti="muistutus">✉ maksumuistutus</button>`);
     viestiNapit.push(`<button class="viesti-nappi" data-id="${t.id}" data-viesti="valmiit">✉ vihkot valmiit</button>`);
     if (t.toimitustapa === 'postitus') viestiNapit.push(`<button class="viesti-nappi" data-id="${t.id}" data-viesti="postitettu">✉ postitettu</button>`);
     const tunnusRivi = t.toimitustapa === 'postitus' ? `
@@ -2554,9 +2581,11 @@ function piirraTilaukset() {
       }
       // yksiloity tilaus: kun vihkot on merkitty valmiiksi, peruutus ei ole enaa mahdollinen
       if (!onVaihe(t, 'valmis')) napit.push(`<button data-id="${t.id}" data-vaihe="peruttu" class="vaihemerkki">peru</button>`);
+      if (!onVaihe(t, 'maksettu') && t.maksutapa !== 'käteinen' && ikaPv >= 7)
+        napit.push(`<button data-id="${t.id}" data-vaihe="peruttu" data-syy="maksu ei saapunut määräajassa" data-viesti-jalkeen="peruutettu" class="vaihemerkki" style="border-color:#b0392e;color:#b0392e">peru — maksu saapumatta</button>`);
     }
     const maksuVaroitus = !onVaihe(t, 'maksettu') && tila !== 'peruttu'
-      ? '<span class="maksu-varoitus">maksu puuttuu</span>' : '';
+      ? `<span class="maksu-varoitus">maksu puuttuu${ikaPv >= 1 ? ' (' + Math.floor(ikaPv) + ' pv)' : ''}${ikaPv >= 7 ? ' — peruutusmahdollisuus' : ''}</span>` : '';
 
     return `<div class="tilauskortti ${tila}">
       <div class="tilaus-ylarin">
@@ -2608,7 +2637,7 @@ function piirraTilaukset() {
     if (!t) return;
     const muutos = {};
     if (b.dataset.vaihe === 'peruttu') {
-      const syy = prompt('Miksi tilaus perutaan? (esim. asiakas perui, ei maksua, virhetilaus)');
+      const syy = prompt('Miksi tilaus perutaan? (esim. asiakas perui, ei maksua, virhetilaus)', b.dataset.syy || '');
       if (syy === null) return;
       if (!syy.trim()) { alert('Peruutus keskeytetty — kirjoita syy.'); return; }
       muutos.peruutusSelite = syy.trim();
@@ -2638,6 +2667,8 @@ function piirraTilaukset() {
     // peruutus palauttaa eräpaperin varastosaldon — kertaalleen palautettua ei palauteta uudelleen
     if (b.dataset.vaihe === 'peruttu' && await palautaPaperiVarasto(t)) muutos.varastoPalautettu = true;
     await updateDoc(doc(db, 'tilaukset', b.dataset.id), muutos);
+    // saapumattoman maksun peruutuksessa asiakkaalle lähtee peruutusmaili
+    if (b.dataset.viestiJalkeen) window.location.href = rakennaViesti(t, b.dataset.viestiJalkeen);
   }));
   document.querySelectorAll('.poista').forEach(b => b.addEventListener('click', async () => {
     const t = tilaukset.find(x => x.id === b.dataset.id);

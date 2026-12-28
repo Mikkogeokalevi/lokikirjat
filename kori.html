@@ -652,7 +652,9 @@ function paivitaAsetuksetNakyviin() {
 /* miitti-valinnat tapaaminen-osioon — adminin Miitit-välilehdeltä tulevat
    tapaamiset (vain tulevat). "Muu"-valinta palauttaa vapaan tekstikentän. */
 function piirraMiittiValinnat() {
-  const lista = tulevatMiitit(ASETUKSET.miitit);
+  // tilaus pitää ehtiä valmistaa ennen tapaamista — vain >= 3 vrk päässä olevat miitit ovat valittavissa
+  const miittiRaja = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
+  const lista = tulevatMiitit(ASETUKSET.miitit).filter(m => m.pvm >= miittiRaja);
   const kohde = $('miittiValinnat');
   if (!lista.length) { kohde.innerHTML = ''; return; }
   const paikka = m => m.paikkakunta ? ' · ' + esc(m.paikkakunta) : '';
