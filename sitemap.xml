@@ -16,8 +16,33 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://mikkogeokalevi.github.io/lokikirjat/tuote.html?t=mikrovihko</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mikkogeokalevi.github.io/lokikirjat/tuote.html?t=bisonvihko</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mikkogeokalevi.github.io/lokikirjat/tuote.html?t=rullavihko</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://mikkogeokalevi.github.io/lokikirjat/tuote.html?t=lokipaperi</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mikkogeokalevi.github.io/lokikirjat/tuote.html?t=pakasterasiavihko</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://mikkogeokalevi.github.io/lokikirjat/tuote.html?t=lahjakortti</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
 </urlset>
