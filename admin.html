@@ -1479,14 +1479,21 @@ function piirraKaynnit(kaynnit) {
       }).join('')}
     </table>`;
 
-  // sivut — mitka sivuista kiinnostavat
+  // sivut — mitka sivuista kiinnostavat; tuote:<tunnus> naytetaan tuotenimena
   const sivuKartta = {};
   kaynnit.forEach(k => { const sv = k.sivu || '?'; sivuKartta[sv] = (sivuKartta[sv] || 0) + 1; });
   const sivut = Object.entries(sivuKartta).sort((a, b) => b[1] - a[1]);
+  const sivuNimi = sv => {
+    if (sv.startsWith('tuote:')) {
+      const t = haeTuote((asetuksetData && asetuksetData.tuotteet) || [], sv.slice(6));
+      return t ? t.nimi : sv;
+    }
+    return sv;
+  };
   $('kaynnitSivut').innerHTML = `
     <h3 style="margin:0 0 6px">Ladatut sivut</h3>
     <table class="taulu" style="width:100%;border-collapse:collapse">
-      ${sivut.map(([sv, n]) => `<tr><td>${esc(sv)}</td><td style="text-align:right"><strong>${n}</strong></td></tr>`).join('')}
+      ${sivut.map(([sv, n]) => `<tr><td>${esc(sivuNimi(sv))}</td><td style="text-align:right"><strong>${n}</strong></td></tr>`).join('')}
     </table>`;
 }
 

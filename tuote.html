@@ -235,7 +235,7 @@ import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, eraHinta,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb, paivitaKoriLinkki,
          suodataLogoSisalto, suodataLogoKuvat, paperiMyynnissa, tyyppiKayttaaPaperia, paperiSaldoTeksti, kirjaaKaynti, kauppaPortti,
          FONTTI_VALINNAT, fonttiValinta, fonttiFontfaceCss, osaYksikko, hintaYksikko, alkaenPrefix, tyyppiPaperiKulut, tuotePaperiKulut } from './kauppa-yhteinen.js';
-kirjaaKaynti('tuote');
+kirjaaKaynti('tuote:' + (new URLSearchParams(location.search).get('t') || '?'));
 
 
 const ASETUKSET = {
