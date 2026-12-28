@@ -3250,10 +3250,43 @@ function lisaaPaperiRivi(p = {}) {
       <label class="pr-kentta" title="Eräsaldon seuranta — tyhjä = ei seurata. Montako vihkoa vastaavaa erää on jäljellä.">saldo<input type="number" class="paperi-saldo" min="0" step="1" value="${saldo}" placeholder="—"></label>
       <span class="paperi-lippu"></span>
       <label class="pr-kentta pr-kuva" title="Tuotekuvan tiedostonimi kaupan kansiosta — näkyy asiakkaalle valinnan yhteydessä">tuotekuva<input type="text" class="paperi-kuva" value="${String(kuva).replace(/"/g, '&quot;')}" placeholder="kuva.jpg"></label>
-    </div>`;
+    </div>
+    ${p.varastoId ? `<div class="pr-omat" style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:.82rem;color:#666">
+      <span>omat tulostukset:</span>
+      <input type="number" class="paperi-omat" min="1" step="1" placeholder="arkkia" style="width:64px;padding:3px 6px" title="Montako arkkia omien lokivihkojesi (ei kauppatilausten) tulostus kulutti — vähennetään saldosta">
+      <button type="button" class="viesti-nappi paperi-omat-nappi">− vähennä saldosta</button>
+      <button type="button" class="viesti-nappi paperi-lisaa-nappi">+ lisää saldoon</button>
+      <span class="paperi-omat-tila" style="font-size:.78rem"></span>
+    </div>` : ''}
+    `;
   div.querySelector('.poista-pieni').addEventListener('click', () => { div.remove(); paivitaVarastoVaroitukset(); });
   div.querySelector('.paperi-saldo').addEventListener('input', ev => { ev.target.dataset.koskettu = '1'; paivitaPaperiLippu(div); });
   div.querySelector('.paperi-nakyvissa').addEventListener('change', () => paivitaVarastoVaroitukset());
+  const omaNappi = div.querySelector('.paperi-omat-nappi');
+  const lisaaNappi = div.querySelector('.paperi-lisaa-nappi');
+  const muutaSaldoa = async (suunta) => {
+    const input = div.querySelector('.paperi-omat');
+    const tila = div.querySelector('.paperi-omat-tila');
+    const n = Math.round(Number(input.value) || 0);
+    if (!(n > 0)) { tila.textContent = 'anna arkkimäärä'; return; }
+    const vid = div.dataset.varastoId;
+    const saldoInput = div.querySelector('.paperi-saldo');
+    const nyky = typeof varastoSaldot[vid] === 'number' ? varastoSaldot[vid] : (parseInt(saldoInput.value) || 0);
+    const uusi = Math.max(0, nyky + suunta * n);
+    tila.textContent = 'kirjoitetaan…';
+    try {
+      await updateDoc(doc(db, 'varasto', vid), { saldo: uusi });
+      saldoInput.value = uusi;
+      delete saldoInput.dataset.koskettu;
+      paivitaPaperiLippu(div);
+      input.value = '';
+      tila.textContent = (suunta < 0 ? '−' : '+') + n + ' arkkia → saldo ' + uusi;
+      setTimeout(() => { tila.textContent = ''; }, 4000);
+      paivitaVarastoVaroitukset();
+    } catch (e) { tila.textContent = 'virhe: ' + e.message; }
+  };
+  if (omaNappi) omaNappi.addEventListener('click', () => muutaSaldoa(-1));
+  if (lisaaNappi) lisaaNappi.addEventListener('click', () => muutaSaldoa(1));
   $('paperiRivit').appendChild(div);
   paivitaPaperiLippu(div);
 }
