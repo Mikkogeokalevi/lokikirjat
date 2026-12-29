@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.83.1",
+    "pvm": "29.12.2026",
+    "kuvaus": "Kielikorjaus: ennakkotilaustekstit ja maksuohjeet yhtenäiseen muotoon \"valmistetaan ja postitetaan\" (oli sekamuoto \"valmistuu ja postitetaan\")"
+  },
+  {
     "versio": "1.83",
     "pvm": "29.12.2026",
     "kuvaus": "Puhelinnumero pakolliseksi postitustilauksiin (kuljetusliike tarvitsee sen saapumisilmoituksiin) + PostNord poistettu kuljetusvaihtoehdoista — saatavilla vain yritysasiakkaille, jäljellä Posti ja Matkahuolto"

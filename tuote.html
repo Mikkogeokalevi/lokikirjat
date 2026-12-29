@@ -353,7 +353,7 @@ function piirraPaperiValinnat() {
     const saldoObj = paperiSaldoTeksti(p);
     const saldo = saldoObj ? `<span class="saldo-lippu ${saldoObj.luokka}">${saldoObj.teksti}</span>` : '';
     const kuva = p.kuva ? `<img class="paperi-rivikuva" src="${String(p.kuva).replace(/"/g, '&quot;')}" alt="" loading="lazy" onerror="this.remove()">` : '';
-    const tulossaHuom = saldoObj && saldoObj.tulossaPvm ? `<span class="paperi-tulossa-txt">ennakkotilaus — valmistuu ja postitetaan paperin saavuttua</span>` : '';
+    const tulossaHuom = saldoObj && saldoObj.tulossaPvm ? `<span class="paperi-tulossa-txt">ennakkotilaus — valmistetaan ja postitetaan paperin saavuttua</span>` : '';
     const uutuus = p.uutuus ? '<span class="saldo-lippu uutuus">UUTUUS</span>' : '';
     const kuvausTxt = p.kuvaus ? `<span class="paperi-kuvaus-txt">${esc(p.kuvaus)}</span>` : '';
     return `<label><input type="radio" name="paperityyppi" value="${p.nimi.replace(/"/g, '&quot;')}"${i === 0 ? ' checked' : ''}>

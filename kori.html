@@ -1207,7 +1207,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
       Numero: <span class="tilinumero">${ASETUKSET.mobilepayNumero}</span><br>
       Summa: <strong>${EUR.format(hinta.summa)}</strong><br>
       Viesti: <em>${viiteNakyvin(tilaus.viite)}</em><br><br>
-      Tilauksesi valmistuu ja ${tilaus.toimitustapa === 'postitus' ? 'postitetaan' : tilaus.toimitustapa === 'pdf' ? 'lähetetään sähköpostiisi' : 'luovutetaan sovitusti'}, kun maksu on saapunut.`;
+      Tilauksesi valmistetaan ja ${tilaus.toimitustapa === 'postitus' ? 'postitetaan' : tilaus.toimitustapa === 'pdf' ? 'lähetetään sähköpostiisi' : 'luovutetaan sovitusti'}, kun maksu on saapunut.`;
   } else {
     $('maksuohje').innerHTML = `
       <strong>Maksa tilisiirtona</strong><br>
@@ -1216,7 +1216,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
       Summa: <strong>${EUR.format(hinta.summa)}</strong><br>
       Viitenumero: <span class="tilinumero"><strong>${viiteNakyvin(tilaus.viite)}</strong></span><br><br>
       Kirjoita viitenumero huolellisesti — sen perusteella yhdistän maksun tilaukseesi.<br>
-      Tilauksesi valmistuu ja ${tilaus.toimitustapa === 'postitus' ? 'postitetaan' : tilaus.toimitustapa === 'pdf' ? 'lähetetään sähköpostiisi' : 'luovutetaan sovitusti'}, kun maksu on saapunut.`;
+      Tilauksesi valmistetaan ja ${tilaus.toimitustapa === 'postitus' ? 'postitetaan' : tilaus.toimitustapa === 'pdf' ? 'lähetetään sähköpostiisi' : 'luovutetaan sovitusti'}, kun maksu on saapunut.`;
   }
   if (!emailOk) {
     $('vahvistusTeksti').textContent = 'Tilaus tallentui, mutta sähköposti-ilmoitus epäonnistui — näen tilauksesi silti.';
