@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.75",
+    "pvm": "29.12.2026",
+    "kuvaus": "Modaalien z-index-korjaus: muokkaa-modaali ja vihkotiedostot-generointimodaali olivat z-index 50 kun tahmea valilehtipalkki on 60 — palkki paallysti modaalin ylareunan ja peitti ensimmaisen eran kannettavan naytolla. Nostettu z-index 70:een."
+  },
+  {
     "versio": "1.74",
     "pvm": "29.12.2026",
     "kuvaus": "Fonttitieto nakyviin ja muokattavaksi + moniosaisten muokkaus. KORJAUS 1: ilmoitusmailin/kuitin tuoterivi nayttaa fontin AINA kun tuote tukee nimimerkkia ('fontti: Perus' jos ei valittu) — aiemmin tyhja = epaselva onko asiakas valinnut vai ei. KORJAUS 2: muokkaa-modaali nayttaa moniosaisten tilauksen erat MUOKATTAVINA ryhmina (tuotenimi + nimimerkkirivit + lisays/poisto + erakohtainen paperi + fonttivalitsin) — aiemmin rivit piiloutuivat kokonaan, joten esim. kasin tehtya tilausta ei voinut taydentaa. KORJAUS 3: fonttivalitsin myos yksiosaisen tilauksen muokkaukseen ja kasin-lisays-lomakkeen erariveille (nakyy vain nimimerkki-tuotteille). Fontti 'perus' poistaa kentan (undefined-ei-kay Firestoressa)."
