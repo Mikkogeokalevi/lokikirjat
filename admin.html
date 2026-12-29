@@ -528,6 +528,12 @@
       <div class="osio">
         <h2>Asetukset</h2>
         <p class="huom">Nämä tallentuvat tietokantaan ja tilaussivu hakee ne automaattisesti — muutokset näkyvät asiakkaille heti.</p>
+        <div style="background:#eef4ec;border:2px solid #8aa88a;border-radius:10px;padding:12px 16px;margin-bottom:16px">
+          <strong>Varmuuskopio tietokannasta</strong>
+          <div class="huom" style="margin:4px 0 8px">Lataa kaikki kokoelmat (tilaukset, asetukset, koodit, varasto, kävijätilastot, kulut) yhdeksi luettavaksi JSON-tiedostoksi. Kätevintä ottaa ennen varmuuskopioi.bat-ajoa — tiedosto menee mukaan projektin kopioon. Palautus tapahtuu tarvittaessa manuaalisesti tiedoston tiedoilla.</div>
+          <button id="vkLataa" type="button" class="nappi" style="background:#fff;color:var(--vihrea-tumma,#1a5c1a);border:1px solid var(--vihrea,#2a7a2a);padding:6px 14px;border-radius:6px;cursor:pointer;font-size:.85rem">Lataa varmuuskopio (JSON)</button>
+          <span id="vkTila" style="margin-left:10px;font-size:.85rem;color:var(--harmaa,#666)"></span>
+        </div>
         <div style="background:#fff8e0;border:2px solid #e8c840;border-radius:10px;padding:12px 16px;margin-bottom:16px">
           <label style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem">
             <input type="checkbox" id="asetusKauppaAuki" style="width:20px;height:20px"> Kauppa auki asiakkaille
@@ -3020,6 +3026,52 @@ function mtLaskeSumma() {
   if ($('mtToimitustapa').value === 'postitus') yht += Number(asetuksetData.postikulut) || 0;
   $('mtSumma').value = yht.toFixed(2).replace('.', ',');
 }
+/* --- Varmuuskopio (v1.85) ---
+   Lukee kaikki kokoelmat ja lataa yhden JSON-tiedoston. Timestampit muunnetaan
+   ISO-stringeiksi rekursiivisesti — tiedosto on ihmisluettava ja tilauksen voi
+   tarvittaessa kirjata siita uudelleen kasin. _id AFTER spread: dokumentin data
+   ei voi korvata oikeaa dokumentti-id:ta. */
+function vkSerialisoi(arvo) {
+  if (arvo === null || arvo === undefined) return null;
+  if (typeof arvo === 'object' && typeof arvo.toDate === 'function') return arvo.toDate().toISOString();
+  if (Array.isArray(arvo)) return arvo.map(vkSerialisoi);
+  if (typeof arvo === 'object') {
+    const o = {};
+    for (const k of Object.keys(arvo)) o[k] = vkSerialisoi(arvo[k]);
+    return o;
+  }
+  return arvo;
+}
+async function lataaVarmuuskopio() {
+  const nappi = $('vkLataa'), tila = $('vkTila');
+  nappi.disabled = true;
+  tila.textContent = 'Luetaan kantaa…';
+  try {
+    const kokoelmat = ['tilaukset', 'asetukset', 'koodit', 'varasto', 'kaynnit', 'kaynnit_pv', 'kulut'];
+    const kopio = { meta: { otettu: new Date().toISOString(), kokoelmat: {} } };
+    let yht = 0;
+    for (const knimi of kokoelmat) {
+      const snap = await getDocs(collection(db, knimi));
+      kopio[knimi] = snap.docs.map(d => ({ ...vkSerialisoi(d.data()), _id: d.id }));
+      kopio.meta.kokoelmat[knimi] = snap.size;
+      yht += snap.size;
+    }
+    const pvm = new Date().toLocaleDateString('sv-SE');
+    const blob = new Blob([JSON.stringify(kopio, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'lokikirja-kanta-' + pvm + '.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    tila.textContent = 'Kopio ladattu — ' + yht + ' dokumenttia.';
+  } catch (e) {
+    console.warn('varmuuskopio epäonnistui:', e);
+    tila.textContent = 'Kopiointi epäonnistui — katso selaimen konsolia.';
+  }
+  nappi.disabled = false;
+}
+$('vkLataa').addEventListener('click', lataaVarmuuskopio);
+
 $('mtAvaa').addEventListener('click', () => {
   const on = $('manuaaliTilaus').style.display === 'none';
   $('manuaaliTilaus').style.display = on ? '' : 'none';

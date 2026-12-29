@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.85",
+    "pvm": "29.12.2026",
+    "kuvaus": "Varmuuskopio-nappi adminin Asetukset-valilehteen: lataa kaikki 7 kokoelmaa (tilaukset/asetukset/koodit/varasto/kaynnit/kaynnit_pv/kulut) yhdeksi ihmisluettavaksi JSON-tiedostoksi — timestampit ISO-muodossa, dokumentti-id _id-kentässä"
+  },
+  {
     "versio": "1.84.1",
     "pvm": "29.12.2026",
     "kuvaus": "Omistajan ilmoitusmailiin nakyva varoitus kun Firestore-tallennus epaonnistuu (esim. kiinto taynna) — mailin alkuun varoitusboksi ja aiheeseen \"KIRJAA KASIN\" -etuliite, jotta kantaan tallentumaton tilaus huomataan heti eika vasta asiakkaan kysellessa"
