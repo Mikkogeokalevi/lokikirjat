@@ -837,7 +837,7 @@ function rakennaKuitti(tilaus, hinta) {
     const nimet = osa.rivit.map(r => `    ${r.nimimerkki}${r.malli ? ' (' + r.malli + ')' : ''} — ${r.maara} ${osaYksikko(osa.tyyppi || 'vihko')}`).join('\n');
     const paperiOsa = osaPaperiNimi(osa, tilaus) ? ' — paperi: ' + osaPaperiNimi(osa, tilaus) : '';
     const kansi = osa.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstillä';
-    const fonttiT = osa.fontti ? ' — fontti: ' + fonttiValinta(osa.fontti).nimi : '';
+    const fonttiT = ((t && t.nimimerkki) || osa.fontti) ? ' — fontti: ' + fonttiValinta(osa.fontti || 'perus').nimi : '';
     return `  ${tuote} — nimimerkki ${kansi}${fonttiT}${paperiOsa}:\n${nimet}`;
   }).join('\n');
   return [

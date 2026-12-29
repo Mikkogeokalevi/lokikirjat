@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.74",
+    "pvm": "29.12.2026",
+    "kuvaus": "Fonttitieto nakyviin ja muokattavaksi + moniosaisten muokkaus. KORJAUS 1: ilmoitusmailin/kuitin tuoterivi nayttaa fontin AINA kun tuote tukee nimimerkkia ('fontti: Perus' jos ei valittu) — aiemmin tyhja = epaselva onko asiakas valinnut vai ei. KORJAUS 2: muokkaa-modaali nayttaa moniosaisten tilauksen erat MUOKATTAVINA ryhmina (tuotenimi + nimimerkkirivit + lisays/poisto + erakohtainen paperi + fonttivalitsin) — aiemmin rivit piiloutuivat kokonaan, joten esim. kasin tehtya tilausta ei voinut taydentaa. KORJAUS 3: fonttivalitsin myos yksiosaisen tilauksen muokkaukseen ja kasin-lisays-lomakkeen erariveille (nakyy vain nimimerkki-tuotteille). Fontti 'perus' poistaa kentan (undefined-ei-kay Firestoressa)."
+  },
+  {
     "versio": "1.73",
     "pvm": "28.12.2026",
     "kuvaus": "Kavijalaskurin luentakustannusten romahdutus: kaynnit korvattu paivakoonteilla (uusi kaynnit_pv-kokoelma — yksi dokumentti per paiva, increment-laskurit sivut/lahteet + istunnot[]-arrayUnion joka sailyttaa uniikkien kayntien laskennan). AIEMMIN: Kaynat-valilehti luki limit(2000) dokumenttia JOKA avauksella — tama poltti Spark-paivakvootin ja jatkui rajatusti Blazessakin. NYT: admin lukee ~30 dokumenttia koko historian kattavasti. kirjaaKaynti kauppa-yhteinen.js: updateDoc incrementeilla, paivan ensimmainen kaynti luo dokumentin setDoc-merge:lla. Kenttapolut saneerataan (. * [ ] ` ei kelpaa poluissa) + alkuperaiset nimet sivuNimet/lahdeNimet-kartoissa nayttoa varten. Admin: migroiKaynnit ('Yhdistaa vanhat kayijatiedot' -nappi Kaynat-valilehdella) muuntaa vanhat per-kaynti-merkinnat koosteiksi — absoluuttiset arvot = toistoturvallinen; raakamerkinnat jatetaan koskemattomiksi. VAATII: Firestore-saantoihin uusi kaynnit_pv-lohko (FIRESTORE-SAANNOT.txt paivitetty — kayttaja paivittaa konsolissa, muuten laskuri ei tallenna eika tilastot lataudu)."

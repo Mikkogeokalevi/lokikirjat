@@ -673,7 +673,12 @@
       <div id="mRivit"></div>
       <button type="button" id="mLisaaRivi" class="viesti-nappi" style="margin-top:6px">+ lisää rivi</button>
       <div class="huom" style="margin-top:6px">Lahjaerä: lisää rivi tai korjaa kpl-määrää — summa ei muutu automaattisesti, joten lahja ei nosta hintaa.</div>
+      <div id="mFonttiOsio" style="display:none;margin-top:8px">
+        <label for="mFontti">Nimimerkin fontti</label>
+        <select id="mFontti" style="max-width:200px"></select>
+      </div>
     </div>
+    <div id="mOsatMoni" style="display:none"></div>
     <div id="mMoniosainenHuom" style="display:none;margin-top:6px;background:#fff8e6;border:1px solid #ecd9a0;border-radius:6px;padding:8px 10px;font-size:.85rem">Tämä tilaus sisältää useita tuote-eriä — nimimerkkirivejä ei voi muokata tässä. Muut tiedot (summa, osoite, vaiheet) voi muokata normaalisti.</div>
     <label for="mNimi">Tilaajan nimi</label>
     <input type="text" id="mNimi">
@@ -733,7 +738,7 @@
 </div>
 
 <script type="module">
-import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, tyyppiPaperiKulut, tuotePaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta, osaYksikko, eraHinta, toimitustapaTeksti, tulevatMiitit, miittiPvmSuomeksi, parseKoordinaatit, koordinaatitDDM, luoViite } from './kauppa-yhteinen.js';
+import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, tyyppiPaperiKulut, tuotePaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta, FONTTI_VALINNAT, osaYksikko, eraHinta, toimitustapaTeksti, tulevatMiitit, miittiPvmSuomeksi, parseKoordinaatit, koordinaatitDDM, luoViite } from './kauppa-yhteinen.js';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
@@ -2357,7 +2362,7 @@ function avaaKuittiIkkuna(t) {
 /* ---------- Tilauksen muokkaus ---------- */
 let muokattavaId = null;
 
-function mRiviHtml(nimi = '', maara = 1, malli) {
+function mRiviHtml(nimi = '', maara = 1, malli, kontti) {
   const div = document.createElement('div');
   div.className = 'm-rivi';
   const malliHtml = malli !== undefined
@@ -2367,10 +2372,26 @@ function mRiviHtml(nimi = '', maara = 1, malli) {
     ${malliHtml}
     <input type="number" min="1" value="${maara}">
     <button type="button" class="poista-rivi" title="poista rivi">×</button>`;
+  const sailio = kontti || $('mRivit');
   div.querySelector('.poista-rivi').addEventListener('click', () => {
-    if ($('mRivit').children.length > 1) div.remove();
+    if (sailio.children.length > 1) div.remove();
   });
   return div;
+}
+// rivien lukeminen mista tahansa m-rivi-sailiosta (yksi- ja moniosaiset)
+function lueMrivit(kontti) {
+  return [...kontti.children].map(div => {
+    const rr = {
+      nimimerkki: div.querySelector('input[type=text]').value.trim(),
+      maara: Math.max(1, parseInt(div.querySelector('input[type=number]').value) || 1),
+    };
+    const malliSel = div.querySelector('.m-malli');
+    if (malliSel) rr.malli = malliSel.value;
+    return rr;
+  }).filter(r => r.nimimerkki);
+}
+function mFonttiOptiotHtml(valittu) {
+  return FONTTI_VALINNAT.map(f => `<option value="${f.id}"${f.id === (valittu || 'perus') ? ' selected' : ''}>${esc(f.nimi)}</option>`).join('');
 }
 
 // datetime-local-kentan muunnokset
@@ -2396,11 +2417,51 @@ function avaaMuokkaus(t) {
   muokattavaId = t.id;
   const moniOsainen = Array.isArray(t.osat) && t.osat.length > 1;
   $('mRivitOsio').style.display = moniOsainen ? 'none' : '';
-  $('mMoniosainenHuom').style.display = moniOsainen ? '' : 'none';
+  $('mMoniosainenHuom').style.display = 'none';
+  const tuotteetV = (asetuksetData && asetuksetData.tuotteet) || [];
+  const paperitV = (asetuksetData && asetuksetData.paperit) || [];
+  const paperiSelHtml = (valittu) => '<select class="m-osa-paperi">' +
+    paperitV.map(pp => `<option value="${esc(pp.nimi)}"${pp.nimi === valittu ? ' selected' : ''}>${esc(pp.nimi)}</option>`).join('') + '</select>';
+  // moniosainen: erät renderöityvät omina muokattavina ryhminään
+  $('mOsatMoni').innerHTML = '';
+  $('mOsatMoni').style.display = moniOsainen ? '' : 'none';
+  if (moniOsainen) {
+    t.osat.forEach((osa, oi) => {
+      const tuote = haeTuote(tuotteetV, osa.tunnus);
+      const onNimimerkki = tuote ? tuote.nimimerkki !== false : !!(osa.rivit && osa.rivit.length);
+      const onPaperia = tyyppiKayttaaPaperia(osa.tyyppi || (tuote && tuote.tyyppi) || 'vihko');
+      const ryhma = document.createElement('div');
+      ryhma.className = 'm-osa';
+      ryhma.style.cssText = 'border:1px solid var(--raja);border-radius:8px;padding:10px;margin-top:8px';
+      ryhma.innerHTML = `<div style="font-weight:700;margin-bottom:4px">${esc(osaNimi(osa, tuotteetV) || osa.nimi || 'erä')}</div>` +
+        (onNimimerkki
+          ? `<div class="m-osa-rivit"></div><button type="button" class="viesti-nappi m-osa-lisaa" style="margin-top:4px">+ lisää rivi</button>`
+          : `<label style="margin-top:4px">Määrä</label><input type="number" class="m-osa-maara" min="1" value="${osa.maara || 1}" style="max-width:90px">`) +
+        `<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px">` +
+          (onPaperia ? `<label>Paperi ${paperiSelHtml(osaPaperiNimi(osa, t))}</label>` : '') +
+          (onNimimerkki ? `<label>Fontti <select class="m-osa-fontti">${mFonttiOptiotHtml(osa.fontti || 'perus')}</select></label>` : '') +
+        `</div>`;
+      if (onNimimerkki) {
+        const kontti = ryhma.querySelector('.m-osa-rivit');
+        const onBison = (osa.tyyppi || (tuote && tuote.tyyppi)) === 'bisonloki';
+        (osa.rivit && osa.rivit.length ? osa.rivit : [{ nimimerkki: '', maara: 1 }])
+          .forEach(r => kontti.appendChild(mRiviHtml(r.nimimerkki, r.maara, onBison ? (r.malli || 'vaaka') : undefined, kontti)));
+        ryhma.querySelector('.m-osa-lisaa').addEventListener('click', () =>
+          kontti.appendChild(mRiviHtml('', 1, onBison ? 'vaaka' : undefined, kontti)));
+      }
+      $('mOsatMoni').appendChild(ryhma);
+    });
+  }
   const rivit = t.rivit && t.rivit.length ? t.rivit : [{ nimimerkki: t.nimimerkki, maara: t.maara }];
   $('mRivit').innerHTML = '';
   const onBisonTilaus = !moniOsainen && Array.isArray(t.osat) && t.osat.length === 1 && t.osat[0].tyyppi === 'bisonloki';
   rivit.forEach(r => $('mRivit').appendChild(mRiviHtml(r.nimimerkki, r.maara, onBisonTilaus ? (r.malli || 'vaaka') : undefined)));
+  // yksiosaisen fonttivalitsin — näkyy kun tuotteella on nimimerkkikenttä
+  const osaYksi = (!moniOsainen && Array.isArray(t.osat) && t.osat.length === 1) ? t.osat[0] : null;
+  const tuoteYksi = osaYksi ? haeTuote(tuotteetV, osaYksi.tunnus) : null;
+  const naytaFontti = osaYksi && (tuoteYksi ? tuoteYksi.nimimerkki !== false : !!osaYksi.fontti);
+  $('mFonttiOsio').style.display = naytaFontti ? '' : 'none';
+  $('mFontti').innerHTML = mFonttiOptiotHtml(osaYksi && osaYksi.fontti ? osaYksi.fontti : 'perus');
   $('mNimi').value = t.nimi || '';
   $('mEmail').value = t.email || '';
   $('mPuhelin').value = t.puhelin || '';
@@ -2460,15 +2521,7 @@ $('muokkausTausta').addEventListener('click', e => {
 });
 $('mTallenna').addEventListener('click', async () => {
   if (!muokattavaId) return;
-  const rivit = [...$('mRivit').children].map(div => {
-    const rr = {
-      nimimerkki: div.querySelector('input[type=text]').value.trim(),
-      maara: Math.max(1, parseInt(div.querySelector('input[type=number]').value) || 1),
-    };
-    const malliSel = div.querySelector('.m-malli');
-    if (malliSel) rr.malli = malliSel.value;
-    return rr;
-  }).filter(r => r.nimimerkki);
+  const rivit = lueMrivit($('mRivit'));
   const tilausNyt = tilaukset.find(x => x.id === muokattavaId);
   const moniOsainenTall = tilausNyt && Array.isArray(tilausNyt.osat) && tilausNyt.osat.length > 1;
   if (!moniOsainenTall && !rivit.length) { alert('Tilauksella pitää olla vähintään yksi nimimerkkirivi.'); return; }
@@ -2479,8 +2532,44 @@ $('mTallenna').addEventListener('click', async () => {
     muutos.maara = rivit.reduce((sum, r) => sum + r.maara, 0);
     // yksiosaisen ostoskoritilauksen osat[0] pidetaan synkassa muokattujen rivien kanssa
     if (tilausNyt && Array.isArray(tilausNyt.osat) && tilausNyt.osat.length === 1) {
-      muutos.osat = [{ ...tilausNyt.osat[0], rivit, maara: muutos.maara, paperi: $('mPaperi').value }];
+      const osa0 = { ...tilausNyt.osat[0], rivit, maara: muutos.maara, paperi: $('mPaperi').value };
+      if ($('mFonttiOsio').style.display !== 'none') {
+        const f = $('mFontti').value;
+        if (f && f !== 'perus') osa0.fontti = f; else delete osa0.fontti;
+      }
+      muutos.osat = [osa0];
     }
+  } else if (tilausNyt) {
+    // moniosainen: kootaan erät .m-osa-ryhmistä — rivit, määrä, paperi ja fontti
+    const osaDivs = [...$('mOsatMoni').querySelectorAll('.m-osa')];
+    const tuotteetV2 = (asetuksetData && asetuksetData.tuotteet) || [];
+    let moniVirhe = null;
+    const osatUusi = osaDivs.map((d, i) => {
+      const o = { ...tilausNyt.osat[i] };
+      const tuote = haeTuote(tuotteetV2, o.tunnus);
+      const onNimimerkki = tuote ? tuote.nimimerkki !== false : true;
+      if (onNimimerkki) {
+        const rv = lueMrivit(d.querySelector('.m-osa-rivit'));
+        if (!rv.length) { moniVirhe = 'Erällä "' + (o.nimi || o.tunnus) + '" pitää olla vähintään yksi nimimerkkirivi.'; }
+        o.rivit = rv;
+        o.maara = rv.reduce((s, r) => s + r.maara, 0);
+      } else {
+        o.maara = Math.max(1, parseInt(d.querySelector('.m-osa-maara').value) || o.maara || 1);
+      }
+      const paperiSel = d.querySelector('.m-osa-paperi');
+      if (paperiSel) o.paperi = paperiSel.value || null;
+      const fonttiSel = d.querySelector('.m-osa-fontti');
+      if (fonttiSel) {
+        if (fonttiSel.value && fonttiSel.value !== 'perus') o.fontti = fonttiSel.value;
+        else delete o.fontti;
+      }
+      return o;
+    });
+    if (moniVirhe) { alert(moniVirhe); return; }
+    muutos.osat = osatUusi;
+    muutos.rivit = osatUusi.flatMap(o => o.rivit || []);
+    muutos.nimimerkki = muutos.rivit.map(r => r.nimimerkki).filter(Boolean).join(' + ');
+    muutos.maara = osatUusi.reduce((s, o) => s + (o.maara || 0), 0);
   }
   muutos.nimi = $('mNimi').value.trim();
   muutos.email = $('mEmail').value.trim();
@@ -2846,17 +2935,24 @@ function mtPaperiOptiot() {
 function mtLisaaEra() {
   const div = document.createElement('div');
   div.className = 'mt-era';
-  div.style.cssText = 'display:grid;grid-template-columns:1.3fr 1.2fr .5fr 1.2fr .8fr auto;gap:6px;align-items:center;margin-top:6px';
+  div.style.cssText = 'display:grid;grid-template-columns:1.3fr 1.2fr .5fr 1.2fr .8fr .9fr auto;gap:6px;align-items:center;margin-top:6px';
   div.innerHTML =
     `<select class="mt-tuote" style="padding:5px 6px">${mtTuoteOptiot()}</select>` +
     `<input type="text" class="mt-nimimerkki" placeholder="nimimerkki" maxlength="40" style="padding:5px 6px">` +
     `<input type="number" class="mt-maara" value="1" min="1" style="padding:5px 6px;width:56px">` +
     `<select class="mt-paperi" style="padding:5px 6px">${mtPaperiOptiot()}</select>` +
     `<select class="mt-kansi" style="padding:5px 6px"><option value="teksti">tekstikansi</option><option value="logo">logokansi</option></select>` +
+    `<select class="mt-fontti" style="padding:5px 6px">${mFonttiOptiotHtml('perus')}</select>` +
     `<button type="button" class="mt-poista" title="poista erä" style="background:none;border:none;color:#c00;cursor:pointer;font-size:1rem">✕</button>`;
+  const paivitaFonttiNakyva = () => {
+    const tt = haeTuote((asetuksetData && asetuksetData.tuotteet) || [], div.querySelector('.mt-tuote').value);
+    div.querySelector('.mt-fontti').style.display = (tt && tt.nimimerkki === false) ? 'none' : '';
+  };
   div.querySelector('.mt-poista').addEventListener('click', () => { div.remove(); mtLaskeSumma(); });
   ['.mt-tuote', '.mt-nimimerkki', '.mt-maara', '.mt-paperi', '.mt-kansi'].forEach(sel =>
     div.querySelector(sel).addEventListener('input', mtLaskeSumma));
+  div.querySelector('.mt-tuote').addEventListener('change', paivitaFonttiNakyva);
+  paivitaFonttiNakyva();
   $('mtErat').appendChild(div);
   return div;
 }
@@ -2917,6 +3013,8 @@ async function tallennaManuaaliTilaus() {
       kansityyppi: row.querySelector('.mt-kansi').value,
       maara, paperi: null,
     };
+    const fonttiV = row.querySelector('.mt-fontti').value;
+    if (t.nimimerkki !== false && fonttiV && fonttiV !== 'perus') osa.fontti = fonttiV;
     if (tyyppiKayttaaPaperia(t.tyyppi)) {
       osa.paperi = row.querySelector('.mt-paperi').value || null;
       if (!osa.paperi) { tilaEl.textContent = 'Valitse paperi erälle: ' + t.nimi; return; }
