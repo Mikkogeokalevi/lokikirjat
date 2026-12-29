@@ -1,5 +1,15 @@
 [
   {
+    "versio": "1.83",
+    "pvm": "29.12.2026",
+    "kuvaus": "Puhelinnumero pakolliseksi postitustilauksiin (kuljetusliike tarvitsee sen saapumisilmoituksiin) + PostNord poistettu kuljetusvaihtoehdoista — saatavilla vain yritysasiakkaille, jäljellä Posti ja Matkahuolto"
+  },
+  {
+    "versio": "1.82",
+    "pvm": "29.12.2026",
+    "kuvaus": "Postitusosoite kenttakohtaisesti kopioitavana adminin tilauskortissa: nimi, katuosoite, postinumero, postitoimipaikka ja puhelinnumero saavat omat kopioi-nappinsa — Postin lahetyspalvelu vaatii tiedot eri kenttiin. Kayttaa rakenteista osOsoite-oliota (tallennetaan jo kaikkiin uusiin tilauksiin); vanhoille pilkkumuotoisille osoitteille varmuusparse 'Nimi, Katu, Postinro Postitmp' -muodosta. 'Kopioi kaikki' sailyy kokonaisuudelle."
+  },
+  {
     "versio": "1.81",
     "pvm": "29.12.2026",
     "kuvaus": "Paperien myyntikuvaus: uusi vapaa 'kuvaus'-kentta adminin papeririveille — nakyy hinnaston Paperilaadut-osiossa nimen alla pienena harmaana tekstina JA tuotesivun paperivalitsimessa valinnan alla. Pysyva hyllypaikka paperilaatujen myyntiargumenteille (esim. RitR: 'vedenkestava — selviaa sateesta ja kosteista katkoista'). Tyhja kentta = ei kuvausta, ei muutosta nakyvyyteen."

@@ -86,6 +86,11 @@
   .tke-cb-rivi input { width: auto; }
   .kopioi-nappi { position: absolute; top: 8px; right: 8px; padding: 4px 10px; font-size: .78rem; border: 1px solid var(--vihrea); background: #fff; color: var(--vihrea-tumma); border-radius: 6px; cursor: pointer; font-weight: 600; }
   .kopioi-nappi:hover { background: #eef7f0; }
+  .os-kentta-rivi { display: flex; align-items: baseline; gap: 8px; padding: 2px 0; font-size: .95rem; }
+  .os-kentta-label { width: 108px; flex-shrink: 0; font-size: .73rem; color: var(--harmaa); }
+  .os-kentta-arvo { flex: 1; user-select: all; }
+  .kopioi-pieni { padding: 1px 8px; font-size: .72rem; border: 1px solid var(--vihrea); background: #fff; color: var(--vihrea-tumma); border-radius: 5px; cursor: pointer; font-weight: 600; flex-shrink: 0; }
+  .kopioi-pieni:hover { background: #eef7f0; }
   .versio-rivi { display: flex; gap: 12px; align-items: baseline; padding: 9px 10px; border-bottom: 1px solid var(--raja); flex-wrap: wrap; }
   .versio-rivi.nykyinen { background: #eef7f0; border-radius: 8px; border-bottom-color: transparent; }
   .versio-nro { font-weight: 800; color: var(--vihrea-tumma); min-width: 52px; }
@@ -2703,11 +2708,32 @@ function piirraTilaukset() {
       osRivit = String(t.osoite).split(',').map(x => x.trim()).filter(Boolean);
     }
     const osoiteTeksti = osRivit.join('\n');
+    // rakenteiset kentat erikseen kopioitavaksi (Postin lahetyspalvelu vaatii kentan kerrallaan) —
+    // osOsoite tai parsittu vanhasta "Nimi, Katu, Postinro Postitmp" -pilkkumuodosta
+    let osKentat = null;
+    if (t.osOsoite && t.osOsoite.nimi) {
+      osKentat = t.osOsoite;
+    } else if (t.osoite) {
+      const pm = String(t.osoite).match(/^([^,]+),\s*([^,]+),\s*(\S+)\s+(.+)$/);
+      if (pm) osKentat = { nimi: pm[1].trim(), katu: pm[2].trim(), postinro: pm[3].trim(), postitmp: pm[4].trim() };
+    }
+    const kenttaRivi = (label, arvo) => arvo ? `<div class="os-kentta-rivi">
+      <span class="os-kentta-label">${label}</span>
+      <span class="os-kentta-arvo">${esc(arvo)}</span>
+      <button type="button" class="kopioi-pieni" data-teksti="${esc(arvo)}">kopioi</button>
+    </div>` : '';
+    const kentatHtml = osKentat ? [
+      kenttaRivi('nimi', osKentat.nimi),
+      kenttaRivi('katuosoite', osKentat.katu),
+      kenttaRivi('postinumero', osKentat.postinro),
+      kenttaRivi('postitoimipaikka', osKentat.postitmp),
+      kenttaRivi('puhelin', t.puhelin),
+    ].join('') : '';
     const osoiteLohko = t.toimitustapa === 'postitus' && osRivit.length ? `
       <div class="osoite-lohko">
         <div class="tv-otsikko" style="color:var(--harmaa)">Postitusosoite</div>
-        <button class="kopioi-nappi" data-osoite="${esc(osoiteTeksti)}">kopioi</button>
-        <div class="osoite-rivit">${esc(osoiteTeksti)}</div>
+        <button class="kopioi-nappi" data-osoite="${esc(osoiteTeksti)}">kopioi kaikki</button>
+        ${kentatHtml || `<div class="osoite-rivit">${esc(osoiteTeksti)}</div>`}
       </div>` : '';
     const muutTiedot = [
       `Toimitus: ${t.toimitustapa}${t.tapaaminenTiedot ? ' — ' + t.tapaaminenTiedot : ''}`,
@@ -2740,7 +2766,7 @@ function piirraTilaukset() {
     const tunnusRivi = t.toimitustapa === 'postitus' ? `
       <div class="tunnus-rivi">Lähetys:
         <select class="lahettaja-select" data-id="${t.id}">
-          ${['posti','matkahuolto','postnord','muu'].map(l =>
+          ${['posti','matkahuolto','muu'].map(l =>
             `<option value="${l}"${(t.lahettaja || 'posti') === l ? ' selected' : ''}>${LAHETTAJA_NIMET[l]}</option>`
           ).join('')}
         </select>
@@ -2905,10 +2931,11 @@ function piirraTilaukset() {
   }));
   document.querySelectorAll('.kopioi-nappi').forEach(b => b.addEventListener('click', async () => {
     const teksti = b.dataset.osoite.replace(/\\n/g, '\n');
+    if (!b.dataset.resetText) b.dataset.resetText = b.textContent;
     try {
       await navigator.clipboard.writeText(teksti);
       b.textContent = 'kopioitu!';
-      setTimeout(() => { b.textContent = 'kopioi'; }, 1500);
+      setTimeout(() => { b.textContent = b.dataset.resetText; }, 1500);
     } catch (e) {
       // varakeino — maalaa teksti kopiota varten
       const rivit = b.parentElement.querySelector('.osoite-rivit');
@@ -2918,8 +2945,17 @@ function piirraTilaukset() {
       sel.removeAllRanges();
       sel.addRange(range);
       b.textContent = 'maalattu';
-      setTimeout(() => { b.textContent = 'kopioi'; }, 1500);
+      setTimeout(() => { b.textContent = b.dataset.resetText || 'kopioi'; }, 1500);
     }
+  }));
+  // kenttakohtaiset kopiot (nimi/katu/postinro/postitmp/puhelin Postin lomaketta varten)
+  document.querySelectorAll('.kopioi-pieni').forEach(b => b.addEventListener('click', async () => {
+    if (!b.dataset.resetText) b.dataset.resetText = b.textContent;
+    try {
+      await navigator.clipboard.writeText(b.dataset.teksti);
+      b.textContent = 'ok!';
+      setTimeout(() => { b.textContent = b.dataset.resetText; }, 1200);
+    } catch (e) { b.textContent = 'valitse'; }
   }));
 }
 

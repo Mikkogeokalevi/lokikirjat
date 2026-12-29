@@ -185,7 +185,7 @@
 
     <label>Toimitustapa *</label>
     <div class="radio-ryhma">
-      <label id="postitusValinta"><input type="radio" name="toimitustapa" value="postitus" checked> <span>Postitus pakettina <span id="postilisaValinta"></span><span class="toimitus-selite">Tilaus toimitetaan pakettina — kuljetus hoituu Postin, Matkahuollon tai PostNordin kautta tilanteen mukaan. Postikulut lisätään tilauksen summaan.</span></span></label>
+      <label id="postitusValinta"><input type="radio" name="toimitustapa" value="postitus" checked> <span>Postitus pakettina <span id="postilisaValinta"></span><span class="toimitus-selite">Tilaus toimitetaan pakettina — kuljetus hoituu Postin tai Matkahuollon kautta tilanteen mukaan. Postikulut lisätään tilauksen summaan.</span></span></label>
       <label><input type="radio" name="toimitustapa" value="nouto"> <span>Nouto sopimuksen mukaan<span class="toimitus-selite">Lokivihkojen tekijä asuu Lahdessa — voit noutaa tilauksen itse tai sopia luovutuksesta lähialueella. Ei postikuluja.</span></span></label>
       <label><input type="radio" name="toimitustapa" value="tapaaminen"> <span>Luovutus kätkötapaamisessa / eventissä<span class="toimitus-selite">Mikkokalevi pitää säännöllisesti miittejä ja vierailee kätköilyeventeissä — tilauksesi voidaan luovuttaa niissä sopivasti. Ei postikuluja.</span></span></label>
       <label id="pdfValinta" class="piilotettu"><input type="radio" name="toimitustapa" value="pdf"> <span>Lahjakortti PDF-tiedostona sähköpostiin<span class="toimitus-selite">Saat lahjakortin PDF-tiedostona sähköpostiisi heti maksun vahvistuttua — tulosta itse tai lähetä eteenpäin lahjansaajalle. Ei postikuluja. Vaihtoehto näkyy vain kun korissasi on pelkkiä lahjakortteja.</span></span></label>
@@ -227,8 +227,9 @@
     <input type="email" id="email" autocomplete="email" required>
     <div class="vinkki">Vahvistan tilauksen ja sovin yksityiskohdat sähköpostitse.</div>
 
-    <label for="puhelin">Puhelinnumerosi <span class="vapaaehtoinen">(vapaaehtoinen)</span></label>
+    <label for="puhelin">Puhelinnumerosi <span class="vapaaehtoinen" id="puhelinPako">(vapaaehtoinen)</span></label>
     <input type="tel" id="puhelin" autocomplete="tel">
+    <div class="vinkki piilotettu" id="puhelinVinkki">Pakollinen postitustilauksissa — kuljetusliike (Posti/Matkahuolto) tarvitsee puhelinnumeron saapumisilmoitusta varten.</div>
 
     <label>Maksutapa *</label>
     <div class="radio-ryhma">
@@ -611,6 +612,16 @@ function paivitaNakyvyydet() {
   const tt = document.querySelector('input[name=toimitustapa]:checked').value;
   $('osoiteOsio').classList.toggle('piilotettu', tt !== 'postitus');
   $('tapaaminenOsio').classList.toggle('piilotettu', tt !== 'tapaaminen');
+  // puhelin on pakollinen postitustilauksissa (kuljetusliike vaatii) — muuten vapaaehtoinen
+  const pako = $('puhelinPako');
+  if (tt === 'postitus') {
+    pako.textContent = '*';
+    pako.classList.remove('vapaaehtoinen');
+  } else {
+    pako.textContent = '(vapaaehtoinen)';
+    pako.classList.add('vapaaehtoinen');
+  }
+  $('puhelinVinkki').classList.toggle('piilotettu', tt !== 'postitus');
   // käteinen vain nouto/tapaaminen — ei postituksiin; kateinenSallittu-kytkin voi poistaa kokonaan
   const kateinenOk = (tt === 'nouto' || tt === 'tapaaminen') && ASETUKSET.kateinenSallittu !== false;
   $('kateinenValinta').classList.toggle('piilotettu', !kateinenOk);
@@ -1031,6 +1042,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
     if (!osKatu) virheet.push(virhe('osKatu', ''));
     if (!osPostinro) virheet.push(virhe('osPostinro', ''));
     if (!osPostitmp) virheet.push(virhe('osPostitmp', ''));
+    if (!$('puhelin').value.trim()) virheet.push(virhe('puhelin', 'Puhelinnumero puuttuu — kuljetusliike tarvitsee sen postituksessa'));
     if (osNimi && osKatu && osPostinro && osPostitmp) {
       osoite = `${osNimi}, ${osKatu}, ${osPostinro} ${osPostitmp}`;
     } else {
