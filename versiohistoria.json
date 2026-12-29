@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.78",
+    "pvm": "29.12.2026",
+    "kuvaus": "Ennakkotilauspaperit kaikille paperilaaduille: paperille voi asettaa 'tulossa'-paivamaaran adminissa (Asetukset > paperit) — syotat tulevan eran maaran saldoksi jo etukateen + saapumispaivan, ja asiakas voi tilata paperia heti normaalin atomisen varastovahennyksen kautta. Kauppa nayttaa sinisen 'Tulossa varastoon d.m.yyyy' -lipun normaalin saldolipun sijaan (tuotesivun valitsin + korin eravalitsin + option tekstit), tuotesivulla lisaksi selvennys 'ennakkotilaus — valmistuu ja postitetaan paperin saavuttua', kassalla sininen huomiolaatikko ja tilauksen kuittiin tulostuu huomio viimeisimmasta tulossa-paivasta. Kun paiva ohittuu, lippu katoaa automaattisesti ilman yllapitoa. Admin varoittaa jos tulossa-pvm on asetettu ilman saldoa. Uudet apurit paperiTulossaPvm + tilausTulossaHuomio kauppa-yhteinen.js:ssa."
+  },
+  {
     "versio": "1.77",
     "pvm": "29.12.2026",
     "kuvaus": "KRIITTINEN DATAKORJAUS: kassan miitti-valinnat renderoityvat SUODATETUSTA listasta (>=3 vrk) mutta lahetyslogiikka luki miitin SUODATTAMATTOMASTA listasta samalla indeksinumerolla — kun alle 3 vrk paassa oleva miitti oli listalla, indeksit menivat ristiin ja tilaukseen kirjautui VAARA miitti (asiakas valitsi myohemman mutta data tallensi lahempana olevan). Korjaus: molemmat kayttavat samaa tilattavissaOlevatMiitit-apuria."

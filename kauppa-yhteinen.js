@@ -385,6 +385,16 @@ export function tyhjennaKori() {
    saldo vähenee tilauksen yhteydessä (1 per kpl) ja palautuu peruutuksessa --- */
 
 // onko paperi valittavissä kaupassa: ei piilossa eikä saldo nollassa
+/* ennakkotilauspaperi (v1.78): jos paperilla on tulossaPvm (yyyy-mm-dd) tulevaisuudessa,
+   se on tilattavissa ennakkoon — saldo on syötetty etukäteen tulevasta erästä.
+   Palauttaa pvm:n jos tulossa, muuten null. Kun pvm ohittuu, paperi muuttuu
+   automaattisesti tavalliseksi varastopaperiksi ilman ylläpitotoimia. */
+export function paperiTulossaPvm(p) {
+  if (!p || !p.tulossaPvm) return null;
+  const tanaan = new Date().toISOString().slice(0, 10);
+  return p.tulossaPvm > tanaan ? p.tulossaPvm : null;
+}
+
 export function paperiMyynnissa(p) {
   if (!p || p.piilossa) return false;
   if (typeof p.saldo === 'number' && p.saldo <= 0) return false;
@@ -394,12 +404,32 @@ export function paperiMyynnissa(p) {
 // saldon näyttöteksti kaupassa — null jos laatua ei seurata
 // portaat: >50 Reilusti, 31-50 Alle 50, 21-30 Alle 30, 1-20 tarkka kpl-määrä
 export function paperiSaldoTeksti(p) {
-  if (!p || typeof p.saldo !== 'number') return null;
+  if (!p) return null;
+  const tulossa = paperiTulossaPvm(p);
+  if (tulossa) return { teksti: 'Tulossa varastoon ' + miittiPvmSuomeksi(tulossa), luokka: 'tulossa', tulossaPvm: tulossa };
+  if (typeof p.saldo !== 'number') return null;
   if (p.saldo > 50) return { teksti: 'Varastossa: reilusti', luokka: 'reilusti' };
   if (p.saldo > 30) return { teksti: 'Varastossa: alle 50', luokka: 'vahan' };
   if (p.saldo > 20) return { teksti: 'Varastossa: alle 30', luokka: 'vahan' };
   if (p.saldo > 0) return { teksti: 'Varastossa: ' + p.saldo + ' kpl', luokka: 'hyvin-vahan' };
   return { teksti: 'Loppu', luokka: 'loppu' };
+}
+
+/* ennakkotilaushuomio kuittiin/kassalle: jos joku tilauksen osista kayttaa
+   tulossa-paperia, palauttaa selkean huomiotekstin viimeisimmalla tulossa-pavalla.
+   null jos tilaus ei sisalla ennakkotilauspaperia. */
+export function tilausTulossaHuomio(osat, paperit) {
+  let viimeisin = null;
+  (Array.isArray(osat) ? osat : []).forEach(osa => {
+    const pn = osa && typeof osa.paperi === 'string' ? osa.paperi : null;
+    if (!pn) return;
+    const p = (Array.isArray(paperit) ? paperit : []).find(x => x && x.nimi === pn);
+    const tp = paperiTulossaPvm(p);
+    if (tp && (!viimeisin || tp > viimeisin)) viimeisin = tp;
+  });
+  if (!viimeisin) return null;
+  return 'Tilaus sisältää paperia joka saapuu varastoon ' + miittiPvmSuomeksi(viimeisin)
+    + ' — tilaus valmistetaan ja postitetaan paperin saavuttua.';
 }
 
 // laskee tilauksen kuluttamat varastomäärät per paperi — yksiköt ovat "vihkoa vastaavia"

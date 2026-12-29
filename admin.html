@@ -441,7 +441,7 @@
         <div id="paperiRivit"></div>
         <button type="button" id="lisaaPaperiRivi" style="background:none;border:1px dashed var(--vihrea);color:var(--vihrea-tumma);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:.88rem;font-weight:600">+ lisää paperilaatu</button>
         
-        <div class="huom"><strong>Saldo:</strong> jos erä on rajallinen (esim. erikoisväri), kirjoita montako vihkoa vastaavaa erää on jäljellä — kauppa näyttää asiakkaalle "Reilusti / Alle 50 / Alle 30 / tarkka kpl-määrä" ja kun saldo menee nollaan, laatu piiloutuu myynnistä itsestään. Tyhjä saldokenttä = ei seurantaa (esim. normaali toimistopaperi jota saa aina). Varasto vähenee automaattisesti tilauksen kpl-määrällä ja palautuu jos tilaus perutaan tai poistetaan. Jätä itse tulostusvirheille marginaalia — älä syötä viimeistäkään arkkia jota et voi käyttää. <strong>Kuva:</strong> tuotekuvan tiedostonimi kaupan kansiosta (esim. paperi_keltainen.jpg) — näkyy asiakkaalle valinnan yhteydessä. Kuvan pitää olla lisättynä tiedostona ennen julkaisua.</div>
+        <div class="huom"><strong>Saldo:</strong> jos erä on rajallinen (esim. erikoisväri), kirjoita montako vihkoa vastaavaa erää on jäljellä — kauppa näyttää asiakkaalle "Reilusti / Alle 50 / Alle 30 / tarkka kpl-määrä" ja kun saldo menee nollaan, laatu piiloutuu myynnistä itsestään. Tyhjä saldokenttä = ei seurantaa (esim. normaali toimistopaperi jota saa aina). Varasto vähenee automaattisesti tilauksen kpl-määrällä ja palautuu jos tilaus perutaan tai poistetaan. Jätä itse tulostusvirheille marginaalia — älä syötä viimeistäkään arkkia jota et voi käyttää. <strong>Ennakkotilaus ("tulossa ➜"):</strong> jos erä on matkalla mutta ei vielä hyllyssä, syötä sen määrä saldoksi jo nyt + saapumispäivä — asiakas voi tilata heti ja näkee päivämäärän kaupassa; kuitissa lukee että tilaus postitetaan paperin saavuttua. Kun päivä ohittuu, lippu katoaa automaattisesti. Kun erä saapuu hyllyyn älä lisää saldoa uudestaan — se on jo kirjattu. <strong>Kuva:</strong> tuotekuvan tiedostonimi kaupan kansiosta (esim. paperi_keltainen.jpg) — näkyy asiakkaalle valinnan yhteydessä. Kuvan pitää olla lisättynä tiedostona ennen julkaisua.</div>
 
         <h3 style="margin:18px 0 6px;font-size:1rem">Tuotteet</h3>
         <label style="margin-top:14px">Tuotteet</label>
@@ -3592,11 +3592,21 @@ $('kooditKopioi').addEventListener('click', async ev => {
 function paivitaPaperiLippu(div) {
   const saldoRaaka = div.querySelector('.paperi-saldo').value.trim();
   const lippu = div.querySelector('.paperi-lippu');
-  if (saldoRaaka === '') { lippu.textContent = 'ei seurantaa'; lippu.style.color = 'var(--harmaa)'; lippu.style.background = 'transparent'; return; }
+  const tulossaKentta = div.querySelector('.paperi-tulossa');
+  const tulossaPvm = tulossaKentta ? tulossaKentta.value : '';
+  if (saldoRaaka === '') {
+    if (tulossaPvm) {
+      lippu.textContent = 'ENNAKKOTILAUS VAATII SALDON — syötä tulevan erän määrä';
+      lippu.style.color = '#a02020'; lippu.style.background = '#fbe0e0';
+    } else {
+      lippu.textContent = 'ei seurantaa'; lippu.style.color = 'var(--harmaa)'; lippu.style.background = 'transparent';
+    }
+    return;
+  }
   const saldo = Math.max(0, parseInt(saldoRaaka) || 0);
-  const t = paperiSaldoTeksti({ saldo });
-  lippu.textContent = saldo === 0 ? 'LOPPU — piilossa myynnistä' : t.teksti;
-  const varit = { reilusti: ['#1e6b2f', '#e2f3e6'], vahan: ['#9a6a00', '#fdf0d5'], 'hyvin-vahan': ['#a02020', '#fbe0e0'], loppu: ['#a02020', '#fbe0e0'] };
+  const t = paperiSaldoTeksti({ saldo, tulossaPvm });
+  lippu.textContent = saldo === 0 && !t.tulossaPvm ? 'LOPPU — piilossa myynnistä' : t.teksti;
+  const varit = { reilusti: ['#1e6b2f', '#e2f3e6'], vahan: ['#9a6a00', '#fdf0d5'], 'hyvin-vahan': ['#a02020', '#fbe0e0'], loppu: ['#a02020', '#fbe0e0'], tulossa: ['#1e40af', '#dbeafe'] };
   const v = varit[t.luokka] || varit.reilusti;
   lippu.style.color = v[0];
   lippu.style.background = v[1];
@@ -3620,6 +3630,7 @@ function lisaaPaperiRivi(p = {}) {
       <label class="pr-kentta" title="Eräsaldon seuranta — tyhjä = ei seurata. Montako vihkoa vastaavaa erää on jäljellä.">saldo<input type="number" class="paperi-saldo" min="0" step="1" value="${saldo}" placeholder="—"></label>
       <span class="paperi-lippu"></span>
       <label class="pr-kentta pr-kuva" title="Tuotekuvan tiedostonimi kaupan kansiosta — näkyy asiakkaalle valinnan yhteydessä">tuotekuva<input type="text" class="paperi-kuva" value="${String(kuva).replace(/"/g, '&quot;')}" placeholder="kuva.jpg"></label>
+      <label class="pr-kentta" title="Ennakkotilaus: jos erä on tilattu mutta ei vielä hyllyssä, syötä tulevan erän määrä saldoksi NYT ja aseta saapumispäivä tähän. Asiakas voi tilata heti — kauppa näyttää 'Tulossa varastoon d.m.yyyy' -lipun ja kuitissa kerrotaan että tilaus postitetaan paperin saavuttua. Päivän ohituttua lippu katoaa itsestään. HUOM: kun erä saapuu, ÄLÄ lisää saldoa uudelleen — se on jo kirjattuna!">tulossa ➜<input type="date" class="paperi-tulossa" value="${p.tulossaPvm || ''}" style="width:132px"></label>
     </div>
     ${`<div class="pr-omat" style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:.82rem;color:#666">
       <span>omat tulostukset:</span>
@@ -3631,6 +3642,7 @@ function lisaaPaperiRivi(p = {}) {
     `;
   div.querySelector('.poista-pieni').addEventListener('click', () => { div.remove(); paivitaVarastoVaroitukset(); });
   div.querySelector('.paperi-saldo').addEventListener('input', ev => { ev.target.dataset.koskettu = '1'; paivitaPaperiLippu(div); });
+  div.querySelector('.paperi-tulossa').addEventListener('input', () => paivitaPaperiLippu(div));
   div.querySelector('.paperi-nakyvissa').addEventListener('change', () => paivitaVarastoVaroitukset());
   const omaNappi = div.querySelector('.paperi-omat-nappi');
   const lisaaNappi = div.querySelector('.paperi-lisaa-nappi');
@@ -3685,6 +3697,8 @@ function haePaperit() {
     const kuva = d.querySelector('.paperi-kuva').value.trim();
     if (kuva) rivi.kuva = kuva;
     if (!d.querySelector('.paperi-nakyvissa').checked) rivi.piilossa = true;
+    const tulossa = (d.querySelector('.paperi-tulossa') || {}).value || '';
+    if (tulossa) rivi.tulossaPvm = tulossa;
     return rivi;
   }).filter(p => p.nimi);
 }

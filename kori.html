@@ -134,6 +134,8 @@
   .saldo-lippu.vahan { background: #fdf0d5; color: #9a6a00; }
   .saldo-lippu.hyvin-vahan { background: #fbe0e0; color: #a02020; }
   .saldo-lippu.loppu { background: #eee; color: #666; }
+  .saldo-lippu.tulossa { background: #dbeafe; color: #1e40af; }
+  .tulossa-huomio { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; border-radius: 8px; padding: 8px 12px; font-size: .86rem; margin: 10px 0; }
   .paperi-valinta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .paperi-valintakuva { height: 34px; width: auto; border-radius: 4px; border: 1px solid var(--raja, #d8ddd8); margin-left: auto; }
 </style>
@@ -246,6 +248,7 @@
     <input type="text" id="alennuskoodi" placeholder="jos sinulla on koodi" autocomplete="off" style="max-width:220px;text-transform:uppercase">
     <div id="alennusPalaute" class="alennus-palaute piilotettu"></div>
 
+    <div id="tulossaHuomio" class="tulossa-huomio piilotettu"></div>
     <div class="hintalaskuri" id="hintalaskuri"></div>
 
     <button type="submit" class="laheta" id="lahetaNappi">Lähetä tilaus</button>
@@ -278,7 +281,7 @@
 import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, tyhjennaKori,
          eraHinta, eraRivitTeksti, tilausOsat, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
-         luoViite, viiteNakyvin, paivitaKoriLinkki, paperiMyynnissa, paperiSaldoTeksti, fonttiValinta,
+         luoViite, viiteNakyvin, paivitaKoriLinkki, paperiMyynnissa, paperiSaldoTeksti, fonttiValinta, tilausTulossaHuomio,
          tilauksenPaperiKulut, tyyppiPaperiKulut, tuotePaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti, osaYksikko, tulevatMiitit, tilattavissaOlevatMiitit, miittiTeksti, miittiPvmSuomeksi, hintaYksikko } from './kauppa-yhteinen.js';
 kirjaaKaynti('kori');
 
@@ -410,6 +413,7 @@ function paperiOptioTeksti(p, era) {
   const hintaOsa = lisa > 0 ? ` +${EUR.format(lisa)}${hintaYksikko(era.tyyppi)}` : ' — sisältyy hintaan';
   const saldo = paperiSaldoTeksti(p);
   if (p.loppunut) return `${p.nimi} — LOPPUNUT, valitse toinen`;
+  if (saldo && saldo.tulossaPvm) return `${p.nimi}${hintaOsa} · ${saldo.teksti}`;
   return `${p.nimi}${hintaOsa}${saldo && p.saldo <= 30 ? ' · ' + saldo.teksti : ''}`;
 }
 
@@ -489,6 +493,13 @@ function renderKori() {
       renderKori();
     }));
     // paperivalitsimien kuuntelijat — valinta tallentuu erään ja hinta päivittyy
+    // ennakkotilauspaperi-huomio kassalla: nakyviin jos joku era kayttaa tulossa-paperia
+    const th = $('tulossaHuomio');
+    if (th) {
+      const huomio = tilausTulossaHuomio(kori, ASETUKSET.paperit);
+      th.textContent = huomio || '';
+      th.classList.toggle('piilotettu', !huomio);
+    }
     lista.querySelectorAll('.kr-paperi-valitsin').forEach(sel => sel.addEventListener('change', () => {
       const era = kori[Number(sel.dataset.idx)];
       if (!era) return;
@@ -852,6 +863,7 @@ function rakennaKuitti(tilaus, hinta) {
     `Yhteensä: ${tilaus.maara} kpl`,
     `Toimitus: ${toimitustapaTeksti(tilaus.toimitustapa)}` + (tilaus.osoite ? ` — ${tilaus.osoite}` : '') + (tilaus.tapaaminenTiedot ? ` — ${tilaus.tapaaminenTiedot}` : ''),
     tilaus.lahjaKenelle || tilaus.lahjaKenelta ? `Lahjakortti — kenelle: ${tilaus.lahjaKenelle || '—'} / keneltä: ${tilaus.lahjaKenelta || '—'}` : ``,
+    tilausTulossaHuomio(tilausOsat(tilaus), ASETUKSET.paperit) || ``,
     tilaus.alennuskoodi ? `Alennuskoodi: ${tilaus.alennuskoodi} (−${tilaus.alennusProsentti ? tilaus.alennusProsentti + ' %' : EUR.format(tilaus.alennusEuro || 0)})` : ``,
     ``,
     `MAKSUOHJEET`,
