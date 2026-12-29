@@ -1962,48 +1962,48 @@ function vtTulostusOhje(t) {
     }
     if (tyyppiOsa === 'bisonloki') {
       const paperiOsaB = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
-      const fonttiB = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
+      const fonttiB = ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti || 'perus').nimi) + '</strong>';
       return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaB) + fonttiB + ':</strong> ' +
         osa.rivit.map(r => esc(r.nimimerkki) + ' (' + (r.malli === 'pysty' ? 'pysty' : 'vaaka') + ') — ' + r.maara + ' arkkia').join(' · ') +
         ' — jokainen arkki sisältää 12 kaistaletta samalla nimimerkällä. <strong>TULOSTA AINA 100% KOOSSA</strong> kaksipuolisena (pitkän reunan yli) — ei sovitusta, mitat muuten muuttuvat!</div>';
     }
     if (tyyppiOsa === 'bisonvihko') {
       const paperiOsaBv = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
-      const fonttiBv = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
+      const fonttiBv = ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti || 'perus').nimi) + '</strong>';
       return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaBv) + fonttiBv + ':</strong> ' +
         osa.rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' erää').join(' · ') +
         ' — yksi arkki = 4 kolmisivuista bisonvihkoa. <strong>TULOSTA AINA 100% KOOSSA</strong> kaksipuolisena (pitkän reunan yli) — ei sovitusta! Tarkista takapuolen kohdistus kalibrointimerkeistä kohdevaloa vasten ENNEN kuin tulostat sarjan. Leikkaa 12 kaistaletta vaakaviivoista — kaistaleet 1-3 = vihko 1, 4-6 = vihko 2 jne. (kansi+välilehti+takakansi) — nido yläreunasta. Asiakas saa valmiit vihkot.</div>';
     }
     if (tyyppiOsa === 'rullavihko') {
       const paperiOsaRv = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
-      const fonttiRv = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
+      const fonttiRv = ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti || 'perus').nimi) + '</strong>';
       return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaRv) + fonttiRv + ':</strong> ' +
         osa.rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' kpl').join(' · ') +
         ' — yksi arkki = yksi rullavihko (kansi + 10 sisäsivua + takakansi). <strong>TULOSTA AINA 100% KOOSSA</strong> kaksipuolisena (pitkän reunan yli) — ei sovitusta! Leikkaa 12 kaistaletta vaakaviivoista, kootaan järjestykseen (kaistale 1 = kansi) ja nidotaan yläreunasta — asiakas saa valmiin vihkon.</div>';
     }
     if (tyyppiOsa === 'pakasterasiavihko') {
       const paperiOsaP = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
-      const fonttiP = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
+      const fonttiP = ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti || 'perus').nimi) + '</strong>';
       return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaP) + fonttiP + ':</strong> ' +
         osa.rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' vihkoa').join(' · ') +
         ' — yksi vihko = 2 A4-arkkia duplex (32 lehteä = 64 sivua). <strong>TULOSTA AINA 100% KOOSSA</strong> kaksipuolisena (pitkän reunan yli) — ei sovitusta! Leikkaa lehdet viivoja pitkin — HUOM: oikean sarakkeen 4 lehteä ovat tarkoituksella ylösalaisin, käännetään nippuun oikein päin — kootaan järjestykseen (sivu 1 = kansi) ja nidotaan VASEMMALTA SIVULTA (kirja aukeaa sivulta).</div>';
     }
     if (tyyppiOsa === 'mikrovihko') {
       const paperiOsaM = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
-      const fonttiM = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
+      const fonttiM = ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti || 'perus').nimi) + '</strong>';
       return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaM) + fonttiM + ':</strong> ' +
         osa.rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' vihkoa').join(' · ') +
         ' — yksi arkki = yksi 25-sivuinen vihko. <strong>TULOSTA AINA 100% KOOSSA</strong> kaksipuolisena (pitkän reunan yli) — ei sovitusta! Leikkaa sivut kaikkia viivoja pitkin, kootaan järjestykseen (sivu 1 = kansi) ja nidotaan YLÄREUNASTA — asiakas saa valmiin vihkon.</div>';
     }
     if (tyyppiOsa === 'lokipaperi') {
       const paperiOsaLp = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
-      const fonttiLp = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
+      const fonttiLp = ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti || 'perus').nimi) + '</strong>';
       return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsaLp) + fonttiLp + ':</strong> ' +
         osa.rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' kpl').join(' · ') +
         ' — jokainen tuloste sisältää kaksi lehteä samalla nimimerkillä. <strong>Leikkaa arkit kahtia valmista viivaa pitkin ennen postitusta</strong> — asiakas saa valmiit lehdet.</div>';
     }
     const paperiOsa = osaPaperiNimi(osa, t) ? ' · paperi: ' + osaPaperiNimi(osa, t) : '';
-    const fonttiV = osa.fontti && osa.fontti !== 'perus' ? ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti).nimi) + '</strong>' : '';
+    const fonttiV = ' · <strong style="color:#5b2d8e">fontti: ' + esc(fonttiValinta(osa.fontti || 'perus').nimi) + '</strong>';
     return '<div class="vt-kpl-rivi"><strong>' + esc(nimi) + esc(paperiOsa) + fonttiV + ':</strong> ' +
       osa.rivit.map(r => esc(r.nimimerkki) + ' — ' + r.maara + ' kpl jokaista tiedostoa').join(' · ') + '</div>';
   }).join('');
@@ -2288,7 +2288,7 @@ function avaaKuittiIkkuna(t) {
     const kansiT = osa.kansityyppi === 'logo' ? 'omalla logolla' : 'tekstillä';
     const nimet = osa.rivit.map(r => `<tr><td>&nbsp;&nbsp;${esc(r.nimimerkki)}${r.malli ? ' (' + esc(r.malli) + ')' : ''}</td><td class="oikea">${r.maara} kpl</td></tr>`).join('');
     const paperiK = osaPaperiNimi(osa, t);
-    return `<tr><td colspan="2" style="padding-top:6px"><strong>${esc(osanNimi)}</strong> — nimimerkki ${kansiT}${paperiK ? ' — paperi: ' + esc(paperiK) : ''}${osa.fontti && osa.fontti !== 'perus' ? ' — fontti: ' + esc(fonttiValinta(osa.fontti).nimi) : ''}</td></tr>${nimet}`;
+    return `<tr><td colspan="2" style="padding-top:6px"><strong>${esc(osanNimi)}</strong> — nimimerkki ${kansiT}${paperiK ? ' — paperi: ' + esc(paperiK) : ''}${' — fontti: ' + esc(fonttiValinta(osa.fontti || 'perus').nimi)}</td></tr>${nimet}`;
   }).join('');
   const maksuohjeet = maksuohjeTekstitAdmin(t).map(r => esc(r)).join('<br>');
   const toimitus = esc(String(t.toimitustapa) + (t.osoite ? ' — ' + t.osoite : '') + (t.tapaaminenTiedot ? ' — ' + t.tapaaminenTiedot : ''));
@@ -2693,7 +2693,7 @@ function piirraTilaukset() {
       // paperi eräkohtaisesti — vanhoissa tilauksissa tilauksen yhteinen, muuten oletus
       const paperiNimi = osaPaperiNimi(osa, t) || 'normaali paperi';
       const paperiT = ` · <span style="color:#7a4a00">${esc(paperiNimi)}</span>`;
-      const fonttiT = osa.fontti && osa.fontti !== 'perus' ? ` · <span style="color:#5b2d8e">fontti: ${esc(fonttiValinta(osa.fontti).nimi)}</span>` : '';
+      const fonttiT = ` · <span style="color:#5b2d8e">fontti: ${esc(fonttiValinta(osa.fontti || 'perus').nimi)}</span>`;
       const nimet = osa.rivit.map(r => `<div class="tv-rivi"><span>${esc(r.nimimerkki)}${r.malli ? ' (' + esc(r.malli) + ')' : ''}</span><span>${r.maara} kpl</span></div>`).join('');
       return `<div style="font-size:.8rem;font-weight:700;color:var(--vihrea-tumma);margin-top:5px">${esc(osanNimi)} — ${esc(kansiT)}${paperiT}${fonttiT}</div>${nimet}`;
     }).join('');

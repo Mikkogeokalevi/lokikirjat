@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.84",
+    "pvm": "29.12.2026",
+    "kuvaus": "Fontti näkyviin kaikkialle: omistajan ilmoitusmaili ja asiakkaan vahvistusmaili eivät näyttäneet fonttia lainkaan (v1.74 korjasi vain kuitin), ja admin piilotti Perus-fontin — nyt \"fontti: Perus\" näkyy aina kun tuote tukee fonttivalintaa"
+  },
+  {
     "versio": "1.83.2",
     "pvm": "29.12.2026",
     "kuvaus": "Kampanjaboksin tyylit puuttuivat kokonaan — boksi näkyi pelkkänä tekstinä. Nyt oranssi huomiolaatikko UUTUUS-lippujen sävyissä"

@@ -904,8 +904,9 @@ async function lahetaEmail(tilaus, hinta) {
       return [`  ${nimi}${arvo} — ${osa.maara} ${osaYksikko(osa.tyyppi || 'vihko')}`];
     }
     const paperi = osaPaperiNimi(osa, tilaus);
+    const fonttiT = ((t && t.nimimerkki) || osa.fontti) ? ' — fontti: ' + fonttiValinta(osa.fontti || 'perus').nimi : '';
     return [
-      `  ${nimi} — nimimerkki ${osa.kansityyppi === 'logo' ? 'LOGOLLA' : 'tekstillä'}${paperi ? ' — PAPERI: ' + paperi.toUpperCase() : ''}:`,
+      `  ${nimi} — nimimerkki ${osa.kansityyppi === 'logo' ? 'LOGOLLA' : 'tekstillä'}${fonttiT}${paperi ? ' — PAPERI: ' + paperi.toUpperCase() : ''}:`,
       ...osa.rivit.map(r => `    ${r.nimimerkki}${r.malli ? ' (' + r.malli + ')' : ''} — ${r.maara} ${osaYksikko(osa.tyyppi || 'vihko')}`),
     ];
   });
@@ -980,8 +981,9 @@ async function lahetaVahvistusAsiakkaalle(tilaus, hinta) {
       }
       const paperi = osaPaperiNimi(osa, tilaus);
       const kansi = osa.kansityyppi === 'logo' ? 'logokansi' : 'tekstikansi';
+      const fonttiT = ((t && t.nimimerkki) || osa.fontti) ? ', fontti: ' + esc(fonttiValinta(osa.fontti || 'perus').nimi) : '';
       return [
-        `${nimi} (${kansi}${paperi ? ', paperi: ' + esc(paperi) : ''}):`,
+        `${nimi} (${kansi}${fonttiT}${paperi ? ', paperi: ' + esc(paperi) : ''}):`,
         ...osa.rivit.map(r => `&nbsp;&nbsp;${esc(r.nimimerkki)}${r.malli ? ' (' + esc(r.malli) + ')' : ''} — ${r.maara} kpl`),
       ];
     }).join('<br>');
