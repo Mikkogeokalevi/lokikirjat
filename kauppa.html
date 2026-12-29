@@ -262,7 +262,7 @@
 <script type="module">
 import { EUR, normalisoiTuotteet, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
-         paivitaKoriLinkki , suodataLogoKuvat, suodataLogoSisalto , paperiMyynnissa, kirjaaKaynti, kauppaPortti, tulevatMiitit, miittiPvmSuomeksi, miittiKarttaUrl, hintaYksikko, alkaenPrefix, tyyppiKayttaaPaperia } from './kauppa-yhteinen.js';
+         paivitaKoriLinkki , suodataLogoKuvat, suodataLogoSisalto , paperiMyynnissa, kirjaaKaynti, kauppaPortti, tulevatMiitit, tilattavissaOlevatMiitit, miittiPvmSuomeksi, miittiKarttaUrl, hintaYksikko, alkaenPrefix, tyyppiKayttaaPaperia } from './kauppa-yhteinen.js';
 kirjaaKaynti('kauppa');
 
 
@@ -415,7 +415,7 @@ function paivitaJsonLd() {
 
 function paivitaAsetuksetNakyviin() {
   document.body.classList.toggle('logo-pois', ASETUKSET.logoKaytossa === false);
-  const miitit = tulevatMiitit(ASETUKSET.miitit);
+  const miitit = tilattavissaOlevatMiitit(ASETUKSET.miitit);
   if (miitit.length) {
     const MIITTI_NAKYVIN = 4;
     const rendaa = (m, i) => {

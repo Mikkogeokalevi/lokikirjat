@@ -279,7 +279,7 @@ import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, tyhjennaKori,
          eraHinta, eraRivitTeksti, tilausOsat, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
          luoViite, viiteNakyvin, paivitaKoriLinkki, paperiMyynnissa, paperiSaldoTeksti, fonttiValinta,
-         tilauksenPaperiKulut, tyyppiPaperiKulut, tuotePaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti, osaYksikko, tulevatMiitit, miittiTeksti, miittiPvmSuomeksi, hintaYksikko } from './kauppa-yhteinen.js';
+         tilauksenPaperiKulut, tyyppiPaperiKulut, tuotePaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti, osaYksikko, tulevatMiitit, tilattavissaOlevatMiitit, miittiTeksti, miittiPvmSuomeksi, hintaYksikko } from './kauppa-yhteinen.js';
 kirjaaKaynti('kori');
 
 
@@ -653,8 +653,8 @@ function paivitaAsetuksetNakyviin() {
    tapaamiset (vain tulevat). "Muu"-valinta palauttaa vapaan tekstikentän. */
 function piirraMiittiValinnat() {
   // tilaus pitää ehtiä valmistaa ennen tapaamista — vain >= 3 vrk päässä olevat miitit ovat valittavissa
-  const miittiRaja = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
-  const lista = tulevatMiitit(ASETUKSET.miitit).filter(m => m.pvm >= miittiRaja);
+  // TÄRKEÄÄ: lähetyslogiikka lukee SAMASTA listasta — indeksit eivät saa mennä ristiin
+  const lista = tilattavissaOlevatMiitit(ASETUKSET.miitit);
   const kohde = $('miittiValinnat');
   if (!lista.length) { kohde.innerHTML = ''; return; }
   const paikka = m => m.paikkakunta ? ' · ' + esc(m.paikkakunta) : '';
@@ -1025,7 +1025,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
   let tapaaminenTiedot = '';
   if (tt === 'tapaaminen') {
     const mv = document.querySelector('input[name=miittiValinta]:checked') || document.querySelector('select[name=miittiValinta]');
-    const miitit = tulevatMiitit(ASETUKSET.miitit);
+    const miitit = tilattavissaOlevatMiitit(ASETUKSET.miitit);
     if (mv && mv.value !== 'muu' && miitit[Number(mv.value)]) {
       tapaaminenTiedot = 'Miitti: ' + miittiTeksti(miitit[Number(mv.value)]);
     } else {

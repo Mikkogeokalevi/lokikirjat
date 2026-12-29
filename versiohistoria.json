@@ -1,5 +1,15 @@
 [
   {
+    "versio": "1.77",
+    "pvm": "29.12.2026",
+    "kuvaus": "KRIITTINEN DATAKORJAUS: kassan miitti-valinnat renderoityvat SUODATETUSTA listasta (>=3 vrk) mutta lahetyslogiikka luki miitin SUODATTAMATTOMASTA listasta samalla indeksinumerolla — kun alle 3 vrk paassa oleva miitti oli listalla, indeksit menivat ristiin ja tilaukseen kirjautui VAARA miitti (asiakas valitsi myohemman mutta data tallensi lahempana olevan). Korjaus: molemmat kayttavat samaa tilattavissaOlevatMiitit-apuria."
+  },
+  {
+    "versio": "1.76",
+    "pvm": "29.12.2026",
+    "kuvaus": "Kaupan etusivun miittilista nayttaa nyt vain miitit joihin tilaus ehtii valmistua (>= 3 vrk — sama raja kuin kassan valinnoissa). Aiemmin kauppa mainosti esim. 2 vrk paassa olevaa miittia johon ei voinut enaa tilata noudoksi — harhaanjohtavaa. Uusi jaettu apuri tilattavissaOlevatMiitit kauppa-yhteinen.js:ssa yhdenmukaistaa rajan kaikkialle."
+  },
+  {
     "versio": "1.75",
     "pvm": "29.12.2026",
     "kuvaus": "Modaalien z-index-korjaus: muokkaa-modaali ja vihkotiedostot-generointimodaali olivat z-index 50 kun tahmea valilehtipalkki on 60 — palkki paallysti modaalin ylareunan ja peitti ensimmaisen eran kannettavan naytolla. Nostettu z-index 70:een."

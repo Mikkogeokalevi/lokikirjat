@@ -164,6 +164,14 @@ export function tulevatMiitit(lista) {
     .slice()
     .sort((a, b) => (a.pvm + String(a.aika || '')).localeCompare(b.pvm + String(b.aika || '')));
 }
+/* miitit joihin tilaus ehtii valmistua: >= 3 vrk päässä. SAMA raja kaupan
+   näyttölistassa ja kassan valinnoissa — epäjohdonmukaisuus aiheutti sen että
+   kauppa mainosti miittiä johon ei voinut enää tilata, ja kassan valintaindeksit
+   viittasivat eri listaan kuin lähetys luki (väärä miitti tilaukseen!) */
+export function tilattavissaOlevatMiitit(lista) {
+  const raja = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
+  return tulevatMiitit(lista).filter(m => m.pvm >= raja);
+}
 export function miittiPvmSuomeksi(pvm) {
   const osat = String(pvm || '').split('-');
   return osat.length === 3 ? Number(osat[2]) + '.' + Number(osat[1]) + '.' + osat[0] : String(pvm || '');
