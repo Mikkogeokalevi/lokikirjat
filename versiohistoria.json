@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.84.1",
+    "pvm": "29.12.2026",
+    "kuvaus": "Omistajan ilmoitusmailiin nakyva varoitus kun Firestore-tallennus epaonnistuu (esim. kiinto taynna) — mailin alkuun varoitusboksi ja aiheeseen \"KIRJAA KASIN\" -etuliite, jotta kantaan tallentumaton tilaus huomataan heti eika vasta asiakkaan kysellessa"
+  },
+  {
     "versio": "1.84",
     "pvm": "29.12.2026",
     "kuvaus": "Fontti näkyviin kaikkialle: omistajan ilmoitusmaili ja asiakkaan vahvistusmaili eivät näyttäneet fonttia lainkaan (v1.74 korjasi vain kuitin), ja admin piilotti Perus-fontin — nyt \"fontti: Perus\" näkyy aina kun tuote tukee fonttivalintaa"

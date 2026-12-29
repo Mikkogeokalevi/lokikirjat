@@ -892,8 +892,11 @@ function rakennaKuitti(tilaus, hinta) {
 }
 
 /* --- Web3Forms-sähköposti --- */
-async function lahetaEmail(tilaus, hinta) {
+async function lahetaEmail(tilaus, hinta, tallennusOk) {
   if (!CONFIG.web3formsKey) return false;
+  // tallennusOk=false: tilaus ei mennyt kantaan (esim. kiinto taynna) — omistajan
+  // pitaa kirjata se kasin adminissa. Varoitus mailin alkuun JA aiheeseen,
+  // koska ilman sita puuttuva tilaus huomataan vasta kun asiakas kysyy peraan.
   const maksuohjeRivit = maksuohjeTekstit(tilaus, hinta.summa);
   const tuoteRivit = tilausOsat(tilaus).flatMap(osa => {
     const t = osa.tunnus ? haeTuote(ASETUKSET.tuotteet, osa.tunnus) : null;
@@ -910,7 +913,14 @@ async function lahetaEmail(tilaus, hinta) {
       ...osa.rivit.map(r => `    ${r.nimimerkki}${r.malli ? ' (' + r.malli + ')' : ''} — ${r.maara} ${osaYksikko(osa.tyyppi || 'vihko')}`),
     ];
   });
+  const tallennusVaroitus = tallennusOk === false ? [
+    `*** VAROITUS — TILAUS EI TALLENTUNUT KANTAAN ***`,
+    `Firestore-tallennus epaonnistui (esim. kiinto tai yhteys) — tilaus EI nay adminissa!`,
+    `Kirjaa se heti kasin: admin -> "+ Lisaa tilaus kasin", tiedot alla.`,
+    ``,
+  ] : [];
   const rivit = [
+    ...tallennusVaroitus,
     `UUSI TILAUS`,
     `Lokivihkot / mikkokalevi — mikkogeokalevi.github.io/lokikirjat`,
     `(Tämä on automaattinen ilmoitus verkkokaupan tilauksesta — vastaa tähän viestiin niin vastauksesi menee suoraan asiakkaalle.)`,
@@ -941,7 +951,7 @@ async function lahetaEmail(tilaus, hinta) {
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({
         access_key: CONFIG.web3formsKey,
-        subject: `Tilaus: ${tilaus.nimi} — ${tilaus.nimimerkki || tilausOsat(tilaus).map(o => o.nimi || o.tunnus).join(' + ')} (${tilaus.maara} kpl)`,
+        subject: `${tallennusOk === false ? 'KIRJAA KASIN — ' : ''}Tilaus: ${tilaus.nimi} — ${tilaus.nimimerkki || tilausOsat(tilaus).map(o => o.nimi || o.tunnus).join(' + ')} (${tilaus.maara} kpl)`,
         from_name: 'Lokivihkosivu',
         replyto: tilaus.email,
         message: rivit,
@@ -1171,7 +1181,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
     }
     console.warn('Odottamaton virhe tilauksen tallennuksessa:', e);
   }
-  const emailOk = await lahetaEmail(tilaus, hinta);
+  const emailOk = await lahetaEmail(tilaus, hinta, fbOk);
   const vahvistusOk = await lahetaVahvistusAsiakkaalle(tilaus, hinta);
   nappi.disabled = false;
   nappi.textContent = 'Lähetä tilaus';
