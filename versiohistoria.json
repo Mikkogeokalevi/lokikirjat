@@ -1,5 +1,20 @@
 [
   {
+    "versio": "1.81",
+    "pvm": "29.12.2026",
+    "kuvaus": "Paperien myyntikuvaus: uusi vapaa 'kuvaus'-kentta adminin papeririveille — nakyy hinnaston Paperilaadut-osiossa nimen alla pienena harmaana tekstina JA tuotesivun paperivalitsimessa valinnan alla. Pysyva hyllypaikka paperilaatujen myyntiargumenteille (esim. RitR: 'vedenkestava — selviaa sateesta ja kosteista katkoista'). Tyhja kentta = ei kuvausta, ei muutosta nakyvyyteen."
+  },
+  {
+    "versio": "1.80",
+    "pvm": "29.12.2026",
+    "kuvaus": "UUTUUS-lippu paperilaaduille: uusi 'uutuus'-rasti adminin papeririveilla — oranssi lippu nakyy tuotesivun paperivalitsimessa nimen vieressa, korin erakohtaisessa valitsimessa ja optioiden teksteissa seka hinnaston Paperilaadut-osiossa. Lanseerauksen jalkeen rasti pois — lippu katoaa kaikkialta kerralla."
+  },
+  {
+    "versio": "1.79",
+    "pvm": "29.12.2026",
+    "kuvaus": "Kampanjaboksi kaupan etusivulle: adminin Asetukset-valilehdella uusi osuus (kampanja paalla/pois + vapaa html-teksti) — kun paalla, etusivun ylalaitaan bannerin alle ilmestyy huomiovarinen kampanjaboksi ennen tuotteita. Yleiskayttoinen: uutuudet, sesonkikampanjat, miitti-mainokset. Html sallittu kuten tuotteiden esitysteksteissa. Teksti sailyy asetuksissa kun boksin sammuttaa — valmis seuraavaan kampanjaan."
+  },
+  {
     "versio": "1.78",
     "pvm": "29.12.2026",
     "kuvaus": "Ennakkotilauspaperit kaikille paperilaaduille: paperille voi asettaa 'tulossa'-paivamaaran adminissa (Asetukset > paperit) — syotat tulevan eran maaran saldoksi jo etukateen + saapumispaivan, ja asiakas voi tilata paperia heti normaalin atomisen varastovahennyksen kautta. Kauppa nayttaa sinisen 'Tulossa varastoon d.m.yyyy' -lipun normaalin saldolipun sijaan (tuotesivun valitsin + korin eravalitsin + option tekstit), tuotesivulla lisaksi selvennys 'ennakkotilaus — valmistuu ja postitetaan paperin saavuttua', kassalla sininen huomiolaatikko ja tilauksen kuittiin tulostuu huomio viimeisimmasta tulossa-paivasta. Kun paiva ohittuu, lippu katoaa automaattisesti ilman yllapitoa. Admin varoittaa jos tulossa-pvm on asetettu ilman saldoa. Uudet apurit paperiTulossaPvm + tilausTulossaHuomio kauppa-yhteinen.js:ssa."

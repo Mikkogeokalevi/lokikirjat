@@ -593,6 +593,8 @@ export function yhdistaAsetukset(d, ASETUKSET) {
   if (typeof d.logoKaytossa === 'boolean') A.logoKaytossa = d.logoKaytossa;
   if (typeof d.kauppaAuki === 'boolean') A.kauppaAuki = d.kauppaAuki;
   if (typeof d.taukoViesti === 'string') A.taukoViesti = d.taukoViesti;
+  if (typeof d.kampanjaPaalla === 'boolean') A.kampanjaPaalla = d.kampanjaPaalla;
+  if (typeof d.kampanjaHtml === 'string') A.kampanjaHtml = d.kampanjaHtml;
   if (typeof d.emailjsServiceId === 'string') A.emailjsServiceId = d.emailjsServiceId;
   if (typeof d.emailjsTemplateId === 'string') A.emailjsTemplateId = d.emailjsTemplateId;
   if (typeof d.emailjsPublicKey === 'string') A.emailjsPublicKey = d.emailjsPublicKey;

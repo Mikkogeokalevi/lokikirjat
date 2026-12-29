@@ -135,6 +135,7 @@
   .saldo-lippu.hyvin-vahan { background: #fbe0e0; color: #a02020; }
   .saldo-lippu.loppu { background: #eee; color: #666; }
   .saldo-lippu.tulossa { background: #dbeafe; color: #1e40af; }
+  .saldo-lippu.uutuus { background: #ffedd5; color: #c2410c; }
   .tulossa-huomio { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; border-radius: 8px; padding: 8px 12px; font-size: .86rem; margin: 10px 0; }
   .paperi-valinta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .paperi-valintakuva { height: 34px; width: auto; border-radius: 4px; border: 1px solid var(--raja, #d8ddd8); margin-left: auto; }
@@ -412,9 +413,10 @@ function paperiOptioTeksti(p, era) {
   const lisa = (Number(p.lisahinta) || 0) * (Number(era.paperiArkit) || tyyppiPaperiKulut(era.tyyppi));
   const hintaOsa = lisa > 0 ? ` +${EUR.format(lisa)}${hintaYksikko(era.tyyppi)}` : ' — sisältyy hintaan';
   const saldo = paperiSaldoTeksti(p);
+  const uutuusTxt = p.uutuus ? ' · UUTUUS' : '';
   if (p.loppunut) return `${p.nimi} — LOPPUNUT, valitse toinen`;
-  if (saldo && saldo.tulossaPvm) return `${p.nimi}${hintaOsa} · ${saldo.teksti}`;
-  return `${p.nimi}${hintaOsa}${saldo && p.saldo <= 30 ? ' · ' + saldo.teksti : ''}`;
+  if (saldo && saldo.tulossaPvm) return `${p.nimi}${hintaOsa} · ${saldo.teksti}${uutuusTxt}`;
+  return `${p.nimi}${hintaOsa}${saldo && p.saldo <= 30 ? ' · ' + saldo.teksti : ''}${uutuusTxt}`;
 }
 
 /* --- Ostoskori-nakyma --- */
@@ -453,7 +455,8 @@ function renderKori() {
           `<option value="${String(p.nimi).replace(/"/g, '&quot;')}"${p.nimi === valittu.nimi ? ' selected' : ''}>${esc(paperiOptioTeksti(p, era))}</option>`
         ).join('');
         const saldo = paperiSaldoTeksti(valittu);
-        const lippuHtml = saldo ? `<span class="saldo-lippu ${saldo.luokka}">${saldo.teksti}</span>` : '';
+        const uutuusHtml = valittu.uutuus ? '<span class="saldo-lippu uutuus">UUTUUS</span>' : '';
+        const lippuHtml = (saldo ? `<span class="saldo-lippu ${saldo.luokka}">${saldo.teksti}</span>` : '') + uutuusHtml;
         const kuvaHtml = valittu.kuva ? `<img class="paperi-valintakuva" src="${String(valittu.kuva).replace(/"/g, '&quot;')}" alt="" loading="lazy">` : '';
         paperiHtml = `<div class="kr-paperi">
           <span class="kr-paperi-label">paperi</span>

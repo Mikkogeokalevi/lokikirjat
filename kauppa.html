@@ -73,6 +73,8 @@
   .hinnasto-tn { height: 34px; width: auto; max-width: 72px; object-fit: cover; border-radius: 4px; border: 1px solid var(--raja); flex-shrink: 0; }
   table.paperitaulu { margin-top: 4px; }
   table.paperitaulu td.pp-hinta { text-align: right; white-space: nowrap; }
+  .pp-kuvaus { font-size: .8rem; color: var(--harmaa, #666); font-weight: 400; margin-top: 1px; }
+  .pp-uutuus { font-size: .68rem; font-weight: 700; background: #ffedd5; color: #c2410c; border-radius: 999px; padding: 1px 7px; margin-left: 4px; vertical-align: 1px; }
   .pp-lisa { font-weight: 600; color: #333; }
   .pp-sis { color: var(--vihrea); font-size: .88rem; }
 
@@ -227,6 +229,8 @@
 
 <main>
 
+<div id="kampanjaBoksi" class="kampanja-boksi piilotettu"></div>
+
 <section id="tuotteet">
   <h2>Tuotteet</h2>
   <div class="tuote-kortit" id="tuoteGridi"></div>
@@ -375,7 +379,9 @@ function paivitaPaperitiedotHinnastoon() {
       ? '<span class="pp-lisa">lisämaksullinen</span>'
       : '<span class="pp-sis">sisältyy hintaan</span>';
     const tn = p.kuva ? `<img class="hinnasto-tn" src="${esc(p.kuva)}" alt="" onerror="this.remove()">` : '';
-    return `<tr><td><span class="hinnasto-tuote">${tn}${esc(p.nimi)}</span></td><td class="pp-hinta">${hinta}</td></tr>`;
+    const uutuus = p.uutuus ? ' <span class="pp-uutuus">UUTUUS</span>' : '';
+    const kuvaus = p.kuvaus ? `<div class="pp-kuvaus">${esc(p.kuvaus)}</div>` : '';
+    return `<tr><td><span class="hinnasto-tuote">${tn}<span>${esc(p.nimi)}${uutuus}${kuvaus}</span></span></td><td class="pp-hinta">${hinta}</td></tr>`;
   }).join('');
   $('paperitiedotHinnasto').innerHTML =
     `<table class="hinnasto paperitaulu">
@@ -415,6 +421,15 @@ function paivitaJsonLd() {
 
 function paivitaAsetuksetNakyviin() {
   document.body.classList.toggle('logo-pois', ASETUKSET.logoKaytossa === false);
+  // kampanjaboksi: adminin kirjoittamaa html:aa sellaisenaan — sama luottamustaso
+  // kuin tuotteiden sisaltoHtml (vain admin paasee muokkaamaan)
+  const kb = $('kampanjaBoksi');
+  if (ASETUKSET.kampanjaPaalla && ASETUKSET.kampanjaHtml) {
+    kb.innerHTML = ASETUKSET.kampanjaHtml;
+    kb.classList.remove('piilotettu');
+  } else {
+    kb.classList.add('piilotettu');
+  }
   const miitit = tilattavissaOlevatMiitit(ASETUKSET.miitit);
   if (miitit.length) {
     const MIITTI_NAKYVIN = 4;

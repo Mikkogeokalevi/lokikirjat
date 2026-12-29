@@ -534,6 +534,15 @@
             <div class="huom" style="margin-top:4px">Kun kauppa on kiinni (rasti pois) ja tässä on tekstiä, kävijät näkevät tämän viestisi etusivulla "avautuu pian" -näkymän sijaan — sopii esim. lomatauolle. Voit kirjoittaa viestin valmiiksi etukäteen: se näkyy vain kun kauppa on kiinni. Tyhjä kenttä = tavallinen avautuu pian -näkymä.</div>
           </div>
         </div>
+        <div style="background:#eef6ff;border:2px solid #7aa8d8;border-radius:10px;padding:12px 16px;margin-bottom:16px">
+          <label style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem">
+            <input type="checkbox" id="asetusKampanjaPaalla" style="width:20px;height:20px"> Kampanjaboksi näkyvissä kaupan etusivulla
+          </label>
+          <div class="huom" style="margin-top:4px">Etusivun ylälaitaan ilmestyy huomioboksi (bannerin alle, ennen tuotteita) — esim. uuden tuotteen tai paperin lanseeraus, sesonkikampanja. Tekstiin voi käyttää html:ää kuten tuotteiden esitysteksteissä (esim. <code>&lt;strong&gt;</code>, <code>&lt;em&gt;</code>, <code>&lt;a&gt;</code>). Sammuta rastista kun kampanja on ohi — teksti säilyy valmiina seuraavaan.</div>
+          <div style="margin-top:10px">
+            <textarea id="asetusKampanjaHtml" rows="3" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:8px;border:1px solid #7aa8d8" placeholder="esim. <strong>UUTUUS: Rite in the Rain -vedenkestävä paperi!</strong> Lokivihkot jotka selviävät sateesta — valitse paperilaaduksi tuotesivulla."></textarea>
+          </div>
+        </div>
         <div class="kulu-lomake">
           <div class="levea">
             <label for="asetusEmail">Tilauspostien osoite</label>
@@ -3186,6 +3195,8 @@ async function lataaAsetuksetNakyviin() {
   $('asetusLogoKaytossa').checked = d0.logoKaytossa !== false;
   $('asetusKauppaAuki').checked = d0.kauppaAuki === true;
   $('asetusTaukoViesti').value = d0.taukoViesti || '';
+  $('asetusKampanjaPaalla').checked = d0.kampanjaPaalla === true;
+  $('asetusKampanjaHtml').value = d0.kampanjaHtml || '';
   $('asetusEmailjsService').value = d0.emailjsServiceId || '';
   $('asetusEmailjsTemplate').value = d0.emailjsTemplateId || '';
   $('asetusEmailjsKey').value = d0.emailjsPublicKey || '';
@@ -3209,6 +3220,8 @@ async function lataaAsetuksetNakyviin() {
     $('asetusLogoKaytossa').checked = d.logoKaytossa !== false;
     $('asetusKauppaAuki').checked = d.kauppaAuki === true;
     $('asetusTaukoViesti').value = d.taukoViesti || '';
+    $('asetusKampanjaPaalla').checked = d.kampanjaPaalla === true;
+    $('asetusKampanjaHtml').value = d.kampanjaHtml || '';
     $('asetusEmailjsService').value = d.emailjsServiceId || '';
     $('asetusEmailjsTemplate').value = d.emailjsTemplateId || '';
     $('asetusEmailjsKey').value = d.emailjsPublicKey || '';
@@ -3623,6 +3636,7 @@ function lisaaPaperiRivi(p = {}) {
   div.innerHTML = `<div class="pr-yla">
       <input type="text" class="paperi-nimi" value="${String(nimi).replace(/"/g, '&quot;')}" placeholder="paperin nimi — esim. paksumpi laserpaperi">
       <label class="pr-nakyvyys" title="Ota rasti pois kun laatua ei ole varastossa — se piilotetaan tilauslomakkeelta mutta pysyy asetuksissa"><input type="checkbox" class="paperi-nakyvissa"${nakyvissa ? ' checked' : ''}> näkyy</label>
+      <label class="pr-nakyvyys" title="Oranssi UUTUUS-lippu paperivalitsimiin — ota pois kun laatu ei enää ole uusi"><input type="checkbox" class="paperi-uutuus"${p.uutuus ? ' checked' : ''}> uutuus</label>
       <button type="button" class="poista-pieni">poista</button>
     </div>
     <div class="pr-ala">
@@ -3631,6 +3645,10 @@ function lisaaPaperiRivi(p = {}) {
       <span class="paperi-lippu"></span>
       <label class="pr-kentta pr-kuva" title="Tuotekuvan tiedostonimi kaupan kansiosta — näkyy asiakkaalle valinnan yhteydessä">tuotekuva<input type="text" class="paperi-kuva" value="${String(kuva).replace(/"/g, '&quot;')}" placeholder="kuva.jpg"></label>
       <label class="pr-kentta" title="Ennakkotilaus: jos erä on tilattu mutta ei vielä hyllyssä, syötä tulevan erän määrä saldoksi NYT ja aseta saapumispäivä tähän. Asiakas voi tilata heti — kauppa näyttää 'Tulossa varastoon d.m.yyyy' -lipun ja kuitissa kerrotaan että tilaus postitetaan paperin saavuttua. Päivän ohituttua lippu katoaa itsestään. HUOM: kun erä saapuu, ÄLÄ lisää saldoa uudelleen — se on jo kirjattuna!">tulossa ➜<input type="date" class="paperi-tulossa" value="${p.tulossaPvm || ''}" style="width:132px"></label>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:.82rem;color:#666">
+      <span title="Lyhyt myyntikuvaus — näkyy hinnaston Paperilaadut-osiossa ja tuotesivun paperivalitsimessa">kuvaus:</span>
+      <input type="text" class="paperi-kuvaus" value="${String(p.kuvaus || '').replace(/"/g, '&quot;')}" placeholder="esim. vedenkestävä — selviää sateesta ja kosteista kätköistä" style="flex:1;padding:3px 6px">
     </div>
     ${`<div class="pr-omat" style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:.82rem;color:#666">
       <span>omat tulostukset:</span>
@@ -3699,6 +3717,9 @@ function haePaperit() {
     if (!d.querySelector('.paperi-nakyvissa').checked) rivi.piilossa = true;
     const tulossa = (d.querySelector('.paperi-tulossa') || {}).value || '';
     if (tulossa) rivi.tulossaPvm = tulossa;
+    if (d.querySelector('.paperi-uutuus').checked) rivi.uutuus = true;
+    const kuvaus = d.querySelector('.paperi-kuvaus').value.trim();
+    if (kuvaus) rivi.kuvaus = kuvaus;
     return rivi;
   }).filter(p => p.nimi);
 }
@@ -3802,6 +3823,8 @@ $('asetusTallenna').addEventListener('click', async () => {
       mobilepayNumero: $('asetusMpNumero').value.trim(),
       kauppaAuki: $('asetusKauppaAuki').checked,
       taukoViesti: $('asetusTaukoViesti').value.trim(),
+      kampanjaPaalla: $('asetusKampanjaPaalla').checked,
+      kampanjaHtml: $('asetusKampanjaHtml').value.trim(),
       emailjsServiceId: $('asetusEmailjsService').value.trim(),
       emailjsTemplateId: $('asetusEmailjsTemplate').value.trim(),
       emailjsPublicKey: $('asetusEmailjsKey').value.trim(),
@@ -3818,6 +3841,8 @@ $('asetusTallenna').addEventListener('click', async () => {
       kateinenSallittu: $('asetusKateinenKaytossa').checked,
       kauppaAuki: $('asetusKauppaAuki').checked,
       taukoViesti: $('asetusTaukoViesti').value.trim(),
+      kampanjaPaalla: $('asetusKampanjaPaalla').checked,
+      kampanjaHtml: $('asetusKampanjaHtml').value.trim(),
       emailjsServiceId: $('asetusEmailjsService').value.trim(),
       emailjsTemplateId: $('asetusEmailjsTemplate').value.trim(),
       emailjsPublicKey: $('asetusEmailjsKey').value.trim(),

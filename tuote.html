@@ -90,6 +90,8 @@
   .saldo-lippu.hyvin-vahan { background: #fbe0e0; color: #a02020; }
   .saldo-lippu.loppu { background: #eee; color: #666; }
   .saldo-lippu.tulossa { background: #dbeafe; color: #1e40af; }
+  .saldo-lippu.uutuus { background: #ffedd5; color: #c2410c; }
+  .paperi-kuvaus-txt { display: block; font-size: .78rem; color: var(--harmaa, #666); font-weight: 400; margin-top: 1px; }
   .paperi-tulossa-txt { display: block; font-size: .76rem; color: #1e40af; font-weight: 400; margin-top: 1px; }
   .piilotettu { display: none !important; }
 
@@ -239,6 +241,10 @@ import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, eraHinta,
          FONTTI_VALINNAT, fonttiValinta, fonttiFontfaceCss, osaYksikko, hintaYksikko, alkaenPrefix, tyyppiPaperiKulut, tuotePaperiKulut } from './kauppa-yhteinen.js';
 kirjaaKaynti('tuote:' + (new URLSearchParams(location.search).get('t') || '?'));
 
+function esc(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 
 const ASETUKSET = {
   email: 'mikkogeokalevi@gmail.com',
@@ -348,8 +354,10 @@ function piirraPaperiValinnat() {
     const saldo = saldoObj ? `<span class="saldo-lippu ${saldoObj.luokka}">${saldoObj.teksti}</span>` : '';
     const kuva = p.kuva ? `<img class="paperi-rivikuva" src="${String(p.kuva).replace(/"/g, '&quot;')}" alt="" loading="lazy" onerror="this.remove()">` : '';
     const tulossaHuom = saldoObj && saldoObj.tulossaPvm ? `<span class="paperi-tulossa-txt">ennakkotilaus — valmistuu ja postitetaan paperin saavuttua</span>` : '';
+    const uutuus = p.uutuus ? '<span class="saldo-lippu uutuus">UUTUUS</span>' : '';
+    const kuvausTxt = p.kuvaus ? `<span class="paperi-kuvaus-txt">${esc(p.kuvaus)}</span>` : '';
     return `<label><input type="radio" name="paperityyppi" value="${p.nimi.replace(/"/g, '&quot;')}"${i === 0 ? ' checked' : ''}>
-      <span>${p.nimi}${lisa ? ` (+${EUR.format(lisa)}${hintaYksikko(tuote.tyyppi)})` : ''}${saldo}${tulossaHuom}</span>${kuva}</label>`;
+      <span>${p.nimi}${lisa ? ` (+${EUR.format(lisa)}${hintaYksikko(tuote.tyyppi)})` : ''} ${uutuus}${saldo}${tulossaHuom}${kuvausTxt}</span>${kuva}</label>`;
   }).join('');
   $('paperiValinnat').innerHTML = html;
   $('paperiValinnat').querySelectorAll('input[name=paperityyppi]').forEach(r =>
