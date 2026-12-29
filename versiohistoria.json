@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.83.2",
+    "pvm": "29.12.2026",
+    "kuvaus": "Kampanjaboksin tyylit puuttuivat kokonaan — boksi näkyi pelkkänä tekstinä. Nyt oranssi huomiolaatikko UUTUUS-lippujen sävyissä"
+  },
+  {
     "versio": "1.83.1",
     "pvm": "29.12.2026",
     "kuvaus": "Kielikorjaus: ennakkotilaustekstit ja maksuohjeet yhtenäiseen muotoon \"valmistetaan ja postitetaan\" (oli sekamuoto \"valmistuu ja postitetaan\")"

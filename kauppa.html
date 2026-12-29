@@ -100,6 +100,18 @@
   input[type=color] { width: 56px; height: 38px; padding: 2px; border: 1px solid var(--raja); border-radius: 8px; background: #fff; vertical-align: middle; cursor: pointer; }
   .vari-rivi { display: flex; align-items: center; gap: 10px; }
   .piilotettu { display: none !important; }
+  /* kampanjaboksi — huomiovärinen laatikko etusivun ylälaitaan. oranssi sävy
+     yhdistyy visuaalisesti UUTUUS-lippuihin (#ffedd5/#c2410c) ja erottuu
+     sivuston vihreä/harmaa-perusasteikosta */
+  .kampanja-boksi {
+    background: linear-gradient(135deg, #fff7ed, #ffedd5);
+    border: 2px solid #f97316; border-radius: 10px;
+    padding: 14px 18px; margin-bottom: 16px;
+    text-align: center; font-size: 1.02rem; line-height: 1.5;
+    color: #7c2d12; box-shadow: 0 2px 8px rgba(0,0,0,.10);
+  }
+  .kampanja-boksi strong { color: #c2410c; }
+  .kampanja-boksi a { color: var(--vihrea); font-weight: 700; }
   .osoite-ruudukko { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .osoite-ruudukko .levea { grid-column: 1 / -1; }
 
