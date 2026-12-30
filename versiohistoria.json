@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.86.2",
+    "pvm": "30.12.2026",
+    "kuvaus": "Kaupan otsikointi uusittu: pääotsikoksi koko myyntivaltti \"Lokivihkot ja lokipaperit yksilöityinä omalla nimimerkilläsi\" — aiemmin h1 ja tagline sanoivat molemmat \"omalla nimimerkilläsi\" (tupla). Tagline kertoo nyt käsintehdystä geokätkölökeistä + logo-optiosta. og-/twitter-jakotekstit ja meta-kuvaukset laajennettu kattamaan koko tuotevalikoima (oli pelkkä vihko)"
+  },
+  {
     "versio": "1.86",
     "pvm": "30.12.2026",
     "kuvaus": "Hintaerittely adminin tilauskorttiin: erät riveittäin + postikulut + alennus + paperilisien summa — erien hinnat ja postikulut tallentuvat nyt tilaukseen tilaushetkellä (osa.hinta, tilaus.postikulut), vanhoille tilauksille laskenta-arvio ja poikkeamahuomautus jos nykyhinnat poikkeavat"
