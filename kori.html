@@ -1102,6 +1102,9 @@ $('tilauslomake').addEventListener('submit', async ev => {
       paperi: eraKayttaaPaperia(era) ? (eraPaperi(era).nimi || null) : null,
     };
     if (Number(era.summa) > 0) osaX.summa = Number(era.summa);
+    // tilaushetken hinta tallentuu erään — adminin hintaerittely ja raportit eivät
+    // riipu myöhemmistä hintojen muutoksista (eraHinta: {perus,paperiLisa,logoLisa,yksilo,summa})
+    osaX.hinta = eraHintaAsetuksilla(era);
     const pa = (t && Number(t.paperiArkit)) || Number(era.paperiArkit) || tyyppiPaperiKulut(osaX.tyyppi);
     if (pa > 1) osaX.paperiArkit = pa;
     if (era.fontti && era.fontti !== 'perus') osaX.fontti = era.fontti;
@@ -1129,6 +1132,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
     maksutapa: document.querySelector('input[name=maksutapa]:checked').value,
     lisatiedot: $('lisatiedot').value.trim(),
     summa: hinta.summa,
+    postikulut: hinta.postit,
     alennuskoodi: hinta.aleKoodi || null,
     alennusProsentti: hinta.aleProsentti || 0,
     alennusEuro: hinta.aleEuro || 0,

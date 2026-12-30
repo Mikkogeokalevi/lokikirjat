@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.86",
+    "pvm": "30.12.2026",
+    "kuvaus": "Hintaerittely adminin tilauskorttiin: erät riveittäin + postikulut + alennus + paperilisien summa — erien hinnat ja postikulut tallentuvat nyt tilaukseen tilaushetkellä (osa.hinta, tilaus.postikulut), vanhoille tilauksille laskenta-arvio ja poikkeamahuomautus jos nykyhinnat poikkeavat"
+  },
+  {
     "versio": "1.85",
     "pvm": "29.12.2026",
     "kuvaus": "Varmuuskopio-nappi adminin Asetukset-valilehteen: lataa kaikki 7 kokoelmaa (tilaukset/asetukset/koodit/varasto/kaynnit/kaynnit_pv/kulut) yhdeksi ihmisluettavaksi JSON-tiedostoksi — timestampit ISO-muodossa, dokumentti-id _id-kentässä"

@@ -758,7 +758,7 @@
 </div>
 
 <script type="module">
-import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, tyyppiPaperiKulut, tuotePaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta, FONTTI_VALINNAT, osaYksikko, eraHinta, toimitustapaTeksti, tulevatMiitit, miittiPvmSuomeksi, parseKoordinaatit, koordinaatitDDM, luoViite } from './kauppa-yhteinen.js';
+import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, tyyppiPaperiKulut, tuotePaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta, FONTTI_VALINNAT, osaYksikko, eraHinta, eraRivitTeksti, toimitustapaTeksti, tulevatMiitit, miittiPvmSuomeksi, parseKoordinaatit, koordinaatitDDM, luoViite } from './kauppa-yhteinen.js';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
@@ -2628,6 +2628,11 @@ $('mTallenna').addEventListener('click', async () => {
   if ($('mTapaaminenOsio').style.display !== 'none') {
     muutos.tapaaminenTiedot = $('mTapaaminen').value.trim();
   }
+  // osien tallennetut hinnat uusitaan muokkauksessa — muuten erittely näyttäisi
+  // vanhoja määriä (v1.86). Laskee nykyhinnoilla samoin kuin tilaushetkellä.
+  if (Array.isArray(muutos.osat)) {
+    muutos.osat = muutos.osat.map(o => ({ ...o, hinta: osaHintaObjekti(tilausNyt, o) }));
+  }
   await updateDoc(doc(db, 'tilaukset', muokattavaId), muutos);
   $('muokkausTausta').style.display = 'none';
   muokattavaId = null;
@@ -2831,6 +2836,7 @@ function piirraTilaukset() {
         <button class="viesti-nappi vt-nappi" data-id="${t.id}">vihkotiedostot</button>
       </div>
       ${tunnusRivi}
+      ${hintaerittelyHtml(t)}
       <div class="tilaus-summa">${EUR.format(t.summa || 0)}${maksuVaroitus}</div>
       <div class="tilanapit">
         <span class="tila-nyky">${{ peruttu: "peruttu", luovutettu: "luovutettu", postitettu: "postitettu", valmistunut: "vihkot valmiit", maksettu: "maksettu", uusi: "uusi" }[tila]}</span>
@@ -2839,6 +2845,53 @@ function piirraTilaukset() {
         <button data-id="${t.id}" class="poista">poista</button>
       </div>
     </div>`;
+  }
+
+  /* --- Hintaerittely tilauskorttiin (v1.86) ---
+     Tallennettu osa.hinta on ensisijainen (tilaushetken hinta) — vanhoille tilauksille
+     fallback nykyhintalaskentaan. Poikkeama tilauksen summasta naytetaan erikseen,
+     koska se kertoo hintojen muuttumisesta tai tilausrivien muokkauksesta. */
+  function osaHintaObjekti(t, osa) {
+    const tuote = haeTuote(asetuksetData.tuotteet || [], osa.tunnus);
+    const pnimi = osaPaperiNimi(osa, t);
+    const p = (asetuksetData.paperit || []).find(x => x.nimi === pnimi);
+    const kayttaa = tyyppiKayttaaPaperia(osa.tyyppi || 'vihko');
+    const kerroin = tuotePaperiKulut(tuote) || Number(osa.paperiArkit) || tyyppiPaperiKulut(osa.tyyppi);
+    const pl = kayttaa && p ? (Number(p.lisahinta) || 0) * kerroin : 0;
+    return eraHinta(osa, tuote, pl, Number(asetuksetData.logoLisahinta) || 0);
+  }
+  function hintaerittelyHtml(t) {
+    const tuotteet = (asetuksetData && asetuksetData.tuotteet) || [];
+    let tuotteetYht = 0, arvio = false, paperiLisaYht = 0;
+    const rivit = tilausOsat(t).map(osa => {
+      const tallennettu = osa.hinta && typeof osa.hinta.summa === 'number';
+      const h = tallennettu ? osa.hinta : osaHintaObjekti(t, osa);
+      if (!tallennettu) arvio = true;
+      tuotteetYht += h.summa;
+      paperiLisaYht += (Number(h.paperiLisa) || 0) * (Number(osa.maara) || 0);
+      return '<tr><td>' + esc(osaNimi(osa, tuotteet)) + ' — ' + esc(eraRivitTeksti(osa)) + '</td>' +
+        '<td style="text-align:right;white-space:nowrap;padding-left:8px">' + EUR.format(h.summa) + '</td></tr>';
+    }).join('');
+    const postiTall = Number(t.postikulut) > 0;
+    const posti = postiTall ? Number(t.postikulut) : (t.toimitustapa === 'postitus' ? (Number(asetuksetData.postikulut) || 0) : 0);
+    if (posti && !postiTall) arvio = true;
+    const valisumma = tuotteetYht + posti;
+    let aleEuro = Number(t.alennusEuro) || 0;
+    if (!aleEuro && Number(t.alennusProsentti)) { aleEuro = Math.round(valisumma * Number(t.alennusProsentti)) / 100; arvio = true; }
+    const laskennallinen = Math.max(0, Math.round((valisumma - aleEuro) * 100) / 100);
+    const toteutunut = Number(t.summa) || 0;
+    const poikkeama = Math.abs(laskennallinen - toteutunut) > 0.011;
+    const postiRivi = posti ? '<tr><td>Postikulut</td><td style="text-align:right;white-space:nowrap;padding-left:8px">' + EUR.format(posti) + '</td></tr>' : '';
+    const aleRivi = aleEuro ? '<tr><td>Alennus' + (t.alennuskoodi ? ' (' + esc(t.alennuskoodi) + ')' : '') + '</td><td style="text-align:right;white-space:nowrap;padding-left:8px">−' + EUR.format(aleEuro) + '</td></tr>' : '';
+    const paperiHuom = paperiLisaYht ? '<div style="font-size:.72rem;color:var(--harmaa);margin-top:3px">erien hintoihin sisältyy paperilisät yhteensä ' + EUR.format(Math.round(paperiLisaYht * 100) / 100) + '</div>' : '';
+    const poikkeamaHuom = poikkeama
+      ? '<div style="font-size:.72rem;color:#a06000;margin-top:3px">⚠ erittely nykyhinnoilla (' + EUR.format(laskennallinen) + ') poikkeaa tilauksen summasta — hinnat muuttuneet tai tilausta muokattu jälkikäteen</div>'
+      : '';
+    return '<div style="border:1px solid var(--raja,#ddd);border-radius:6px;padding:7px 10px;margin:8px 0;background:#fafaf7">' +
+      '<table style="width:100%;border-collapse:collapse;font-size:.8rem">' + rivit + postiRivi + aleRivi +
+      '<tr><td style="border-top:1px solid var(--raja,#ddd);padding-top:4px"><strong>Yhteensä</strong></td>' +
+      '<td style="border-top:1px solid var(--raja,#ddd);padding-top:4px;text-align:right;white-space:nowrap;padding-left:8px"><strong>' + EUR.format(toteutunut) + '</strong></td></tr>' +
+      '</table>' + paperiHuom + poikkeamaHuom + '</div>';
   }
 
   function piirraLista(lista, kohdeId, tyhjaTeksti, hakuId) {
