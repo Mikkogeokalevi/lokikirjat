@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.87",
+    "pvm": "30.12.2026",
+    "kuvaus": "Tuotannon rivikohtainen tehty-seuranta: jokaisen nimimerkkirivin (ja lahjakortin) edessä rasti \"tehty\" — voi valmistaa osan tilauksesta (esim. normaalipaperiset) ja merkitä valmiiksi kun loput odottavat RitR-paperia. Tila tallentuu tilaukseen (tehdy-objekti, avaimet osa_rivi-indeksejä), tehdyt rivit ja kokonaan valmiit erät hämärtyvät visuaalisesti. Huom: jos tilausta muokataan rakenteellisesti (eriä lisätään/poistetaan), rastien kohdistus voi siirtyä — korjaa tarvittaessa rastit uudelleen"
+  },
+  {
     "versio": "1.86.2",
     "pvm": "30.12.2026",
     "kuvaus": "Kaupan otsikointi uusittu: pääotsikoksi koko myyntivaltti \"Lokivihkot ja lokipaperit yksilöityinä omalla nimimerkilläsi\" — aiemmin h1 ja tagline sanoivat molemmat \"omalla nimimerkilläsi\" (tupla). Tagline kertoo nyt käsintehdystä geokätkölökeistä + logo-optiosta. og-/twitter-jakotekstit ja meta-kuvaukset laajennettu kattamaan koko tuotevalikoima (oli pelkkä vihko)"

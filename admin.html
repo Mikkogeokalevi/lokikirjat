@@ -63,6 +63,10 @@
   .tv-lohko { background: #eef7f0; border: 1px solid #cbe3d2; border-radius: 8px; padding: 9px 12px; margin: 8px 0; }
   .tv-otsikko { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--vihrea-tumma); margin-bottom: 4px; }
   .tv-rivi { display: flex; justify-content: space-between; font-weight: 700; font-size: .98rem; padding: 1px 0; }
+  .tehdy-rasti { width: 16px; height: 16px; accent-color: var(--vihrea); cursor: pointer; vertical-align: -3px; margin-right: 5px; flex-shrink: 0; }
+  .tv-rivi-tehty { opacity: .45; }
+  .tv-osa-tehty { opacity: .55; }
+  .tv-osa { border-radius: 4px; }
   .tv-yht { font-size: .82rem; color: var(--harmaa); margin-top: 4px; border-top: 1px solid #cbe3d2; padding-top: 4px; }
   .osoite-lohko { background: #fff; border: 1px solid var(--raja); border-radius: 8px; padding: 9px 12px; margin: 8px 0; position: relative; }
   .osoite-rivit { font-size: .95rem; line-height: 1.5; white-space: pre-line; user-select: all; }
@@ -763,7 +767,7 @@ import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TU
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, getDoc, getDocs, limit, Timestamp, runTransaction, writeBatch }
+import { getFirestore, collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, setDoc, getDoc, getDocs, limit, Timestamp, runTransaction, writeBatch, deleteField }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 // Sama projekti kuin tilaussivulla
@@ -2687,26 +2691,32 @@ function piirraTilaukset() {
     // per-osa tuotantonakyma — osa = yksi koriera (tuote + nimimerkit + kansi)
     const tuotteetKorttiin = (asetuksetData && asetuksetData.tuotteet) || [];
     const osatKorttiin = tilausOsat(t);
-    const vihkoRivit = osatKorttiin.map(osa => {
+    const vihkoRivit = osatKorttiin.map((osa, oi) => {
       const osanNimi = osaNimi(osa, tuotteetKorttiin);
       const osanTyyppi = osaTyyppi(osa, tuotteetKorttiin);
       if (!tyyppiKayttaaPaperia(osanTyyppi)) {
         // paperiton erä (lahjakortti tms.) — sama rakenne kuin muilla erillä:
         // otsikko + arvo/määrä-rivi + lahjatiedot erän yhteydessä (keltaisella koska manuaalista työtä)
         const arvoT = Number(osa.summa) > 0 ? `arvo ${EUR.format(osa.summa)}` : 'lahjakortti';
-        const riviT = `<div class="tv-rivi"><span>${esc(arvoT)}</span><span>${osa.maara} kpl</span></div>`;
+        const lkA = oi + '_0', lkT = !!(t.tehdy && t.tehdy[lkA]);
+        const riviT = `<div class="tv-rivi${lkT ? ' tv-rivi-tehty' : ''}"><span><input type="checkbox" class="tehdy-rasti" data-id="${t.id}" data-avain="${lkA}"${lkT ? ' checked' : ''}>${esc(arvoT)}</span><span>${osa.maara} kpl</span></div>`;
         const lahjaT = (t.lahjaKenelle || t.lahjaKenelta)
           ? `<div style="font-size:.8rem;background:#fdf6e0;padding:3px 6px;border-radius:4px;margin-top:2px"><strong>Kenelle:</strong> ${esc(t.lahjaKenelle || '—')} &nbsp;·&nbsp; <strong>keneltä:</strong> ${esc(t.lahjaKenelta || '—')}</div>`
           : '';
-        return `<div style="font-size:.8rem;font-weight:700;color:var(--vihrea-tumma);margin-top:5px">${esc(osanNimi)} — käsitellään käsin (ei tulostustiedostoa)</div>${riviT}${lahjaT}`;
+        return `<div class="tv-osa${lkT ? ' tv-osa-tehty' : ''}" style="font-size:.8rem;font-weight:700;color:var(--vihrea-tumma);margin-top:5px">${esc(osanNimi)} — käsitellään käsin (ei tulostustiedostoa)</div>${riviT}${lahjaT}`;
       }
       const kansiT = osa.kansityyppi === 'logo' ? 'logokansi — ' + (t.logoTiedot || 'kuva tulossa') : 'tekstikansi';
       // paperi eräkohtaisesti — vanhoissa tilauksissa tilauksen yhteinen, muuten oletus
       const paperiNimi = osaPaperiNimi(osa, t) || 'normaali paperi';
       const paperiT = ` · <span style="color:#7a4a00">${esc(paperiNimi)}</span>`;
       const fonttiT = ` · <span style="color:#5b2d8e">fontti: ${esc(fonttiValinta(osa.fontti || 'perus').nimi)}</span>`;
-      const nimet = osa.rivit.map(r => `<div class="tv-rivi"><span>${esc(r.nimimerkki)}${r.malli ? ' (' + esc(r.malli) + ')' : ''}</span><span>${r.maara} kpl</span></div>`).join('');
-      return `<div style="font-size:.8rem;font-weight:700;color:var(--vihrea-tumma);margin-top:5px">${esc(osanNimi)} — ${esc(kansiT)}${paperiT}${fonttiT}</div>${nimet}`;
+      const nimet = osa.rivit.map((r, ri) => {
+        const avain = oi + '_' + ri;
+        const tehtyR = !!(t.tehdy && t.tehdy[avain]);
+        return `<div class="tv-rivi${tehtyR ? ' tv-rivi-tehty' : ''}"><span><input type="checkbox" class="tehdy-rasti" data-id="${t.id}" data-avain="${avain}"${tehtyR ? ' checked' : ''}>${esc(r.nimimerkki)}${r.malli ? ' (' + esc(r.malli) + ')' : ''}</span><span>${r.maara} kpl</span></div>`;
+      }).join('');
+      const kaikkiTehty = osa.rivit.length > 0 && osa.rivit.every((r2, ri2) => t.tehdy && t.tehdy[oi + '_' + ri2]);
+      return `<div class="tv-osa${kaikkiTehty ? ' tv-osa-tehty' : ''}" style="font-size:.8rem;font-weight:700;color:var(--vihrea-tumma);margin-top:5px">${esc(osanNimi)} — ${esc(kansiT)}${paperiT}${fonttiT}</div>${nimet}`;
     }).join('');
     // kokonaismaara: tilauksen kentasta tai osista laskettuna (varmistus muokatuille/vanhoille)
     const kokonaisMaara = t.maara || osatKorttiin.reduce((yht, osa) =>
@@ -3015,6 +3025,18 @@ function piirraTilaukset() {
       b.textContent = 'ok!';
       setTimeout(() => { b.textContent = b.dataset.resetText; }, 1200);
     } catch (e) { b.textContent = 'valitse'; }
+  }));
+  // tuotannon tehty-rastit (v1.87) — piste-notaatiolla vain yksi avain kirjoitetaan,
+  // joten peräkkäiset rastitukset eivät korvaa toisiaan vaikka snapshot ei ehtisikään välissä
+  document.querySelectorAll('.tehdy-rasti').forEach(b => b.addEventListener('change', async () => {
+    const muutosT = {};
+    muutosT['tehdy.' + b.dataset.avain] = b.checked ? true : deleteField();
+    try {
+      await updateDoc(doc(db, 'tilaukset', b.dataset.id), muutosT);
+    } catch (e) {
+      console.warn('tehdy-tallennus epäonnistui', e);
+      b.checked = !b.checked;
+    }
   }));
 }
 
