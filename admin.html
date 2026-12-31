@@ -4049,6 +4049,14 @@ function piirraKulut() {
     $('kulutLista').innerHTML = '<div class="lataus">Ei kuluja vielä.</div>';
     return;
   }
+  const kuluYht = kulut.reduce((a, k) => a + (k.summa || 0), 0);
+  // vuosierittely — kirjanpito-lista ei ole vuosirajattu, joten summa eritellaan vuosittain
+  const perVuosi = {};
+  kulut.forEach(k => { if (k.pvm) { const v = k.pvm.slice(0, 4); perVuosi[v] = (perVuosi[v] || 0) + (k.summa || 0); } });
+  const vuodetJ = Object.keys(perVuosi).sort();
+  const kuluSummaTeksti = vuodetJ.length > 1
+    ? vuodetJ.map(v => v + ': ' + EUR.format(perVuosi[v])).join(' · ') + ' — yhteensä ' + EUR.format(kuluYht)
+    : EUR.format(kuluYht);
   $('kulutLista').innerHTML = `<table class="kirjanpito"><thead>
     <tr><th>Pvm</th><th>Kategoria</th><th>Selitys</th><th style="text-align:right">Summa</th><th></th></tr></thead>
     <tbody>${kulut.map(k => {
@@ -4066,7 +4074,7 @@ function piirraKulut() {
         <td class="summa kulu">${EUR.format(k.summa)}</td>
         <td style="white-space:nowrap"><button class="muokkaa-pieni km-muokkaa" data-id="${k.id}">muokkaa</button><button class="poista-pieni" data-id="${k.id}">poista</button></td>
       </tr>`;
-    }).join('')}</tbody></table>`;
+    }).join('')}<tr class="yhteensa-rivi"><td colspan="3">Kulut yhteensä</td><td class="summa kulu">${kuluSummaTeksti}</td><td></td></tr></tbody></table>`;
 
   document.querySelectorAll('#kulutLista .poista-pieni:not(.km-peruuta)').forEach(b => b.addEventListener('click', async () => {
     if (confirm('Poistetaanko kulu?')) await deleteDoc(doc(db, 'kulut', b.dataset.id));
