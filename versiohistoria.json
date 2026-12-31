@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.89",
+    "pvm": "31.12.2026",
+    "kuvaus": "vt-generoinnin upotettu tilaa-QR (QR_TILAA_U admin.html) uusittu ohjaamaan lokivihkot.fi-domainiin — vakio oli base64-kopio joka ei seurannut tiedostokorvauksia. Samassa tilaa_qr.png-tiedostot uusittu kaikissa kopioissa (kuvat/, tilaussivu/kuvat/, kuori/) + mainos-flyerin SVG + painomateriaalien tekstiosoitteet (pakettibanneri, kuori, lahjakortti). Uusi QR harvempi (29 mod) = helpompi skannata. Vanhat painetut QR:t toimivat edelleen redirectin kautta"
+  },
+  {
     "versio": "1.88",
     "pvm": "31.12.2026",
     "kuvaus": "Custom domain lokivihkot.fi: kaikki canonical/og/sitemap/robots-osoitteet, asiakasmeilien allekirjoitukset, kuittien footterit ja kirjanpitoraportin yhteystiedot uuteen domainiin — /lokikirjat-polkupääte katoaa koska projektisivu tarjoillaan domainin juuressa. Kävijälähteen sisäinen-tunnistus tunnistaa molemmat domainit siirtymävaiheessa. CNAME-tiedosto repossa (pakollinen koska force-push). Vanhat github.io-osoitteet ohjaavat automaattisesti — painetut QR-koodit toimivat edelleen"
