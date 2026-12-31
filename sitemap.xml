@@ -1,47 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://mikkogeokalevi.github.io/lokikirjat/</loc>
+    <loc>https://lokivihkot.fi/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://mikkogeokalevi.github.io/lokikirjat/kauppa.html</loc>
+    <loc>https://lokivihkot.fi/kauppa.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://mikkogeokalevi.github.io/lokikirjat/tuote.html?t=vihko</loc>
+    <loc>https://lokivihkot.fi/tuote.html?t=vihko</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://mikkogeokalevi.github.io/lokikirjat/tuote.html?t=mikrovihko</loc>
+    <loc>https://lokivihkot.fi/tuote.html?t=mikrovihko</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://mikkogeokalevi.github.io/lokikirjat/tuote.html?t=bisonvihko</loc>
+    <loc>https://lokivihkot.fi/tuote.html?t=bisonvihko</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://mikkogeokalevi.github.io/lokikirjat/tuote.html?t=rullavihko</loc>
+    <loc>https://lokivihkot.fi/tuote.html?t=rullavihko</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://mikkogeokalevi.github.io/lokikirjat/tuote.html?t=lokipaperi</loc>
+    <loc>https://lokivihkot.fi/tuote.html?t=lokipaperi</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://mikkogeokalevi.github.io/lokikirjat/tuote.html?t=pakasterasiavihko</loc>
+    <loc>https://lokivihkot.fi/tuote.html?t=pakasterasiavihko</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://mikkogeokalevi.github.io/lokikirjat/tuote.html?t=lahjakortti</loc>
+    <loc>https://lokivihkot.fi/tuote.html?t=lahjakortti</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>

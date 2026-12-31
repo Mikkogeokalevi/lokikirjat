@@ -867,7 +867,7 @@ function rakennaKuitti(tilaus, hinta) {
   }).join('\n');
   return [
     `TILAUKSEN KUITTI`,
-    `mikkokalevi — mikkogeokalevi.github.io/lokikirjat`,
+    `mikkokalevi — lokivihkot.fi`,
     `Tilaus tehty: ${nyt}`,
     ``,
     `VIITENUMERO: ${viiteNakyvin(tilaus.viite)}`,
@@ -922,7 +922,7 @@ async function lahetaEmail(tilaus, hinta, tallennusOk) {
   const rivit = [
     ...tallennusVaroitus,
     `UUSI TILAUS`,
-    `Lokivihkot / mikkokalevi — mikkogeokalevi.github.io/lokikirjat`,
+    `Lokivihkot / mikkokalevi — lokivihkot.fi`,
     `(Tämä on automaattinen ilmoitus verkkokaupan tilauksesta — vastaa tähän viestiin niin vastauksesi menee suoraan asiakkaalle.)`,
     ``,
     `VIITENUMERO: ${viiteNakyvin(tilaus.viite)}`,

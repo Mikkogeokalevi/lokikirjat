@@ -731,7 +731,7 @@ export function kirjaaKaynti(sivu) {
         let host = new URL(document.referrer).hostname.replace(/^www\./, '');
         // facebookin variantit yhteen — mobiili ja redirect-palvelut ovat samaa mainosliikennetta
         if (/(^|\.)facebook\.com$/.test(host)) host = 'facebook.com';
-        lahde = host.includes('mikkogeokalevi.github.io') ? 'sisäinen' : host;
+        lahde = (host.includes('mikkogeokalevi.github.io') || host.includes('lokivihkot.fi')) ? 'sisäinen' : host;
       } catch (e) { /* virheellinen referrer — jää suoraan */ }
     }
     // viive ja fire-and-forget — ei saa hidastaa sivun latautumista

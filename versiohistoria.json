@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.88",
+    "pvm": "31.12.2026",
+    "kuvaus": "Custom domain lokivihkot.fi: kaikki canonical/og/sitemap/robots-osoitteet, asiakasmeilien allekirjoitukset, kuittien footterit ja kirjanpitoraportin yhteystiedot uuteen domainiin — /lokikirjat-polkupääte katoaa koska projektisivu tarjoillaan domainin juuressa. Kävijälähteen sisäinen-tunnistus tunnistaa molemmat domainit siirtymävaiheessa. CNAME-tiedosto repossa (pakollinen koska force-push). Vanhat github.io-osoitteet ohjaavat automaattisesti — painetut QR-koodit toimivat edelleen"
+  },
+  {
     "versio": "1.87",
     "pvm": "30.12.2026",
     "kuvaus": "Tuotannon rivikohtainen tehty-seuranta: jokaisen nimimerkkirivin (ja lahjakortin) edessä rasti \"tehty\" — voi valmistaa osan tilauksesta (esim. normaalipaperiset) ja merkitä valmiiksi kun loput odottavat RitR-paperia. Tila tallentuu tilaukseen (tehdy-objekti, avaimet osa_rivi-indeksejä), tehdyt rivit ja kokonaan valmiit erät hämärtyvät visuaalisesti. Huom: jos tilausta muokataan rakenteellisesti (eriä lisätään/poistetaan), rastien kohdistus voi siirtyä — korjaa tarvittaessa rastit uudelleen"

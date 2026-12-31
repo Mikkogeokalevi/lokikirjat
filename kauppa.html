@@ -7,18 +7,18 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="description" content="Tilaa käsin tehdyt geokätkön lokivihkot ja lokipaperit omalla nimimerkilläsi painettuna — myös lahjakortit. Suomalainen pienyrittäjä.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://mikkogeokalevi.github.io/lokikirjat/kauppa.html">
+<meta property="og:url" content="https://lokivihkot.fi/kauppa.html">
 <meta property="og:title" content="Lokivihkot ja lokipaperit yksilöityinä omalla nimimerkilläsi">
 <meta property="og:description" content="Lokivihkoja, lokipapereita ja lahjakortteja käsin tehtyinä — nimimerkkisi painettuna jokaiseen tuotteeseen. Oiva lahja kätköilykaverille!">
-<meta property="og:image" content="https://mikkogeokalevi.github.io/lokikirjat/og-kuva.jpg">
+<meta property="og:image" content="https://lokivihkot.fi/og-kuva.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="fi_FI">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Lokivihkot ja lokipaperit yksilöityinä omalla nimimerkilläsi">
 <meta name="twitter:description" content="Lokivihkoja, lokipapereita ja lahjakortteja käsin tehtyinä — nimimerkkisi painettuna jokaiseen tuotteeseen. Oiva lahja kätköilykaverille!">
-<meta name="twitter:image" content="https://mikkogeokalevi.github.io/lokikirjat/og-kuva.jpg">
-<link rel="canonical" href="https://mikkogeokalevi.github.io/lokikirjat/kauppa.html">
+<meta name="twitter:image" content="https://lokivihkot.fi/og-kuva.jpg">
+<link rel="canonical" href="https://lokivihkot.fi/kauppa.html">
 <title>Lokivihko omalla nimimerkilläsi — mikkokalevi</title>
 <style>
   :root {
@@ -413,11 +413,11 @@ function paivitaJsonLd() {
     '@type': 'Product',
     name: t.nimi,
     description: t.lyhytKuvaus || t.nimi,
-    image: t.kuva ? (t.kuva.startsWith('http') ? t.kuva : 'https://mikkogeokalevi.github.io/lokikirjat/' + t.kuva) : undefined,
+    image: t.kuva ? (t.kuva.startsWith('http') ? t.kuva : 'https://lokivihkot.fi/' + t.kuva) : undefined,
     brand: { '@type': 'Brand', name: 'mikkokalevi' },
     offers: {
       '@type': 'Offer',
-      url: 'https://mikkogeokalevi.github.io/lokikirjat/tuote.html?t=' + encodeURIComponent(t.tunnus),
+      url: 'https://lokivihkot.fi/tuote.html?t=' + encodeURIComponent(t.tunnus),
       priceCurrency: 'EUR',
       price: (Number(t.hinta) || 0).toFixed(2),
       availability: 'https://schema.org/InStock'

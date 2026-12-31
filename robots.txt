@@ -5,4 +5,4 @@ Disallow: /kori.html
 Disallow: /geocache_log_tilaus.html
 Disallow: /geocache_lokipaperi.html
 
-Sitemap: https://mikkogeokalevi.github.io/lokikirjat/sitemap.xml
+Sitemap: https://lokivihkot.fi/sitemap.xml
