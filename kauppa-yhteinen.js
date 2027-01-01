@@ -726,22 +726,25 @@ export function kirjaaKaynti(sivu) {
     }
     const istunto = sessionStorage.getItem('kv-istunto');
     let lahde = 'suora';
-    // QR-kampanjatunniste painotuotteissa (?qr=lappu|vihko|mikro|bison|...) — voittaa referrin,
-    // koska QR-skannauksessa ei ole mielekasta refereria lainkaan. Tunniste siivotaan osoiterivilta
-    // lukemisen jalkeen: jakolinkit eivat silloin vaarista QR-tilastoja.
+    // Kampanjatunnisteet: ?qr=<tag> painotuotteiden QR-koodeissa, ?mainos=<tag> digitaalisissa
+    // mainoslinkeissa (esim. miittikirja-sovellus) — molemmat voittavat referrin koska ne ovat
+    // tarkempia ja apulinkkeja avatessa refereria ei valitu lainkaan. Tunniste siivotaan
+    // osoiterivilta lukemisen jalkeen: jakolinkit eivat silloin vaarista tilastoja.
     try {
-      const qrPrm = new URLSearchParams(location.search).get('qr');
-      if (qrPrm) {
-        const puhdas = qrPrm.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24);
-        if (puhdas) {
-          lahde = 'qr-' + puhdas;
-          try {
-            const sp = new URLSearchParams(location.search);
-            sp.delete('qr');
-            const q = sp.toString();
-            history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
-          } catch (e) { /* osoitteen siivous ei ole pakollinen */ }
-        }
+      const sp0 = new URLSearchParams(location.search);
+      for (const [avain, etuliite] of [['qr', 'qr-'], ['mainos', 'mainos-']]) {
+        const raaka = sp0.get(avain);
+        if (!raaka) continue;
+        const puhdas = raaka.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24);
+        if (!puhdas) continue;
+        lahde = etuliite + puhdas;
+        try {
+          sp0.delete('qr');
+          sp0.delete('mainos');
+          const q = sp0.toString();
+          history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+        } catch (e) { /* osoitteen siivous ei ole pakollinen */ }
+        break;
       }
     } catch (e) { /* URLSearchParams-virhe — jatketaan referrer-logiikkaan */ }
     if (lahde === 'suora' && document.referrer) {

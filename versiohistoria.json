@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.92",
+    "pvm": "1.1.2027",
+    "kuvaus": "Digitaalisten mainoslinkkien tunnisteparametri ?mainos=<tag> (esim. ?mainos=miittikirja miittikirja-sovelluksen mainokseen) — laskuri kirjaa lahteen muodossa mainos-<tag> erilleen QR-skannausten qr-<tag>-lahteista. Parametri siivotaan osoiterivilta kuten qr-parametrikin."
+  },
+  {
     "versio": "1.91",
     "pvm": "1.1.2027",
     "kuvaus": "QR-seuranta: kaikkien painotuotteiden QR-koodit kantavat nyt tunnisteparametrin (?qr=vihko/paperi/bison/mikro/lappu/kuori/banneri/lahja/flyer ym.) — kaynttilaskuri kirjaa lahteen muodossa qr-<tunniste> joten naahdan mika painotuote tuo kavijoita. Parametri siivotaan osoiterivilta lukemisen jalkeen ettei linkkien jakaminen vaarista tilastoja. vt-generointi upottaa tyyppikohtaisen QR:n (QR_TILAA_TYYPEITTAIN), tyokalupohjat/kuoret/lappuset/flyer viittaavat tunniste-PNG:hin."
