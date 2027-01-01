@@ -726,7 +726,25 @@ export function kirjaaKaynti(sivu) {
     }
     const istunto = sessionStorage.getItem('kv-istunto');
     let lahde = 'suora';
-    if (document.referrer) {
+    // QR-kampanjatunniste painotuotteissa (?qr=lappu|vihko|mikro|bison|...) — voittaa referrin,
+    // koska QR-skannauksessa ei ole mielekasta refereria lainkaan. Tunniste siivotaan osoiterivilta
+    // lukemisen jalkeen: jakolinkit eivat silloin vaarista QR-tilastoja.
+    try {
+      const qrPrm = new URLSearchParams(location.search).get('qr');
+      if (qrPrm) {
+        const puhdas = qrPrm.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24);
+        if (puhdas) {
+          lahde = 'qr-' + puhdas;
+          try {
+            const sp = new URLSearchParams(location.search);
+            sp.delete('qr');
+            const q = sp.toString();
+            history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+          } catch (e) { /* osoitteen siivous ei ole pakollinen */ }
+        }
+      }
+    } catch (e) { /* URLSearchParams-virhe — jatketaan referrer-logiikkaan */ }
+    if (lahde === 'suora' && document.referrer) {
       try {
         let host = new URL(document.referrer).hostname.replace(/^www\./, '');
         // facebookin variantit yhteen — mobiili ja redirect-palvelut ovat samaa mainosliikennetta
