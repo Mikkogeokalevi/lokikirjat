@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.94",
+    "pvm": "1.1.2027",
+    "kuvaus": "QR-seurannan lopullinen korjaus: v1.93:n query-valitys ei riittanyt koska laskuri siivosi parametrin SYNKRONISESTI ennen redirectia — location.search oli jo tyhja kun redirect suoritettiin. Nyt etusivu ei logaa ennen redirect-paatosta lainkaan: kaupan ollessa auki index on puhdas ohjaaja (ei turhaa etusivu-lokia, ei kaksoislaskentaa) ja parametri valittyy koskemattomana kauppa.html:ille. Attribution on nyt deterministinen — ei ajoitusriippuvuuksia."
+  },
+  {
     "versio": "1.93",
     "pvm": "1.1.2027",
     "kuvaus": "KRIITTINEN QR-seurannan korjaus: index.html ohjaa avoimen kaupan kavijat kauppa.html:ille mutta location.replace ei valittanyt query-parametreja — qr/mainos-tunnisteet katosivat redirectissa ja kaynnit kirjautuivat sisainen-lahteena. Nyt parametrit valittyvat redirectin yli."

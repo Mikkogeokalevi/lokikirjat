@@ -241,7 +241,8 @@
 <script type="module">
   // kausibanneri automaattisesti — sama logiikka kuin kaupassa
   import { initFirebaseJaDb, lataaAsetuksetDb, haeTuote, kirjaaKaynti, } from './kauppa-yhteinen.js';
-kirjaaKaynti('etusivu');
+// HUOM: kirjaaKaynti kutsutaan vasta redirect-paatoksen jalkeen — etusivu on pelkka ohjaaja
+// kun kauppa on auki, ja liian aikainen loki siivoisi qr/mainos-parametrin ennen redirectia
 
 
   /* --- avausilmoitus-lomake: tallentaa osoitteen Firestoreen ---
@@ -314,6 +315,7 @@ kirjaaKaynti('etusivu');
       //  - kiinni + taukoviesti: tauko-näkymä ilmoittautumislomakkeen sijaan
       //  - kiinni ilman viestiä: tavallinen "avautuu pian" (ennen avausta)
       if (ladattu && A.kauppaAuki === true) { location.replace('kauppa.html' + location.search); return; } // query valitettava — muuten qr/mainos-tunnisteet katoavat redirectissa
+      kirjaaKaynti('etusivu'); // ei ohjausta — etusivu on oikea sivu: logataan vasta nyt
       if (ladattu) {
         const tauko = (A.taukoViesti || '').trim();
         if (tauko) {
