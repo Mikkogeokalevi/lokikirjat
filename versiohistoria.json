@@ -1,16 +1,16 @@
 [
   {
-    "versio": "1.94",
+    "versio": "1.91.3",
     "pvm": "1.1.2027",
-    "kuvaus": "QR-seurannan lopullinen korjaus: v1.93:n query-valitys ei riittanyt koska laskuri siivosi parametrin SYNKRONISESTI ennen redirectia — location.search oli jo tyhja kun redirect suoritettiin. Nyt etusivu ei logaa ennen redirect-paatosta lainkaan: kaupan ollessa auki index on puhdas ohjaaja (ei turhaa etusivu-lokia, ei kaksoislaskentaa) ja parametri valittyy koskemattomana kauppa.html:ille. Attribution on nyt deterministinen — ei ajoitusriippuvuuksia."
+    "kuvaus": "QR-seurannan lopullinen korjaus: v1.91.2:n query-valitys ei riittanyt koska laskuri siivosi parametrin SYNKRONISESTI ennen redirectia — location.search oli jo tyhja kun redirect suoritettiin. Nyt etusivu ei logaa ennen redirect-paatosta lainkaan: kaupan ollessa auki index on puhdas ohjaaja (ei turhaa etusivu-lokia, ei kaksoislaskentaa) ja parametri valittyy koskemattomana kauppa.html:ille. Attribution on nyt deterministinen — ei ajoitusriippuvuuksia."
   },
   {
-    "versio": "1.93",
+    "versio": "1.91.2",
     "pvm": "1.1.2027",
     "kuvaus": "KRIITTINEN QR-seurannan korjaus: index.html ohjaa avoimen kaupan kavijat kauppa.html:ille mutta location.replace ei valittanyt query-parametreja — qr/mainos-tunnisteet katosivat redirectissa ja kaynnit kirjautuivat sisainen-lahteena. Nyt parametrit valittyvat redirectin yli."
   },
   {
-    "versio": "1.92",
+    "versio": "1.91.1",
     "pvm": "1.1.2027",
     "kuvaus": "Digitaalisten mainoslinkkien tunnisteparametri ?mainos=<tag> (esim. ?mainos=miittikirja miittikirja-sovelluksen mainokseen) — laskuri kirjaa lahteen muodossa mainos-<tag> erilleen QR-skannausten qr-<tag>-lahteista. Parametri siivotaan osoiterivilta kuten qr-parametrikin."
   },
