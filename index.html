@@ -313,7 +313,7 @@ kirjaaKaynti('etusivu');
       //  - auki: ohjataan kävijä suoraan kauppaan (etusivu on pelkkä ovimatkija)
       //  - kiinni + taukoviesti: tauko-näkymä ilmoittautumislomakkeen sijaan
       //  - kiinni ilman viestiä: tavallinen "avautuu pian" (ennen avausta)
-      if (ladattu && A.kauppaAuki === true) { location.replace('kauppa.html'); return; }
+      if (ladattu && A.kauppaAuki === true) { location.replace('kauppa.html' + location.search); return; } // query valitettava — muuten qr/mainos-tunnisteet katoavat redirectissa
       if (ladattu) {
         const tauko = (A.taukoViesti || '').trim();
         if (tauko) {

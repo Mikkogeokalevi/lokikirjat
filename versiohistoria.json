@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.93",
+    "pvm": "1.1.2027",
+    "kuvaus": "KRIITTINEN QR-seurannan korjaus: index.html ohjaa avoimen kaupan kavijat kauppa.html:ille mutta location.replace ei valittanyt query-parametreja — qr/mainos-tunnisteet katosivat redirectissa ja kaynnit kirjautuivat sisainen-lahteena. Nyt parametrit valittyvat redirectin yli."
+  },
+  {
     "versio": "1.92",
     "pvm": "1.1.2027",
     "kuvaus": "Digitaalisten mainoslinkkien tunnisteparametri ?mainos=<tag> (esim. ?mainos=miittikirja miittikirja-sovelluksen mainokseen) — laskuri kirjaa lahteen muodossa mainos-<tag> erilleen QR-skannausten qr-<tag>-lahteista. Parametri siivotaan osoiterivilta kuten qr-parametrikin."
