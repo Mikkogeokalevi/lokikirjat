@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.100.3",
+    "pvm": "2.1.2027",
+    "kuvaus": "Esikatselu rakennettu kokonaan uusiksi vastaamaan oikeita tuotteita: aiempi naytti kaikki tuotteet samanmuotoisena vihkona ja katkoi pitkan nimimerkin kesken sanaa — nyt jokainen tyyppi piirtyy omalla todellisella muodollaan: pet-lokivihko kapeana 16x90mm liuskana nimimerkki PYSTYSUUNNASSA kuten painetussa, mikrovihko ja pakasterasiavihko oikeansuuntaisina vihkoina, lokipaperi pitkana lehtena FTF-lohkolla ja palstaviivastolla, bisonloki litteana vaakaliuskana, bisonvihko/rullavihko kapeina vihkosina. Nimimerkin fonttikoko mitataan canvas-measureText:lla kuten oikeissa painopohjissa — nimi ei koskaan katkea vaan pienenee mahtuakseen. Sisasivut nayttavat tyypin oikean viivaston ja omistajarivin. Irtolehdilla (lokipaperi/bisonloki) ei ole sisasivuvalitsinta koska niissa ei ole erillista sisasivua. Varmistettu selaintesteilla kaikilla tyypeilla, pitkilla nimilla, fontin- ja paperinvaahdoilla seka logotilalla."
+  },
+  {
     "versio": "1.100.2",
     "pvm": "2.1.2027",
     "kuvaus": "Kriittinen korjaus julkaisua edeltavaan tilaan: kahdessa admin-merkkijonossa (kayntimigraation vahvistus ja varastokorjauksen raportti) oli rivinvaihtojen escape-korruptiota, joka olisi kaatanut KOKO admin-moduulin jasentamisen — hallintasivu ei olisi avautunut lainkaan. Korjaus paljastui kun syntaksitarkistusmenetelma itsessaan osoittautui virheelliseksi (ekstraktio kirjoitti vain yhden merkin testitiedostoon) — menetelma korjattu ja kaikki viisi sivua varmistettu nyt aidosti. Samalla varmistettu etta regex- ja muu escape-korruptio ei ole levinnyt muihin kohtiin."
