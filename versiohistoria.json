@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.101.2",
+    "pvm": "2.1.2027",
+    "kuvaus": "Korin paperikuvan viereen vari:-teksti — valkoisen paperin pikkukuva naytti tyhjalta laatikolta ilman selittavaa tekstia (kayttajan idea). Samalla kr-paperi-rivi flex-asetteluun: aiemmin rivilla ei ollut lainkaan CSS:aa joten kuva ei asettunut oikealle reunalle vaan vierusten merkkien kanssa. Jos kuvatiedosto puuttuu, koko vari-naytto poistuu (onerror kattaa nyt kaaren). Varmistettu selaimessa: teksti nakyy, kuva latautuu, asettelu siisti."
+  },
+  {
     "versio": "1.101.1",
     "pvm": "2.1.2027",
     "kuvaus": "Korin muokkauspaneeli ei enaa tarjoa logokantta kun ominaisuus ei ole kaytossa (logoKaytossa=false) — tuotesivun konfiguraattori piilotti sen jo aiemmin mutta korin muokkaus ei. Valikko nakyy edelleen jos era on jo valmiiksi logokansi, jotta valinnan voi vaihtaa takaisin. Lisaksi korin paperikuvapikkukuvaan onerror-suoja (sama kuin tuote.html:ssa) ettei puuttuva kuvatiedosto jata tyhjaa laatikkoa. Varmistettu selaimessa live-Firestore-asetuksilla: esitys-valikko piilossa tekstikansi-eralle, nakyvissa logo-eralle, tallennus ei kaadu, paperikuva latautuu."
