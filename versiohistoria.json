@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.91.4",
+    "pvm": "1.1.2027",
+    "kuvaus": "Kavijat paivittain -nakyma kuukausittain ryhmiteltyna avattaviin lokeroihin: kuluva kuukausi auki kuten ennen, menneet kk:t supussa ja avautuvat klikkaamalla. Otsikossa kk-koonti (uniikit kavijat + lataukset) joten yhteenveto nakyy avaamattakin. Koko historia saatavilla ilman loputonta listaa — mobiilikaytto sujuvaa."
+  },
+  {
     "versio": "1.91.3",
     "pvm": "1.1.2027",
     "kuvaus": "QR-seurannan lopullinen korjaus: v1.91.2:n query-valitys ei riittanyt koska laskuri siivosi parametrin SYNKRONISESTI ennen redirectia — location.search oli jo tyhja kun redirect suoritettiin. Nyt etusivu ei logaa ennen redirect-paatosta lainkaan: kaupan ollessa auki index on puhdas ohjaaja (ei turhaa etusivu-lokia, ei kaksoislaskentaa) ja parametri valittyy koskemattomana kauppa.html:ille. Attribution on nyt deterministinen — ei ajoitusriippuvuuksia."

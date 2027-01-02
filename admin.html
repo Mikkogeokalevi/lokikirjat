@@ -1556,18 +1556,46 @@ function piirraKaynnit(paivat) {
         </div>`).join('')}
     </div>`;
 
-  // paivittainen taulukko — viimeiset 14 kaynti-paivaa (dokumentit ovat jo pvm-jarjestyksessa)
+  // paivittainen taulukko kuukausittain ryhmiteltyna — kuluva kk auki, menneet
+  // avautuvat klikkaamalla (details/summary — ei tilahallintaa). Koko historia nakyy,
+  // mutta ei enaa yhtena loputtomana listana. Otsikossa kk-koonti: uniikit istunnot +
+  // lataukset, joten yhteenveto nakyy ilman avaamistakin.
+  const KV_KK_NIMET = ['tammikuu','helmikuu','maaliskuu','huhtikuu','toukokuu','kesäkuu','heinäkuu','elokuu','syyskuu','lokakuu','marraskuu','joulukuu'];
+  const kkRyhmat = {};
+  paivat.forEach(pv => {
+    const kkAvain = (pv.pvm || '').slice(0, 7);
+    if (!kkAvain) return;
+    (kkRyhmat[kkAvain] = kkRyhmat[kkAvain] || []).push(pv);
+  });
+  const kuluvaKk = pvStr(nyt).slice(0, 7);
+  const kkJarj = Object.keys(kkRyhmat).sort().reverse();
   $('kaynnitPaivat').innerHTML = `
     <h3 style="margin:0 0 6px">Kävijät päivittäin</h3>
-    <table class="taulu" style="width:100%;border-collapse:collapse">
-      <tr><th style="text-align:left">Päivä</th><th style="text-align:right">Kävijöitä</th><th style="text-align:right">Latauksia</th></tr>
-      ${paivat.slice(0, 14).map(pv => {
-        const [vv, kk, pp] = (pv.pvm || '').split('-');
-        return `<tr><td>${pp}.${kk}.${vv}</td>
-          <td style="text-align:right"><strong>${(pv.istunnot || []).length}</strong></td>
-          <td style="text-align:right">${pv.yhteensa || 0}</td></tr>`;
-      }).join('')}
-    </table>`;
+    ${kkJarj.map(kkAvain => {
+      const [vv2, kkm] = kkAvain.split('-');
+      const kkPaivat = kkRyhmat[kkAvain];
+      const kkIstunnot = new Set();
+      let kkLatauksia = 0;
+      kkPaivat.forEach(pp2 => {
+        (pp2.istunnot || []).forEach(ist => kkIstunnot.add(ist));
+        kkLatauksia += pp2.yhteensa || 0;
+      });
+      const auki = kkAvain === kuluvaKk ? ' open' : '';
+      return `<details${auki} style="border:1px solid var(--raja,#ddd);border-radius:8px;margin-bottom:6px;background:#fff">
+        <summary style="cursor:pointer;padding:8px 10px;font-weight:700;user-select:none">
+          ${KV_KK_NIMET[+kkm - 1]} ${vv2} <span style="font-weight:400;color:var(--harmaa);font-size:.85rem">— ${kkIstunnot.size} kävijää · ${kkLatauksia} latausta</span>
+        </summary>
+        <table class="taulu" style="width:100%;border-collapse:collapse;margin-bottom:4px">
+          <tr><th style="text-align:left">Päivä</th><th style="text-align:right">Kävijöitä</th><th style="text-align:right">Latauksia</th></tr>
+          ${kkPaivat.map(pv => {
+            const [vv3, kk3, pp3] = (pv.pvm || '').split('-');
+            return `<tr><td>${pp3}.${kk3}.${vv3}</td>
+              <td style="text-align:right"><strong>${(pv.istunnot || []).length}</strong></td>
+              <td style="text-align:right">${pv.yhteensa || 0}</td></tr>`;
+          }).join('')}
+        </table>
+      </details>`;
+    }).join('')}`;
 
   // lahteet — mista saavuttiin (sisaiset sivuston siirtymat eriteltyna)
   const lahdeKartta = {}, lahdeNimet = {};
