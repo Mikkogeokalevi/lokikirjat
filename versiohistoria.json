@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.100.4",
+    "pvm": "2.1.2027",
+    "kuvaus": "Esikatselu kytketty pois nakyvista — toteutus ei viela riittavan uskollinen oikeille tuotteille. Koodi jai kokonaisuudessaan tiedostoon dormant-tilaan yhden kytkimen taakse: palautus tapahtuu asettamalla EK_KAYTOSSA = true tuote.html:ssa. Perusrakenne (tyyppikohtaiset muodot, canvas-fonttisovitus, pystyteksti pet-liuskalla) on valmis pohja jatkotyostamista varten. Varmistettu selaimessa: esikatseluosio ei nay, konfiguraattori ja hintalaskenta toimivat normaalisti."
+  },
+  {
     "versio": "1.100.3",
     "pvm": "2.1.2027",
     "kuvaus": "Esikatselu rakennettu kokonaan uusiksi vastaamaan oikeita tuotteita: aiempi naytti kaikki tuotteet samanmuotoisena vihkona ja katkoi pitkan nimimerkin kesken sanaa — nyt jokainen tyyppi piirtyy omalla todellisella muodollaan: pet-lokivihko kapeana 16x90mm liuskana nimimerkki PYSTYSUUNNASSA kuten painetussa, mikrovihko ja pakasterasiavihko oikeansuuntaisina vihkoina, lokipaperi pitkana lehtena FTF-lohkolla ja palstaviivastolla, bisonloki litteana vaakaliuskana, bisonvihko/rullavihko kapeina vihkosina. Nimimerkin fonttikoko mitataan canvas-measureText:lla kuten oikeissa painopohjissa — nimi ei koskaan katkea vaan pienenee mahtuakseen. Sisasivut nayttavat tyypin oikean viivaston ja omistajarivin. Irtolehdilla (lokipaperi/bisonloki) ei ole sisasivuvalitsinta koska niissa ei ole erillista sisasivua. Varmistettu selaintesteilla kaikilla tyypeilla, pitkilla nimilla, fontin- ja paperinvaahdoilla seka logotilalla."

@@ -332,8 +332,9 @@ function valittuFontti() {
 }
 
 /* --- v1.98: oman vihkon esikatselu — havainnollistava mallikuva joka elaa valintojen mukana.
-   Kansi: nimimerkki valitulla fontilla paperikuvan paalla. Sisasivu: viivoitettu loki
-   jossa nimimerkki alalaidassa kuten oikeassa vihkossa. Ei tulostuspohjaa julkisuuteen. */
+   POIS KAYTOSTA v1.100.4: piirto on perusrakenteeltaan valmis pohja muttei viela tarpeeksi
+   uskollinen oikeille tuotteille. Palautus: aseta EK_KAYTOSSA = true — kaikki muu on tallella. */
+const EK_KAYTOSSA = false;
 /* --- Esikatselu (v1.100.3) — per tyypin oikea muoto, suunta ja fonttisovitus ---
    Perusteena tuotantopohjien todellinen geometria:
    - vihko/pet: 16x90mm liuska, kannen nimi PYSTYSUUNNASSA (writing-mode) mitattuna liuskan pituuteen
@@ -458,6 +459,7 @@ function ekBisonloki(nimi, f, onLogo, W, H) {
 }
 
 function paivitaEsikatselu() {
+  if (!EK_KAYTOSSA) return;
   if (!tuote || !tuote.nimimerkki || !$('ekNaytto')) return;
   const rivit = [...document.querySelectorAll('#nimirivit input[type=text]')];
   const nimi = (rivit.map(r => r.value.trim()).find(v => v)) || 'nimimerkkisi';
@@ -680,7 +682,7 @@ function piirraTuote() {
   // tuotteen ominaisuudet ohjaavat konfiguraattoria
   $('nimimerkkiOsio').classList.toggle('piilotettu', !tuote.nimimerkki);
   $('fonttiOsio').classList.toggle('piilotettu', !tuote.nimimerkki);
-  $('esikatseluOsio').classList.toggle('piilotettu', !tuote.nimimerkki);
+  $('esikatseluOsio').classList.toggle('piilotettu', !EK_KAYTOSSA || !tuote.nimimerkki);
   piirraFonttiValinnat();
   paivitaFonttiNaytteet();
   $('maaraOsio').classList.toggle('piilotettu', tuote.nimimerkki);
