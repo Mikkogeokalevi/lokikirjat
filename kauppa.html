@@ -241,6 +241,13 @@
 
 <main>
 
+<div id="uudelleenBoksi" class="piilotettu" style="background:#f0f7f0;border:1px solid #bcd8bd;border-radius:10px;padding:12px 16px;margin-bottom:16px">
+  <div style="font-size:.92rem;font-weight:600;margin-bottom:4px">Tilaa uudelleen?</div>
+  <div id="uudelleenTeksti" style="font-size:.85rem;color:var(--harmaa);margin-bottom:8px"></div>
+  <button type="button" id="uudelleenNappi" style="background:var(--vihrea,#2a7a2a);color:#fff;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:.88rem;font-weight:600">Lisää sama tilaukseni ostoskoriin</button>
+  <button type="button" id="uudelleenPiilota" style="background:none;border:none;color:var(--harmaa);cursor:pointer;font-size:.82rem;margin-left:10px;text-decoration:underline">piilota</button>
+</div>
+
 <div id="kampanjaBoksi" class="kampanja-boksi piilotettu"></div>
 
 <section id="tuotteet">
@@ -278,6 +285,7 @@
 <script type="module">
 import { EUR, normalisoiTuotteet, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
+         lueKori, tallennaKori, osaYksikko,
          paivitaKoriLinkki , suodataLogoKuvat, suodataLogoSisalto , paperiMyynnissa, kirjaaKaynti, kauppaPortti, tulevatMiitit, tilattavissaOlevatMiitit, miittiPvmSuomeksi, miittiKarttaUrl, hintaYksikko, alkaenPrefix, tyyppiKayttaaPaperia } from './kauppa-yhteinen.js';
 kirjaaKaynti('kauppa');
 
@@ -489,6 +497,43 @@ async function lataaAsetukset() {
 $('footerEmail').textContent = ASETUKSET.email;
 $('footerEmail').href = 'mailto:' + ASETUKSET.email;
 paivitaKoriLinkki();
+
+/* --- v1.100: tilaa uudelleen — edellisen tilauksen erat selainmuistista.
+   Pelkka taman laitteen muisti (localStorage): ei tunnistusta, ei palvelinta.
+   Asiakas voi piilottaa bannerin — samalla tallenne poistuu laitteelta. */
+(function naytaUudelleen() {
+  const boksi = $('uudelleenBoksi');
+  if (!boksi) return;
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem('lokikirja-edellinen-tilaus') || 'null'); } catch (e) { /* rikki — ohitetaan */ }
+  if (!data || !Array.isArray(data.osat) || !data.osat.length) return;
+  // kooste tekstina: tuotteen nimi + maara + nimimerkit
+  const osat = data.osat.map(o => {
+    const maara = Number(o.maara) || (o.rivit || []).reduce((a, r) => a + (Number(r.maara) || 0), 0) || 1;
+    const nimet = (o.rivit || []).map(r => r.nimimerkki).filter(Boolean);
+    return (o.nimi || o.tunnus) + ' ' + maara + ' ' + osaYksikko(o.tyyppi || 'vihko') + (nimet.length ? ' (' + nimet.join(', ') + ')' : '');
+  });
+  $('uudelleenTeksti').textContent = 'Viime tilauksesi tällä laitteella: ' + osat.join(' + ');
+  boksi.classList.remove('piilotettu');
+  $('uudelleenNappi').addEventListener('click', () => {
+    const kori = lueKori();
+    data.osat.forEach(o => {
+      // puhdas era — vain korin tarvitsemat kentat, hinnat lasketaan tuoreina
+      const era = { tunnus: o.tunnus, nimi: o.nimi, tyyppi: o.tyyppi, rivit: JSON.parse(JSON.stringify(o.rivit || [])), kansityyppi: o.kansityyppi || 'teksti', maara: o.maara };
+      if (o.paperi) era.paperi = o.paperi;
+      if (o.fontti) era.fontti = o.fontti;
+      if (o.summa) era.summa = o.summa;
+      kori.push(era);
+    });
+    tallennaKori(kori);
+    paivitaKoriLinkki();
+    location.href = 'kori.html';
+  });
+  $('uudelleenPiilota').addEventListener('click', () => {
+    try { localStorage.removeItem('lokikirja-edellinen-tilaus'); } catch (e) { /* ohitetaan */ }
+    boksi.classList.add('piilotettu');
+  });
+})();
 piirraTuoteGridi();
 piirraHinnasto();
 paivitaPaperitiedotHinnastoon();

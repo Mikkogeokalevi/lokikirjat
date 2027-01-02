@@ -132,7 +132,7 @@ export function tyyppiKayttaaPaperia(tyyppi) {
 /* maaran yksikko osatyypin mukaan — kayta TATA aina kun tulostat maaran
    (kpl-teksti, kuitti, sahkopostit) ettei era-tyyppisille tule "kpl"-virhetta */
 export function osaYksikko(tyyppi) {
-  return tyyppi === 'mikrovihko' || tyyppi === 'pakasterasiavihko' ? 'vihkoa' : tyyppi === 'bisonloki' ? 'arkkia' : tyyppi === 'bisonvihko' ? 'erää' : 'kpl';
+  return tyyppi === 'mikrovihko' || tyyppi === 'pakasterasiavihko' ? 'vihkoa' : tyyppi === 'bisonloki' ? 'arkkia' : tyyppi === 'bisonvihko' || tyyppi === 'lokipaperi' ? 'erää' : 'kpl';
 }
 
 /* hintanayton yksikko nominatiivissa ("2,00 €/erä") — eramyonnissa
@@ -158,7 +158,7 @@ export function alkaenPrefix(t, ASETUKSET) {
    asetukset/yleiset.miitit = [{nimi, pvm(yyyy-mm-dd), aika}] — julkinen luku.
    Merkkijonovertailu toimii koska pvm on ISO-muotoinen. */
 export function tulevatMiitit(lista) {
-  const tanaan = new Date().toISOString().slice(0, 10);
+  const tanaan = new Date().toLocaleDateString('sv-SE'); // paikallinen paiva — UTC osui aamuyolla edelliselle
   return (Array.isArray(lista) ? lista : [])
     .filter(m => m && m.nimi && m.pvm && m.pvm >= tanaan)
     .slice()
@@ -169,7 +169,7 @@ export function tulevatMiitit(lista) {
    kauppa mainosti miittiä johon ei voinut enää tilata, ja kassan valintaindeksit
    viittasivat eri listaan kuin lähetys luki (väärä miitti tilaukseen!) */
 export function tilattavissaOlevatMiitit(lista) {
-  const raja = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
+  const raja = new Date(Date.now() + 3 * 864e5).toLocaleDateString('sv-SE');
   return tulevatMiitit(lista).filter(m => m.pvm >= raja);
 }
 export function miittiPvmSuomeksi(pvm) {
@@ -325,7 +325,9 @@ export function normalisoiTuote(t) {
   };
   // moniko A4-arkki yhta tilausyksikkoa kuluttaa — datana tuotteessa (admin-editori),
   // oletus tyyppikohtaisesti: pakasterasiavihko 2 (vihko = 2 A4), muut 1
-  tulos.paperiArkit = Math.max(1, Math.round(Number(t.paperiArkit) || 0)) || (tulos.tyyppi === 'pakasterasiavihko' ? 2 : 1);
+  tulos.paperiArkit = Number(t.paperiArkit) > 0 ? Math.max(1, Math.round(Number(t.paperiArkit))) : (tulos.tyyppi === 'pakasterasiavihko' ? 2 : 1);
+  // valmistuskustannus kuljetettava mukana — adminin kannattavuuslaskuri lukee normalisoidusta datasta (v1.95)
+  if (Number(t.valmistusKustannus) > 0) tulos.valmistusKustannus = Number(t.valmistusKustannus);
   // vanhoissa Firestore-tallenteissa saattaa olla vanha kirjoitusmuoto "nitottu" — korjataan lennosta
   tulos.lyhytKuvaus = tulos.lyhytKuvaus.replace(/nitottu/g, 'nidottu');
   tulos.sisaltoHtml = tulos.sisaltoHtml.replace(/nitottu/g, 'nidottu');
@@ -391,7 +393,7 @@ export function tyhjennaKori() {
    automaattisesti tavalliseksi varastopaperiksi ilman ylläpitotoimia. */
 export function paperiTulossaPvm(p) {
   if (!p || !p.tulossaPvm) return null;
-  const tanaan = new Date().toISOString().slice(0, 10);
+  const tanaan = new Date().toLocaleDateString('sv-SE');
   return p.tulossaPvm > tanaan ? p.tulossaPvm : null;
 }
 
@@ -452,6 +454,21 @@ export function tilauksenPaperiKulut(tilaus) {
     if (maara) kulut[tilaus.paperi] = maara;
   }
   return kulut;
+}
+
+/* tilauksen paperikulut varastoId-avaimistettuna — varastoKulut-tositteen laskentaan (v1.91.8).
+   varastoId on pysyva tunniste: paperilaadun uudelleennimeaminen ei enaa katkaise
+   peruutuspalautuksia kuten nimipohjainen laskenta teki. paperit-parametrina
+   asetusten paperit-lista (nimi -> varastoId -liitos). Palauttaa {varastoId: arkkia}. */
+export function tilauksenVarastoKulut(tilaus, paperit) {
+  const nimikulut = tilauksenPaperiKulut(tilaus);
+  const tulos = {};
+  Object.keys(nimikulut).forEach(nimi => {
+    const paperi = (paperit || []).find(p => p.nimi === nimi && p.varastoId);
+    if (!paperi) return; // seuraamaton laatu — ei saldotoimenpiteita kuten ennenkin
+    tulos[paperi.varastoId] = (tulos[paperi.varastoId] || 0) + nimikulut[nimi];
+  });
+  return tulos;
 }
 
 /* monenko A4-arkin paperia yksi tilausyksikkö kuluttaa —
@@ -747,9 +764,28 @@ export function kirjaaKaynti(sivu) {
         break;
       }
     } catch (e) { /* URLSearchParams-virhe — jatketaan referrer-logiikkaan */ }
-    if (lahde === 'suora' && document.referrer) {
+    // etusivun valittama alkuperainen lahde: index.html tallentaa oman referrerinsa
+    // sessionStorageen ennen kauppaan ohjausta. kulutetaan aina (ettei vanhentunut arvo
+    // kummittele myohempaan istuntoon), mutta ulkoinen suora referrer voittaa — se on
+    // aina tarkempi tieto. valitys korvaa vain tyhjan tai sisaisen referrerin (v1.91.9)
+    let refKandidaatti = document.referrer;
+    try {
+      const valitys = sessionStorage.getItem('kv-valitys-ref');
+      if (valitys !== null) {
+        sessionStorage.removeItem('kv-valitys-ref');
+        let refOnSisainenTaiTyhja = !refKandidaatti;
+        if (refKandidaatti) {
+          try {
+            const h0 = new URL(refKandidaatti).hostname.replace(/^www\./, '');
+            refOnSisainenTaiTyhja = h0.includes('mikkogeokalevi.github.io') || h0.includes('lokivihkot.fi');
+          } catch (e) { /* virheellinen — kohdellaan sisaisena */ }
+        }
+        if (refOnSisainenTaiTyhja) refKandidaatti = valitys;
+      }
+    } catch (e) { /* sessionStorage estetty — kaytetaan document.referrer kuten ennen */ }
+    if (lahde === 'suora' && refKandidaatti) {
       try {
-        let host = new URL(document.referrer).hostname.replace(/^www\./, '');
+        let host = new URL(refKandidaatti).hostname.replace(/^www\./, '');
         // facebookin variantit yhteen — mobiili ja redirect-palvelut ovat samaa mainosliikennetta
         if (/(^|\.)facebook\.com$/.test(host)) host = 'facebook.com';
         lahde = (host.includes('mikkogeokalevi.github.io') || host.includes('lokivihkot.fi')) ? 'sisäinen' : host;
@@ -789,7 +825,7 @@ export function kirjaaKaynti(sivu) {
           await setDoc(ref, paivitys, { merge: true }).catch(() => {});
         }
       } catch (e) { /* hiljaa — laskuri ei ole koskaan asiakkaan ongelma */ }
-    }, 800);
+    }, 300);
   } catch (e) { /* sessionStorage voi olla estetty — jätetään kirjaaamatta */ }
 }
 

@@ -314,6 +314,10 @@
       //  - auki: ohjataan kävijä suoraan kauppaan (etusivu on pelkkä ovimatkija)
       //  - kiinni + taukoviesti: tauko-näkymä ilmoittautumislomakkeen sijaan
       //  - kiinni ilman viestiä: tavallinen "avautuu pian" (ennen avausta)
+      // alkuperainen lahde (facebook tms.) katoaisi redirectissa — valitetaan
+      // sessionStoragessa kauppa.html:n laskurille. tyhjakin arvo on tieto: suoraan
+      // tulija ei ole "sisainen" vaan "suora" (v1.91.9)
+      try { sessionStorage.setItem('kv-valitys-ref', document.referrer); } catch (e) {}
       if (ladattu && A.kauppaAuki === true) { location.replace('kauppa.html' + location.search); return; } // query valitettava — muuten qr/mainos-tunnisteet katoavat redirectissa
       kirjaaKaynti('etusivu'); // ei ohjausta — etusivu on oikea sivu: logataan vasta nyt
       if (ladattu) {

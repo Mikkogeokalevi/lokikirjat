@@ -204,14 +204,45 @@
   #kulutLista, #tulotLista { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   #kulutLista .kirjanpito, #tulotLista .kirjanpito { min-width: 560px; }
 
-  /* Mobiili — kännykän pystynäyttö */
+  /* Mobiili — kännykän pystynäyttö (v1.97: kiinteä alanavigaatio, yläpalkin välilehdet piiloon) */
+  .mt-era { display: grid; grid-template-columns: 1.3fr 1.2fr .5fr 1.2fr .8fr .9fr auto; gap: 6px; align-items: center; margin-top: 6px; }
+  #mobiiliNavi { display: none; }
+  #mobiiliLisaa { display: none; }
   @media (max-width: 720px) {
-    main { padding: 8px; }
+    main { padding: 8px; padding-bottom: 74px; }
     .osio { padding: 12px; }
     .tke-rivi2 { grid-template-columns: 1fr; }
-    .välilehdet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-    .välilehdet button { min-width: 0; font-size: .8rem; padding: 9px 4px; }
+    .välilehdet { display: none; } /* työpöytävälilehdet piiloon — alanavi korvaa (v1.97) */
     header h1 { font-size: 1rem; }
+    /* manuaalitilauksen erärivi mahtuu kännykkään: kaksi palstaa */
+    .mt-era { grid-template-columns: 1fr 1fr; gap: 5px; padding: 8px; background: #fff; border: 1px solid var(--raja,#ddd); border-radius: 8px; }
+    .mt-era .mt-maara { width: 100% !important; box-sizing: border-box; }
+    /* kiinteä alanavigaatio */
+    #mobiiliNavi {
+      display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+      background: #fff; border-top: 1px solid var(--raja,#ccc); box-shadow: 0 -2px 10px rgba(0,0,0,.08);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    }
+    #mobiiliNavi button {
+      flex: 1; background: none; border: none; cursor: pointer; font-size: .68rem;
+      color: var(--harmaa); padding: 5px 2px; border-radius: 8px; line-height: 1.3;
+    }
+    #mobiiliNavi button .mn-ikoni { display: block; font-size: 1.25rem; }
+    #mobiiliNavi button.aktiivinen { color: var(--vihrea,#2a7a2a); font-weight: 700; background: #f0f7f0; }
+    /* lisää-valikko nouseva paneeli */
+    #mobiiliLisaa {
+      display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 300;
+      background: #fff; border-radius: 14px 14px 0 0; box-shadow: 0 -4px 24px rgba(0,0,0,.25);
+      padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); max-height: 70vh; overflow-y: auto;
+    }
+    #mobiiliLisaa.auki { display: block; }
+    #mobiiliLisaa button {
+      display: block; width: 100%; text-align: left; padding: 12px 10px; font-size: .95rem;
+      background: none; border: none; border-bottom: 1px solid #f0f0f0; cursor: pointer;
+    }
+    #mobiiliLisaa button.aktiivinen { color: var(--vihrea,#2a7a2a); font-weight: 700; }
+    #mlTausta { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 250; }
+    #mlTausta.auki { display: block; }
   }
 
   @media print {
@@ -243,7 +274,9 @@
   <!-- Hallinta -->
   <div id="hallinta" class="piilotettu">
     <div class="välilehdet">
-      <button data-valilehti="tilaukset" class="aktiivinen">Työn alla <span id="uusiaLkm"></span></button>
+      <button data-valilehti="tanaan" class="aktiivinen">Tänään</button>
+      <button data-valilehti="tilaukset">Työn alla <span id="uusiaLkm"></span></button>
+      <button data-valilehti="tuotanto">Tuotanto</button>
       <button data-valilehti="valmiit">Valmiit</button>
       <button data-valilehti="poistetut">Poistetut</button>
       <button data-valilehti="kirjanpito">Kirjanpito</button>
@@ -257,7 +290,33 @@
       <button data-valilehti="versiot">Versiot</button>
     </div>
 
-    <div id="valilehti-tilaukset">
+    <div id="valilehti-tanaan">
+      <div class="osio">
+        <h2>Päivän tilanne</h2>
+        <div id="tanaanKortit"></div>
+        <div id="tanaanHuomiot" style="margin-top:12px"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:16px">
+          <div>
+            <h3 style="font-size:.9rem;margin:0 0 6px">Tämä kuukausi</h3>
+            <div id="tanaanKuukausi"></div>
+          </div>
+          <div>
+            <h3 style="font-size:.9rem;margin:0 0 6px">Tulevat miitit</h3>
+            <div id="tanaanMiitit"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="valilehti-tuotanto" class="piilotettu">
+      <div class="osio">
+        <h2>Tuotantolista paperilaaduittain</h2>
+        <p class="huom">Tilaukset ryhmiteltynä paperin mukaan — lataa yksi paperilaatu kerrallaan ja tulosta kaikki sen työt peräkkäin. Klikkaa riviä avataksesi tilausten vihkotiedostot. Värikannet ja logot muistettava erikseen.</p>
+        <div id="tuotantoLista"></div>
+      </div>
+    </div>
+
+    <div id="valilehti-tilaukset" class="piilotettu">
       <div class="osio">
         <h2>Työn alla olevat tilaukset</h2>
         <p class="huom">Tilaukset jotka vaativat vielä toimenpiteitä — myös toimitettu mutta maksamaton tilaus pysyy tällä listalla kunnes maksu on merkitty.</p>
@@ -272,7 +331,7 @@
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px">
             <div><label style="font-size:.78rem;color:var(--harmaa)">Viite (tyhjä = generoituu)</label><br><input type="text" id="mtViite" style="width:100%;padding:6px 8px;box-sizing:border-box"></div>
-            <div><label style="font-size:.78rem;color:var(--harmaa)">Maksutapa</label><br><select id="mtMaksutapa" style="width:100%;padding:6px 8px"><option value="tilisiirto">tilisiirto</option><option value="käteinen">käteinen</option><option value="mobilepay">MobilePay</option></select></div>
+            <div><label style="font-size:.78rem;color:var(--harmaa)">Maksutapa</label><br><select id="mtMaksutapa" style="width:100%;padding:6px 8px"><option value="tilisiirto">tilisiirto</option><option value="käteinen">käteinen</option><option value="mobilepay">MobilePay</option><option value="lahjakortti">lahjakortti (0 € tilaus)</option></select></div>
             <div><label style="font-size:.78rem;color:var(--harmaa)">Toimitustapa</label><br><select id="mtToimitustapa" style="width:100%;padding:6px 8px"><option value="postitus">postitus</option><option value="tapaaminen">tapaaminen</option><option value="nouto">nouto</option><option value="pdf">pdf (sähköpostiin)</option></select></div>
           </div>
           <div id="mtOsoiteKentat" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:8px">
@@ -370,6 +429,7 @@
         <div class="raportti-tunniste" id="raporttiTunniste"></div>
         <div class="yhteenveto-laatikot">
           <div class="laatikko tulot"><div class="maara" id="rapTulot">–</div><div class="selite">Tulot</div></div>
+          <div class="laatikko kulut"><div class="maara" id="rapHyvitykset" style="color:#b26a00">–</div><div class="selite">Hyvitykset</div></div>
           <div class="laatikko kulut"><div class="maara" id="rapKulut">–</div><div class="selite">Kulut</div></div>
           <div class="laatikko netto"><div class="maara" id="rapNetto">–</div><div class="selite">Netto</div></div>
         </div>
@@ -410,15 +470,31 @@
       <div class="osio">
         <h2>Myyntitilastot</h2>
         <p class="huom">Yhteenveto tilauksista — peruutetut ja poistetut eivät sisälly. "Väri" = asiakkaan erälle valitsema paperilaatu. Eurot lasketaan erähinnalla — postikulut ja alennukset näkyvät vain yhteenvedon tilaussummassa.</p>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+          <label for="myyntiJakso" style="font-size:.85rem;color:var(--harmaa)">Jakso:</label>
+          <select id="myyntiJakso" style="padding:5px 8px;font-size:.88rem">
+            <option value="kaikki">kaikki aika</option>
+            <option value="kuluva-kk">kuluva kuukausi</option>
+            <option value="edellinen-kk">edellinen kuukausi</option>
+            <option value="kuluva-vuosi">kuluva vuosi</option>
+            <option value="30vrk">viimeiset 30 vrk</option>
+          </select>
+        </div>
+        <div id="myyntiKkVertailu" style="margin-bottom:12px"></div>
         <div class="yhteenveto-laatikot" id="myyntiYhteenveto"></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:14px">
           <div><h3 style="font-size:.9rem;margin:0 0 4px">Tuotteittain</h3><table class="kirjanpito myynti-taulu"><thead><tr><th>Tuote</th><th style="text-align:right">Määrä</th><th style="text-align:right">€</th></tr></thead><tbody id="myyntiTuotteet"></tbody></table></div>
-          <div><h3 style="font-size:.9rem;margin:0 0 4px">Värit / paperit</h3><table class="kirjanpito myynti-taulu"><thead><tr><th>Paperi</th><th style="text-align:right">Määrä</th><th style="text-align:right">€</th></tr></thead><tbody id="myyntiVarit"></tbody></table></div>
+          <div><h3 style="font-size:.9rem;margin:0 0 4px">Värit / paperit</h3><table class="kirjanpito myynti-taulu"><thead><tr><th>Paperi</th><th style="text-align:right">Määrä</th><th style="text-align:right">Arkkia</th><th style="text-align:right">€</th></tr></thead><tbody id="myyntiVarit"></tbody></table></div>
           <div><h3 style="font-size:.9rem;margin:0 0 4px">Toimitustavat</h3><table class="kirjanpito myynti-taulu"><thead><tr><th>Tapa</th><th style="text-align:right">Tilauksia</th><th style="text-align:right">€</th></tr></thead><tbody id="myyntiToimitus"></tbody></table></div>
           <div><h3 style="font-size:.9rem;margin:0 0 4px">Maksutavat &amp; kannet</h3><table class="kirjanpito myynti-taulu"><thead><tr><th>&nbsp;</th><th style="text-align:right">Lkm</th><th style="text-align:right">€</th></tr></thead><tbody id="myyntiMaksu"></tbody></table></div></div>
         </div>
         <h3 style="font-size:.9rem;margin:16px 0 4px">Kuukausittain — tilaukset ja myynti €</h3>
         <div id="myyntiKuukaudet"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:16px">
+          <div><h3 style="font-size:.9rem;margin:0 0 4px">Nimimerkkifontit</h3><table class="kirjanpito myynti-taulu"><thead><tr><th>Fontti</th><th style="text-align:right">Määrä</th></tr></thead><tbody id="myyntiFontit"></tbody></table></div>
+          <div><h3 style="font-size:.9rem;margin:0 0 4px">Kannet</h3><table class="kirjanpito myynti-taulu"><thead><tr><th>Kansi</th><th style="text-align:right">Määrä</th></tr></thead><tbody id="myyntiKannet"></tbody></table></div>
+          <div><h3 style="font-size:.9rem;margin:0 0 4px">Asiakkaat &amp; käsittelyajat</h3><div id="myyntiAsiakkaat"></div></div>
+        </div>
       </div>
     </div>
 
@@ -460,6 +536,10 @@
 
         <button class="paa" id="tuotteetTallenna" style="margin-top:16px">Tallenna tuotteet &amp; varasto</button>
         <div id="tuotteetTila" style="font-size:.85rem;color:var(--vihrea-tumma);margin-top:6px"></div>
+
+        <h3 style="margin:24px 0 4px;font-size:1rem">Kannattavuuslaskuri</h3>
+        <p class="huom" style="margin-top:0">Arvio siitä mitä myynnistä jää käteen — <strong>erillinen työkalu eikä osa kirjanpitoa</strong>: samoja kuluja ei vähennetä kahteen kertaan, koska tämä laskuri ei koske kirjanpidon lukuihin lainkaan. Kustannukset syötetään yllä tuote- ja papeririveillä sekä postituksen omakustannus Asetukset-välilehdellä.</p>
+        <div id="kannattavuusSisalto"></div>
       </div>
     </div>
 
@@ -566,6 +646,8 @@
           <div>
             <label for="asetusPostikulut">Postikulut (€)</label>
             <input type="number" id="asetusPostikulut" step="0.01" min="0">
+            <label for="asetusPostitusKustannus" style="margin-top:6px;display:block" title="Postimaksu + pakkausmateriaalit per lähetys — kannattavuuslaskurin vertailua varten, ei näy asiakkaalle">Postituksen omakustannus €/lähetys (arvio)</label>
+            <input type="number" id="asetusPostitusKustannus" step="0.01" min="0" placeholder="esim. 3,50">
             <div class="huom" style="margin-top:2px">Sisällytä tähän myös pakkausmateriaalit — esim. pikkupaketti 5,90 € + kirjekuori ja teippi.</div>
           </div>
           <div>
@@ -732,6 +814,7 @@
       <option value="tilisiirto">tilisiirto</option>
       <option value="mobilepay">mobilepay</option>
       <option value="käteinen">käteinen</option>
+      <option value="lahjakortti">lahjakortti (0 € tilaus)</option>
     </select>
     <label for="mPaperi">Paperilaatu</label>
     <select id="mPaperi" style="max-width:280px"></select>
@@ -761,8 +844,16 @@
   </div>
 </div>
 
+<div id="mlTausta"></div>
+<nav id="mobiiliNavi" aria-label="Päänavigaatio">
+  <button type="button" data-valilehti="tanaan" class="aktiivinen"><span class="mn-ikoni">📋</span>Tänään</button>
+  <button type="button" data-valilehti="tilaukset"><span class="mn-ikoni">🛒</span>Tilaukset</button>
+  <button type="button" data-valilehti="tuotanto"><span class="mn-ikoni">🖨</span>Tuotanto</button>
+  <button type="button" id="mnLisaaNappi"><span class="mn-ikoni">☰</span>Lisää</button>
+</nav>
+<div id="mobiiliLisaa"></div>
 <script type="module">
-import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, tyyppiPaperiKulut, tuotePaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta, FONTTI_VALINNAT, osaYksikko, eraHinta, eraRivitTeksti, toimitustapaTeksti, tulevatMiitit, miittiPvmSuomeksi, parseKoordinaatit, koordinaatitDDM, luoViite } from './kauppa-yhteinen.js';
+import { normalisoiTuotteet, haeTuote, tilausOsat, osaTyyppi, osaNimi, OLETUS_TUOTTEET, viiteNakyvin, paperiSaldoTeksti, tilauksenPaperiKulut, tilauksenVarastoKulut, tyyppiPaperiKulut, tuotePaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, varmistaVarastoId, lataaVarastoSaldot, yhdistaVarastoSaldot, fonttiValinta, FONTTI_VALINNAT, osaYksikko, eraHinta, eraRivitTeksti, toimitustapaTeksti, tulevatMiitit, miittiTeksti, miittiPvmSuomeksi, parseKoordinaatit, koordinaatitDDM, luoViite } from './kauppa-yhteinen.js';
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
@@ -927,11 +1018,16 @@ function kaynnistaKuuntelijat() {
       piirraRaportti();
       piirraTulotKirjanpito();
       piirraAvauslista();
+      piirraTanaan();
+      piirraTuotanto();
+      piirraKannattavuus();
+      if (miittiJakeluAuki) piirraMiitit(); // jakelulista uudelleenpiirtyy vain avoimena — muuten sailyttaisiin ilmaiseksi
     }),
     onSnapshot(query(collection(db, 'kulut'), orderBy('pvm', 'desc')), snap => {
       kulut = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       piirraKulut();
       piirraRaportti();
+      piirraTanaan();
     }),
     // eräsaldot reaaliajassa — tilauksen vähennykset näkyvät adminissa heti
     onSnapshot(collection(db, 'varasto'), snap => {
@@ -953,6 +1049,7 @@ function kaynnistaKuuntelijat() {
         }
       });
       paivitaVarastoVaroitukset();
+      piirraTanaan();
     }),
   ];
 }
@@ -976,6 +1073,20 @@ function hyvitysRiviData(t) {
     numero: t.numero || null,
     viite: t.viite,
   };
+}
+
+/* Osan hintaobjekti nykyhinnoilla — käyttävät sekä tilauskortin hintaerittely
+   (piirraTilaukset) että muokkausmodaalin tallennus (mTallenna). Tämän pitää
+   olla moduulitason funktio: kun se oli sisäkkäisenä piirraTilaukset-funktiossa,
+   muokkauksen tallennus kaatui ReferenceErroriin eikä mitään tallentunut (v1.91.5). */
+function osaHintaObjekti(t, osa) {
+  const tuote = haeTuote(asetuksetData.tuotteet || [], osa.tunnus);
+  const pnimi = osaPaperiNimi(osa, t);
+  const p = (asetuksetData.paperit || []).find(x => x.nimi === pnimi);
+  const kayttaa = tyyppiKayttaaPaperia(osa.tyyppi || 'vihko');
+  const kerroin = tuotePaperiKulut(tuote) || Number(osa.paperiArkit) || tyyppiPaperiKulut(osa.tyyppi);
+  const pl = kayttaa && p ? (Number(p.lisahinta) || 0) * kerroin : 0;
+  return eraHinta(osa, tuote, pl, Number(asetuksetData.logoLisahinta) || 0);
 }
 
 /* ---------- Poistetut ---------- */
@@ -1032,11 +1143,11 @@ function piirraPoistetut() {
     if (!t) return;
     if (!confirm('Palautetaanko tilaus takaisin aktiivisten joukkoon?')) return;
     const h = Array.isArray(t.historia) ? t.historia.filter(e => e.vaihe !== 'poistettu') : [];
-    await updateDoc(doc(db, 'tilaukset', b.dataset.id), {
-      poistettu: false,
-      poistoSelite: null,
-      historia: h,
-    });
+    const muutosP = { poistettu: false, poistoSelite: null, historia: h };
+    // varasto: jos poisto/peruutus oli palauttanut saldot, palautus vie ne takaisin —
+    // muuten paperia syntyisi tyhjasta jokaisella poisto+palautus-kierroksella (v1.91.8)
+    if (t.varastoPalautettu && !onVaihe(t, 'peruttu') && await vahennaPaperiVarasto(t)) muutosP.varastoPalautettu = false;
+    await updateDoc(doc(db, 'tilaukset', b.dataset.id), muutosP);
   }));
 }
 
@@ -1284,31 +1395,39 @@ if ($('apLuoKoodipostit')) {
    jos tilauksen paperi on seurattu erä, palautetaan saldoa tilauksen kpl-määrällä.
    merkintä varastoPalautettu estää tuplapalautuksen jos tilaus ensin perutaan
    ja myöhemmin poistetaan. palauttaa true jos saldoa palautettiin. */
+/* tilauksen varastotositteen lukeminen: varastoKulut-kentta (v1.91.8) kertoo
+   tasmalleen mitka erat tilaukselle on vahennetty — uudelleennimeamiset ja
+   tuotemuutokset eivat enaa sekoita. vanhoille tilauksille (kentta puuttuu)
+   laskentaan nimista kuten ennen. Palauttaa [{varastoId, kpl}]. */
+function tilauksenVarastoErat(t) {
+  if (t.varastoKulut && typeof t.varastoKulut === 'object') {
+    return Object.entries(t.varastoKulut)
+      .map(([id, kpl]) => ({ varastoId: id, kpl: Number(kpl) || 0 }))
+      .filter(e => e.kpl > 0);
+  }
+  const kulut = tilauksenVarastoKulut(t, (asetuksetData && asetuksetData.paperit) || []);
+  return Object.entries(kulut).map(([id, kpl]) => ({ varastoId: id, kpl })).filter(e => e.kpl > 0);
+}
+
 async function palautaPaperiVarasto(t) {
   // eräkohtainen paperi: palautetaan kaikki tilauksen kuluttamat erät ryhmiteltynä
   // yhdessä transaktiossa. admin on kirjautunut — saldoa saa myös kasvattaa.
   // jos paperin seuranta on sittemmin poistettu tai se uudelleennyitetty,
   // palautus ohitetaan — admin näkee saldon ja voi korjata käsin.
   if (!t || t.varastoPalautettu) return false;
-  const kulut = tilauksenPaperiKulut(t);
-  const nimet = Object.keys(kulut);
-  if (!nimet.length) return false;
+  const erat = tilauksenVarastoErat(t);
+  if (!erat.length) return false;
   try {
     let palautettiin = false;
     await runTransaction(db, async tx => {
       // kaikki luet ennen kirjoituksia — transaktion vaatimus
-      const ops = [];
-      nimet.forEach(nimi => {
-        const paperi = ((asetuksetData && asetuksetData.paperit) || []).find(p => p.nimi === nimi && p.varastoId);
-        if (paperi) ops.push({ ref: doc(db, 'varasto', paperi.varastoId), kpl: kulut[nimi] });
-      });
       const luetut = [];
-      for (const op of ops) {
-        const snap = await tx.get(op.ref);
-        if (snap.exists()) luetut.push({ op, saldo: Number(snap.data().saldo) || 0 });
+      for (const era of erat) {
+        const snap = await tx.get(doc(db, 'varasto', era.varastoId));
+        if (snap.exists()) luetut.push({ era, saldo: Number(snap.data().saldo) || 0 });
       }
-      luetut.forEach(({ op, saldo }) => {
-        tx.update(op.ref, { saldo: saldo + op.kpl });
+      luetut.forEach(({ era, saldo }) => {
+        tx.update(doc(db, 'varasto', era.varastoId), { saldo: saldo + era.kpl });
         palautettiin = true;
       });
     });
@@ -1319,31 +1438,155 @@ async function palautaPaperiVarasto(t) {
   }
 }
 
+/* tilauksen varastovahennys — kaytetaan kun poistettu tilaus palautetaan aktiiviseksi
+   (peruutus/poisto oli palauttanut saldot; palautus vie ne takaisin). v1.91.8 */
+async function vahennaPaperiVarasto(t) {
+  const erat = tilauksenVarastoErat(t);
+  if (!erat.length) return false;
+  try {
+    let tehtiin = false;
+    await runTransaction(db, async tx => {
+      const luetut = [];
+      for (const era of erat) {
+        const snap = await tx.get(doc(db, 'varasto', era.varastoId));
+        if (snap.exists()) luetut.push({ era, saldo: Number(snap.data().saldo) || 0 });
+      }
+      // admin voi kirjata saldon miinuksellekin — se on rehellisempi kuin vahennyksen
+      // jattaminen tekematta; kauppa piilottaa laadun myynnista <= 0 saldolla joka tapauksessa
+      luetut.forEach(({ era, saldo }) => {
+        tx.update(doc(db, 'varasto', era.varastoId), { saldo: saldo - era.kpl });
+        tehtiin = true;
+      });
+    });
+    return tehtiin;
+  } catch (e) {
+    console.warn('Varastovähennys epäonnistui — korjaa saldo käsin tarvittaessa:', e);
+    return false;
+  }
+}
+
 /* ---------- Välilehdet ---------- */
 document.querySelectorAll('.välilehdet button').forEach(b => {
   b.addEventListener('click', () => {
     document.querySelectorAll('.välilehdet button').forEach(x => x.classList.remove('aktiivinen'));
     b.classList.add('aktiivinen');
-    for (const v of ['tilaukset', 'valmiit', 'poistetut', 'kirjanpito', 'raportti', 'kaynnit', 'myynti', 'tuotteet', 'avauslista', 'miitit', 'asetukset', 'versiot']) {
+    for (const v of ['tanaan', 'tilaukset', 'tuotanto', 'valmiit', 'poistetut', 'kirjanpito', 'raportti', 'kaynnit', 'myynti', 'tuotteet', 'avauslista', 'miitit', 'asetukset', 'versiot']) {
       $('valilehti-' + v).classList.toggle('piilotettu', v !== b.dataset.valilehti);
     }
+    if (b.dataset.valilehti === 'tanaan') piirraTanaan();
+    if (b.dataset.valilehti === 'tuotanto') piirraTuotanto();
+    if (b.dataset.valilehti === 'tuotteet') piirraKannattavuus();
     if (b.dataset.valilehti === 'raportti') piirraRaportti();
     if (b.dataset.valilehti === 'kaynnit') lataaKaynnit();
     if (b.dataset.valilehti === 'myynti') piirraMyynti();
     if (b.dataset.valilehti === 'versiot') lataaVersiot();
     if (b.dataset.valilehti === 'asetukset') lataaKoodit();
+    mnSynkkaa();
   });
 });
 
+/* ---------- Mobiilinavigaatio (v1.97) ----------
+   kiinteä alanavi kännyköille: kolme päätienaa + Lisää-paneeli jossa loput valilehdet.
+   Navinapit klikkaavat piilossa olevaa varsinaista valilehtinappia — kaikki logiikka
+   (piirrot, lataukset) pysyy yhtena kopiona yhdessa paikassa. */
+const MN_NIMET = {
+  valmiit: '✅ Valmiit', poistetut: '🗑 Poistetut', kirjanpito: '📒 Kirjanpito',
+  raportti: '📊 Raportti', kaynnit: '👣 Kävijät', myynti: '💶 Myynti',
+  tuotteet: '📦 Tuotteet & varasto', avauslista: '📮 Avauslista', miitit: '🤝 Miitit',
+  asetukset: '⚙️ Asetukset', versiot: '📜 Versiot',
+};
+function mnVaihda(v) {
+  const nappi = document.querySelector('.välilehdet button[data-valilehti="' + v + '"]');
+  if (nappi) nappi.click();
+  mnSuljeLisaa();
+  window.scrollTo({ top: 0 });
+}
+function mnSynkkaa() {
+  const akt = document.querySelector('.välilehdet button.aktiivinen');
+  const v = akt ? akt.dataset.valilehti : 'tanaan';
+  document.querySelectorAll('#mobiiliNavi button[data-valilehti]').forEach(b =>
+    b.classList.toggle('aktiivinen', b.dataset.valilehti === v));
+  const lisaaNappi = $('mnLisaaNappi');
+  if (lisaaNappi) lisaaNappi.classList.toggle('aktiivinen', !(v in { tanaan: 1, tilaukset: 1, tuotanto: 1 }));
+  document.querySelectorAll('#mobiiliLisaa button').forEach(b =>
+    b.classList.toggle('aktiivinen', b.dataset.valilehti === v));
+}
+function mnSuljeLisaa() {
+  $('mobiiliLisaa').classList.remove('auki');
+  $('mlTausta').classList.remove('auki');
+}
+// alanavin päätienaiden napit
+document.querySelectorAll('#mobiiliNavi button[data-valilehti]').forEach(b =>
+  b.addEventListener('click', () => mnVaihda(b.dataset.valilehti)));
+// lisää-paneeli täytetään kerralla lopuista välilehdistä
+if ($('mobiiliLisaa')) {
+  $('mobiiliLisaa').innerHTML = '<div style="font-size:.8rem;color:var(--harmaa);padding:0 10px 6px">Kaikki toiminnot</div>' +
+    Object.keys(MN_NIMET).map(v => `<button type="button" data-valilehti="${v}">${MN_NIMET[v]}</button>`).join('') +
+    '<button type="button" data-valilehti="sulje" style="text-align:center;color:var(--harmaa)">sulje</button>';
+  document.querySelectorAll('#mobiiliLisaa button').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.valilehti === 'sulje') { mnSuljeLisaa(); return; }
+    mnVaihda(b.dataset.valilehti);
+  }));
+}
+if ($('mnLisaaNappi')) $('mnLisaaNappi').addEventListener('click', () => {
+  const auki = $('mobiiliLisaa').classList.toggle('auki');
+  $('mlTausta').classList.toggle('auki', auki);
+});
+if ($('mlTausta')) $('mlTausta').addEventListener('click', mnSuljeLisaa);
+mnSynkkaa();
+
 /* ---------- Myyntitilastot ---------- */
 function piirraMyynti() {
-  const mukaan = tilaukset.filter(t => !t.poistettu && !onVaihe(t, 'peruttu'));
+  // jakso-suodatus (v1.96) — tilauksen luontiaika ratkaisee; paivamaaratonta ei rajata pois
+  const jaksoVal = ($('myyntiJakso') || {}).value || 'kaikki';
+  const jaksossa = t => {
+    if (jaksoVal === 'kaikki') return true;
+    const d = t.luotu && t.luotu.toDate ? t.luotu.toDate() : null;
+    if (!d) return true;
+    const nyt = new Date();
+    if (jaksoVal === '30vrk') return d.getTime() >= nyt.getTime() - 30 * 86400000;
+    if (jaksoVal === 'kuluva-kk') return d.getFullYear() === nyt.getFullYear() && d.getMonth() === nyt.getMonth();
+    if (jaksoVal === 'edellinen-kk') {
+      const ed = new Date(nyt.getFullYear(), nyt.getMonth() - 1, 1);
+      return d.getFullYear() === ed.getFullYear() && d.getMonth() === ed.getMonth();
+    }
+    if (jaksoVal === 'kuluva-vuosi') return d.getFullYear() === nyt.getFullYear();
+    return true;
+  };
+  const kaikkiMukaan = tilaukset.filter(t => !t.poistettu && !onVaihe(t, 'peruttu'));
+  const mukaan = kaikkiMukaan.filter(jaksossa);
+
+  // kk-vertailu (v1.96) — aina koko aineistosta suodattimesta riippumatta:
+  // kuluva vs edellinen kuukausi, tilausmaarilla ja euroilla
+  {
+    const nyt = new Date();
+    const kkSumma = (v, kk) => {
+      const osuneet = kaikkiMukaan.filter(t => {
+        const d = t.luotu && t.luotu.toDate ? t.luotu.toDate() : null;
+        return d && d.getFullYear() === v && d.getMonth() === kk;
+      });
+      return { lkm: osuneet.length, euro: osuneet.reduce((a, t) => a + (Number(t.summa) || 0), 0) };
+    };
+    const kuluva = kkSumma(nyt.getFullYear(), nyt.getMonth());
+    const edD = new Date(nyt.getFullYear(), nyt.getMonth() - 1, 1);
+    const edellinen = kkSumma(edD.getFullYear(), edD.getMonth());
+    const ero = kuluva.euro - edellinen.euro;
+    const KKN = ['tammi', 'helmi', 'maalis', 'huhti', 'touko', 'kesä', 'heinä', 'elo', 'syys', 'loka', 'marras', 'joulu'];
+    $('myyntiKkVertailu').innerHTML = edellinen.lkm || kuluva.lkm ? `<div style="background:#fff;border:1px solid var(--raja,#ddd);border-radius:8px;padding:8px 12px;font-size:.85rem">
+      <strong>${KKN[nyt.getMonth()]}kuu:</strong> ${kuluva.lkm} tilausta · ${EUR.format(kuluva.euro)}
+      &nbsp;vs&nbsp; <strong>${KKN[edD.getMonth()]}kuu:</strong> ${edellinen.lkm} tilausta · ${EUR.format(edellinen.euro)}
+      <span style="color:${ero >= 0 ? '#2c6e49' : '#c0392b'};font-weight:600"> (${ero >= 0 ? '+' : ''}${EUR.format(ero)})</span>
+    </div>` : '';
+  }
   const paperiLisa = nimi => {
     const p = (asetuksetData.paperit || []).find(x => x.nimi === nimi);
     return p ? (Number(p.lisahinta) || 0) : 0;
   };
-  // erän € eraHinta-laskurilla — sama kaava kuin kassalla
+  // erän € — ensisijaisesti TILAUSHETKENÄ tallennettu hinta (osa.hinta), ei nykyhinnoilla
+  // uudelleenlaskettuna: hinnankorotus ei saa muuttaa menneen myynnin euromaaria (v1.91.9).
+  // vanhoille tilauksille joissa hintaa ei ole tallennettu lasketaan kuten ennen.
   const osaEuro = (t, o) => {
+    if (o.hinta && typeof o.hinta.summa === 'number') return o.hinta.summa;
     const tuote = haeTuote(asetuksetData.tuotteet || [], o.tunnus);
     const pl = tyyppiKayttaaPaperia(o.tyyppi || 'vihko') ? paperiLisa(osaPaperiNimi(o, t)) * (tuotePaperiKulut(tuote) || tyyppiPaperiKulut(o.tyyppi)) : 0;
     return eraHinta(o, tuote, pl, Number(asetuksetData.logoLisahinta) || 0).summa;
@@ -1352,10 +1595,12 @@ function piirraMyynti() {
   mukaan.forEach(t => tilausOsat(t).forEach(o => litista.push({ t, o, euro: osaEuro(t, o) })));
 
   const myyntiYht = mukaan.reduce((a, t) => a + (Number(t.summa) || 0), 0);
+  const maksettuYht = mukaan.filter(t => onMaksettu(t)).reduce((a, t) => a + (Number(t.summa) || 0), 0);
   const tuotteitaYht = litista.reduce((a, x) => a + (Number(x.o.maara) || (x.o.rivit || []).reduce((s, r) => s + (Number(r.maara) || 0), 0) || 0), 0);
   $('myyntiYhteenveto').innerHTML =
     `<div class="laatikko tulot"><div class="maara">${mukaan.length}</div><div class="selite">Tilauksia</div></div>` +
-    `<div class="laatikko tulot"><div class="maara">${EUR.format(myyntiYht)}</div><div class="selite">Myynti €</div></div>` +
+    `<div class="laatikko tulot"><div class="maara">${EUR.format(myyntiYht)}</div><div class="selite">Tilauskanta €</div></div>` +
+    `<div class="laatikko tulot"><div class="maara">${EUR.format(maksettuYht)}</div><div class="selite">joista maksettu</div></div>` +
     `<div class="laatikko"><div class="maara">${tuotteitaYht}</div><div class="selite">Tuotteita yht.</div></div>` +
     `<div class="laatikko netto"><div class="maara">${mukaan.length ? EUR.format(myyntiYht / mukaan.length) : '–'}</div><div class="selite">Keskiostos</div></div>`;
 
@@ -1377,14 +1622,19 @@ function piirraMyynti() {
   const perPaperi = {};
   litista.filter(x => tyyppiKayttaaPaperia(x.o.tyyppi || 'vihko')).forEach(x => {
     const nimi = osaPaperiNimi(x.o, x.t) || 'ei kirjattu (vanha tilaus)';
-    if (!perPaperi[nimi]) perPaperi[nimi] = { maara: 0, euro: 0 };
-    perPaperi[nimi].maara += Number(x.o.maara) || (x.o.rivit || []).reduce((s, r) => s + (Number(r.maara) || 0), 0) || 0;
+    if (!perPaperi[nimi]) perPaperi[nimi] = { maara: 0, euro: 0, arkkia: 0 };
+    const xmaara = Number(x.o.maara) || (x.o.rivit || []).reduce((s, r) => s + (Number(r.maara) || 0), 0) || 0;
+    perPaperi[nimi].maara += xmaara;
     perPaperi[nimi].euro += x.euro;
+    // todellinen arkkikulutus (v1.96) — pakasterasiavihko kuluttaa 2 ark/yksikko
+    const xtp = x.o.tunnus ? haeTuote(asetuksetData.tuotteet || [], x.o.tunnus) : null;
+    const kerroin = Number(x.o.paperiArkit) || (xtp ? tuotePaperiKulut(xtp) : 0) || tyyppiPaperiKulut(x.o.tyyppi || 'vihko');
+    perPaperi[nimi].arkkia += xmaara * kerroin;
   });
   $('myyntiVarit').innerHTML = Object.entries(perPaperi)
     .sort((a, b) => b[1].maara - a[1].maara)
-    .map(([nimi, p]) => `<tr><td>${esc(nimi)}</td><td style="text-align:right">${p.maara}</td><td style="text-align:right">${EUR.format(p.euro)}</td></tr>`)
-    .join('') || '<tr><td colspan="3">Ei myyntiä vielä.</td></tr>';
+    .map(([nimi, p]) => `<tr><td>${esc(nimi)}</td><td style="text-align:right">${p.maara}</td><td style="text-align:right">${p.arkkia}</td><td style="text-align:right">${EUR.format(p.euro)}</td></tr>`)
+    .join('') || '<tr><td colspan="4">Ei myyntiä vielä.</td></tr>';
 
   // toimitustavat — postitus jaetaan lähettäjittäin
   const perToimitus = {}, perLahettaja = {};
@@ -1445,7 +1695,92 @@ function piirraMyynti() {
       <span style="width:140px;text-align:right">${kk[k].lkm} tilausta · ${EUR.format(kk[k].euro)}</span>
     </div>`;
   }).join('') : '<p class="huom">Ei tilauksia vielä — tilastot täyttyvät myynnin karttuessa.</p>';
+
+  // ---- v1.96: fontit, kannet, asiakkaat ja käsittelyajat ----
+  // fontit — paperituotteiden erät, painotettuna yksikkomaaralla
+  const perFontti = {};
+  litista.filter(x => tyyppiKayttaaPaperia(x.o.tyyppi || 'vihko')).forEach(x => {
+    const f = fonttiValinta(x.o.fontti || 'perus').nimi;
+    const xmaara = Number(x.o.maara) || (x.o.rivit || []).reduce((s2, r) => s2 + (Number(r.maara) || 0), 0) || 0;
+    perFontti[f] = (perFontti[f] || 0) + xmaara;
+  });
+  $('myyntiFontit').innerHTML = Object.entries(perFontti)
+    .sort((a, b) => b[1] - a[1])
+    .map(([nimi, lkm]) => `<tr><td>${esc(nimi)}</td><td style="text-align:right">${lkm}</td></tr>`)
+    .join('') || '<tr><td colspan="2">Ei myyntiä vielä.</td></tr>';
+
+  // kannet — teksti vs logo, vain kantavat tuotetyypit
+  const KANTAVAT = ['vihko', 'mikrovihko', 'pakasterasiavihko', 'bisonvihko', 'rullavihko'];
+  const perKansi = {};
+  litista.filter(x => KANTAVAT.includes(x.o.tyyppi || 'vihko')).forEach(x => {
+    const k = x.o.kansityyppi === 'logo' ? 'logokansi' : 'tekstikansi';
+    const xmaara = Number(x.o.maara) || (x.o.rivit || []).reduce((s2, r) => s2 + (Number(r.maara) || 0), 0) || 0;
+    perKansi[k] = (perKansi[k] || 0) + xmaara;
+  });
+  $('myyntiKannet').innerHTML = Object.entries(perKansi)
+    .sort((a, b) => b[1] - a[1])
+    .map(([nimi, lkm]) => `<tr><td>${esc(nimi)}</td><td style="text-align:right">${lkm}</td></tr>`)
+    .join('') || '<tr><td colspan="2">Ei myyntiä vielä.</td></tr>';
+
+  // asiakkaat — uusi = jakson tilaus on sahkopostin ensimmainen koskaan
+  const ekaKerta = {};
+  kaikkiMukaan.forEach(t => {
+    const em = (t.email || '').toLowerCase().trim();
+    if (!em) return;
+    const ms = t.luotu && t.luotu.toDate ? t.luotu.toDate().getTime() : Infinity;
+    if (!(em in ekaKerta) || ms < ekaKerta[em]) ekaKerta[em] = ms;
+  });
+  const jaksonAsiakkaat = {};
+  mukaan.forEach(t => {
+    const em = (t.email || '').toLowerCase().trim();
+    if (!em) return;
+    jaksonAsiakkaat[em] = true;
+  });
+  let uusia = 0, palaavia = 0;
+  Object.keys(jaksonAsiakkaat).forEach(em => {
+    // uusi = asiakkaan ENSIMMÄINEN tilaus koskaan osuu jakson sisalle — muuten palaava.
+    // testataan samoilla rajoilla kuin jaksossa-suodatus (jos jakso rajaton, kaikki ovat uusia — totuudenmukainen mutta vahaninformatiivinen, rajatut jaksot ovat mielenkiintoiset)
+    const ekaD = new Date(ekaKerta[em]);
+    const ekaMs = ekaKerta[em];
+    const nyt = new Date();
+    let sisalla = jaksoVal === 'kaikki';
+    if (!sisalla) {
+      if (jaksoVal === '30vrk') sisalla = ekaMs >= nyt.getTime() - 30 * 86400000;
+      else if (jaksoVal === 'kuluva-kk') sisalla = ekaD.getFullYear() === nyt.getFullYear() && ekaD.getMonth() === nyt.getMonth();
+      else if (jaksoVal === 'edellinen-kk') {
+        const ed = new Date(nyt.getFullYear(), nyt.getMonth() - 1, 1);
+        sisalla = ekaD.getFullYear() === ed.getFullYear() && ekaD.getMonth() === ed.getMonth();
+      } else if (jaksoVal === 'kuluva-vuosi') sisalla = ekaD.getFullYear() === nyt.getFullYear();
+    }
+    if (sisalla) uusia++; else palaavia++;
+  });
+
+  // käsittelyajat — vain jaksolla valmistuneet/maksetut joilla molemmat aikaleimat
+  const msPv = 86400000;
+  const kestotMaksu = [], kestotToimitus = [];
+  mukaan.forEach(t => {
+    const luotuA = t.luotu && t.luotu.toDate ? t.luotu.toDate().getTime() : null;
+    const maksettuA = vaiheenAika(t, 'maksettu');
+    const maksettuMs = maksettuA && maksettuA.toDate ? maksettuA.toDate().getTime() : null;
+    if (luotuA && maksettuMs) kestotMaksu.push((maksettuMs - luotuA) / msPv);
+    const postitettuA = vaiheenAika(t, 'postitettu') || vaiheenAika(t, 'luovutettu');
+    const postitettuMs = postitettuA && postitettuA.toDate ? postitettuA.toDate().getTime() : null;
+    if (maksettuMs && postitettuMs && postitettuMs >= maksettuMs) kestotToimitus.push((postitettuMs - maksettuMs) / msPv);
+  });
+  const ka = arr => arr.length ? (arr.reduce((a, x) => a + x, 0) / arr.length) : null;
+  const kaMaksu = ka(kestotMaksu), kaToimitus = ka(kestotToimitus);
+  const fmtPv = x => x == null ? '—' : x < 1 ? 'alle vuorokausi' : x.toFixed(1).replace('.', ',') + ' vrk';
+  const aRivi = (nimi, arvo) => `<div style="display:flex;justify-content:space-between;font-size:.85rem;padding:3px 0;border-bottom:1px solid #f0f0f0"><span style="color:var(--harmaa)">${nimi}</span><strong>${arvo}</strong></div>`;
+  $('myyntiAsiakkaat').innerHTML =
+    aRivi('Asiakkaita jaksolla', (uusia + palaavia) + ' kpl') +
+    aRivi('— uusia asiakkaita', uusia + ' kpl') +
+    aRivi('— palaavia asiakkaita', palaavia + ' kpl') +
+    aRivi('Tilauksesta maksuun keskimäärin', fmtPv(kaMaksu)) +
+    aRivi('Maksusta toimitukseen keskimäärin', fmtPv(kaToimitus)) +
+    '<div class="huom" style="margin-top:5px">Käsittelyajat lasketaan tilauksista joilla molemmat vaiheet on merkitty — merkitse vaiheet aina niin tilastot tarkentuvat.</div>';
 }
+// jaksovalitsimen vaihto piirtaa tilastot uudelleen (v1.96)
+if ($('myyntiJakso')) $('myyntiJakso').addEventListener('change', piirraMyynti);
 
 /* ---------- Kävijätilastot ----------
    luetaan kaynnit-kokoelma vain kun välilehti avataan tai Päivitä-nappia painetaan —
@@ -1480,15 +1815,19 @@ async function paivitaKaynnitTilastot() {
   }
 }
 
-// Vanhat per-käynti-merkinnät (kaynnit-kokoelma) yhdistetään päiväkoonteihin kerran —
-// kirjoitetaan absoluuttiset arvot joten ajo on toistoturvallinen. Pieni huomio:
-// tämän päivän samanaikaiset kirjaukset voivat jäädä ylikirjoituksen alle (sekunnit).
+// Vanhat per-käynti-merkinnät (kaynnit-kokoelma) yhdistetään päiväkoonteihin kerran.
+// v1.91.9 turvallisuusversio: koosteet kirjoitetaan INKREMENTTEINÄ eikä absoluutteina —
+// live-laskurin samaan päivään keräämät luvut eivät enää voi pyyhkiytyä ylikirjoituksella.
+// lahdemaerkinnat poistetaan muunnoksen jalkeen, jolloin uudelleenajo on luontaisesti
+// vaaraton (ei tuplalaskentaa — lahedataa ei enaa ole) ja operaatio on kertaluonteinen.
 async function migroiKaynnit() {
   const huom = $('kaynnitHuom');
+  if (!confirm('Yhdistetäänkö vanhat yksittäiset käyntimerkinnät päiväkoonteihin?\n\nLuvut säilyvät tilastoissa täysin samoina — vain tallennusmuoto yksinkertaistuu. Yksittäiset vanhat merkinnät poistetaan yhdistämisen jälkeen. Tämä tehdään vain kerran.\n\nJos olet jo ajanut tämän aiemmin, paina Peruuta — kaikki on jo koostemuodossa.')) return;
   huom.textContent = 'Muunnetaan vanhat käyntimerkinnät…';
   try {
     const snap = await getDocs(collection(db, 'kaynnit'));
     if (snap.empty) { huom.textContent = 'Ei vanhoja merkintöjä — kaikki on jo koostemuodossa.'; return; }
+    const { increment, arrayUnion } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
     const sane = s => String(s).slice(0, 60).replace(/[./*[\]`]/g, '_');
     const pvAvain = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const kooste = {};
@@ -1507,13 +1846,25 @@ async function migroiKaynnit() {
       if (k.istunto) o.istunnot.add(k.istunto);
     });
     for (const [pv, o] of Object.entries(kooste)) {
-      await setDoc(doc(db, 'kaynnit_pv', pv), {
-        pvm: pv, yhteensa: o.yhteensa, sivut: o.sivut, lahteet: o.lahteet,
-        sivuNimet: o.sivuNimet, lahdeNimet: o.lahdeNimet,
-        istunnot: [...o.istunnot], viimeksi: serverTimestamp(),
-      }, { merge: true });
+      // increment-pohjainen: LISATAAN olemassa oleviin eika korvata — live-likenteen
+      // luvut sailyvat kosketuksenomattomina myos muunnospaivana
+      const pvPaivitys = { pvm: pv, yhteensa: increment(o.yhteensa), istunnot: arrayUnion(...o.istunnot), viimeksi: serverTimestamp() };
+      Object.entries(o.sivut).forEach(([k2, v2]) => { pvPaivitys['sivut.' + k2] = increment(v2); });
+      Object.entries(o.lahteet).forEach(([k2, v2]) => { pvPaivitys['lahteet.' + k2] = increment(v2); });
+      Object.entries(o.sivuNimet).forEach(([k2, v2]) => { pvPaivitys['sivuNimet.' + k2] = v2; });
+      Object.entries(o.lahdeNimet).forEach(([k2, v2]) => { pvPaivitys['lahdeNimet.' + k2] = v2; });
+      if (!o.istunnot.size) delete pvPaivitys.istunnot;
+      await setDoc(doc(db, 'kaynnit_pv', pv), pvPaivitys, { merge: true });
     }
-    huom.textContent = 'Muunnettu ' + snap.size + ' merkintää → ' + Object.keys(kooste).length + ' päiväkoostetta. Ladataan tilastot…';
+    // lahteiden poisto vasta onnistuneen koostamisen jalkeen — uudelleenajo muuttuu
+    // vaarattomaksi koska snap.empty-polku loytaa tyhjan kokoelman
+    huom.textContent = 'Koosteet valmiit — poistetaan vanhat merkinnät…';
+    for (let i = 0; i < snap.docs.length; i += 400) {
+      const batch = writeBatch(db);
+      snap.docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+      await batch.commit();
+    }
+    huom.textContent = 'Muunnettu ' + snap.size + ' merkintää → ' + Object.keys(kooste).length + ' päiväkoostetta ja vanhat merkinnät poistettu. Ladataan tilastot…';
     await paivitaKaynnitTilastot();
   } catch (e) {
     console.warn('Käyntien muunnos epäonnistui:', e);
@@ -1526,8 +1877,10 @@ function piirraKaynnit(paivat) {
   // paivat = kaynnit_pv-dokumentit { pvm:'YYYY-MM-DD', yhteensa, sivut, lahteet, sivuNimet, lahdeNimet, istunnot[] }
   const pvStr = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const nyt = new Date();
-  const raja7d = new Date(nyt); raja7d.setDate(raja7d.getDate() - 7);
-  const raja30d = new Date(nyt); raja30d.setDate(raja30d.getDate() - 30);
+  // "viimeiset N vrk" = tanaan + N-1 edellista kalenteripaivaa — aiemmin otettiin
+  // N edellista + tanaan eli yksi paiva liikaa (7vrk naytti 8 paivaa, 30vrk 31) (v1.91.9)
+  const raja7d = new Date(nyt); raja7d.setDate(raja7d.getDate() - 6);
+  const raja30d = new Date(nyt); raja30d.setDate(raja30d.getDate() - 29);
   const raja7 = pvStr(raja7d), raja30 = pvStr(raja30d);
 
   // uniikit istunnot yhdistetään päivien yli — täsmällinen 7/30 vrk luku
@@ -1771,6 +2124,9 @@ const LAHETTAJA_NIMET = { posti: 'Posti', matkahuolto: 'Matkahuolto', postnord: 
 function maksuohjeTekstitAdmin(t) {
   const viite = viiteNakyvin(t.viite);
   const summa = EUR.format(t.summa || 0);
+  if (Number(t.summa) <= 0) {
+    return ['Maksettu kokonaan alennuskoodilla — ei erillistä maksua.'];
+  }
   if (t.maksutapa === 'käteinen') {
     return [
       `Maksu käteisellä luovutuksen yhteydessä`,
@@ -1913,6 +2269,18 @@ function vtSiistiNimi(x) {
     .replace(/[^a-zA-Z0-9._-]+/g, '_')
     .replace(/^_+|_+$/g, '');
   return tulos || 'tilaus';
+}
+/* Tilauskohtainen tulostuskansio (v1.91.6): <numero>_<nimi> — ennen kansio oli
+   pelkkä nimimerkki, jolloin asiakkaan myöhempi uusintatilaus löysi VANHAN
+   tilauksen PDF:t ("valmiina"-ilmoitus vaarasta tilauksesta) ja monen erän
+   samannimiset tiedostot korvasivat toisensa. Numero tekee kansiosta aina
+   yksilöllisen; fallback viitteeseen jos numero puuttuu. */
+function vtKansioNimi(t) {
+  const rivit = (t.rivit && t.rivit.length ? t.rivit : [{ nimimerkki: t.nimimerkki, maara: t.maara }]);
+  const eka = (rivit.find(r => r.nimimerkki) || {}).nimimerkki || t.nimi || 'tilaus';
+  const nro = Number(t.numero) || 0;
+  const tunniste = nro ? String(nro).padStart(4, '0') : vtSiistiNimi(String(t.viite || 'ei-nro'));
+  return tunniste + '_' + vtSiistiNimi(eka);
 }
 function vtEscAttr(x) {
   return String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -2095,9 +2463,22 @@ async function vtAvaa(t) {
     $('vtTausta').style.display = 'none';
     return; // käyttäjä perui kansiovalinnan
   }
-  const kansioNimi = vtSiistiNimi(rivit[0].nimimerkki);
+  const kansioNimi = vtKansioNimi(t);
   let alakansio = null;
   try { alakansio = await juuri.getDirectoryHandle(kansioNimi, { create: false }); } catch (e) {}
+  // legacy-varavara (v1.91.6 jalkeen): ennen numerointia tulostetut tilaukset loytyvat
+  // pelkan nimimerkin nimisesta kansiosta — ilman tata vanhat PDF:t eivat loytyisi
+  // ja pohjat generoituisi turhaan uudelleen. Uudet pohjat kirjoitetaan aina uuteen nimeen.
+  let nayttoKansio = kansioNimi;
+  if (!alakansio) {
+    const legacyNimi = vtSiistiNimi((rivit.find(r => r.nimimerkki) || {}).nimimerkki || t.nimi || 'tilaus');
+    if (legacyNimi !== kansioNimi) {
+      try {
+        alakansio = await juuri.getDirectoryHandle(legacyNimi, { create: false });
+        if (alakansio) nayttoKansio = legacyNimi;
+      } catch (e) {}
+    }
+  }
   const pdft = [], htmlt = [];
   if (alakansio) {
     for await (const entry of alakansio.values()) {
@@ -2106,7 +2487,7 @@ async function vtAvaa(t) {
     }
   }
   pdft.sort(); htmlt.sort();
-  const kansioRivi = '<div class="vt-kansio-rivi">kansio: ' + esc(juuri.name) + ' \\ ' + esc(kansioNimi) + '</div>';
+  const kansioRivi = '<div class="vt-kansio-rivi">kansio: ' + esc(juuri.name) + ' \\ ' + esc(nayttoKansio) + '</div>';
 
   if (!alakansio || (!pdft.length && !htmlt.length)) {
     await vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi);
@@ -2229,9 +2610,15 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
       coverImage = m ? m[0] : 'logo.jpg';
     }
     let maara = 0;
+    // monen paperia käyttävän erän tilaus: tiedostonimet saavat eränumeron etuliitteeksi
+    // (01_, 02_...) — ilman sitä kahden erän samannimiset tiedostot korvasivat toisensa (v1.91.6)
+    const paperiEraLkm = osat.filter(o => tyyppiKayttaaPaperia(osaTyyppi(o, tuotteet))).length;
+    let eraNro = 0;
     for (const osa of osat) {
       const tyyppi = osaTyyppi(osa, tuotteet);
       if (!tyyppiKayttaaPaperia(tyyppi)) continue; // lahjakortti tms. — ei tuotantoputkea
+      eraNro++;
+      const eraPrefix = paperiEraLkm > 1 ? String(eraNro).padStart(2, '0') + '_' : '';
       const pohja = pohjat[tyyppi];
       const osaLogo = osa.kansityyppi === 'logo';
       const uniikit = [];
@@ -2251,7 +2638,7 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
             coverImage: osaLogo ? coverImage : '',
             fontti: osa.fontti || 'perus', fonttiUpotus: fonttiUpotukset[osa.fontti] || null
           });
-          const tn = vtSiistiNimi(pari.nimimerkki) + '_bisonloki_' + pari.malli + '.html';
+          const tn = eraPrefix + vtSiistiNimi(pari.nimimerkki) + '_bisonloki_' + pari.malli + '.html';
           await vtKirjoita(alakansio, tn, html);
           try { await alakansio.removeEntry(tn.replace(/\.html$/, '.pdf')); } catch (e) {}
           maara++;
@@ -2265,7 +2652,7 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
             coverImage: osaLogo ? coverImage : '',
             fontti: osa.fontti || 'perus', fonttiUpotus: fonttiUpotukset[osa.fontti] || null
           });
-          const tn = vtSiistiNimi(nimi) + '_' + tyyppi + '.html';
+          const tn = eraPrefix + vtSiistiNimi(nimi) + '_' + tyyppi + '.html';
           await vtKirjoita(alakansio, tn, html);
           try { await alakansio.removeEntry(tn.replace(/\.html$/, '.pdf')); } catch (e) {}
           maara++;
@@ -2279,14 +2666,14 @@ async function vtGeneroiJaNayta(juuri, t, kansioNimi, rivit, kansioRivi) {
             coverImage: osaLogo ? coverImage : '',
             fontti: osa.fontti || 'perus', fonttiUpotus: fonttiUpotukset[osa.fontti] || null
           });
-          const tn = vtSiistiNimi(nimi) + '_lokipaperi.html';
+          const tn = eraPrefix + vtSiistiNimi(nimi) + '_lokipaperi.html';
           await vtKirjoita(alakansio, tn, html);
           try { await alakansio.removeEntry(tn.replace(/\.html$/, '.pdf')); } catch (e) {}
           maara++;
         }
       } else {
         for (const nimi of uniikit) {
-          const tn = vtSiistiNimi(nimi);
+          const tn = eraPrefix + vtSiistiNimi(nimi);
           for (const [sheetType, paate] of [['normaali', 'lokikirja'], ['kannet', 'kannet'], ['takakannet', 'takakannet']]) {
             const html = vtTaytaPohja(pohja, {
               nimimerkki: nimi, coverStyle: 'nimiteksti', qrU: QR_TILAA_TYYPEITTAIN.vihko,
@@ -2584,10 +2971,26 @@ $('muokkausTausta').addEventListener('click', e => {
 });
 $('mTallenna').addEventListener('click', async () => {
   if (!muokattavaId) return;
-  const rivit = lueMrivit($('mRivit'));
+  let rivit = lueMrivit($('mRivit'));
   const tilausNyt = tilaukset.find(x => x.id === muokattavaId);
   const moniOsainenTall = tilausNyt && Array.isArray(tilausNyt.osat) && tilausNyt.osat.length > 1;
-  if (!moniOsainenTall && !rivit.length) { alert('Tilauksella pitää olla vähintään yksi nimimerkkirivi.'); return; }
+  // nimimerkitön erä (lahjakortti tms.): nimimerkkirivejä ei vaadita — rivit
+  // rekonstruoidaan lomakkeen määräkentästä, muuten tallennus estyisi turhaan (v1.91.5)
+  const osaYksiTall = (!moniOsainenTall && tilausNyt && Array.isArray(tilausNyt.osat) && tilausNyt.osat.length === 1) ? tilausNyt.osat[0] : null;
+  const tuoteYksiTall = osaYksiTall ? haeTuote((asetuksetData && asetuksetData.tuotteet) || [], osaYksiTall.tunnus) : null;
+  const nimimerkitonEra = osaYksiTall && (
+    (tuoteYksiTall && tuoteYksiTall.nimimerkki === false) ||
+    (!tuoteYksiTall && !(osaYksiTall.rivit || []).some(r => r.nimimerkki))
+  );
+  if (!moniOsainenTall && !rivit.length) {
+    if (nimimerkitonEra) {
+      const maaraKentta = $('mRivit').querySelector('input[type=number]');
+      const maara = Math.max(1, parseInt(maaraKentta ? maaraKentta.value : '1') || 1);
+      rivit = [{ nimimerkki: '', maara }];
+    } else {
+      alert('Tilauksella pitää olla vähintään yksi nimimerkkirivi.'); return;
+    }
+  }
   const muutos = {};
   if (!moniOsainenTall) {
     muutos.rivit = rivit;
@@ -2647,7 +3050,7 @@ $('mTallenna').addEventListener('click', async () => {
   const hyvSumma = parseFloat($('mHyvitysSumma').value) || 0;
   muutos.hyvitysSumma = hyvSumma > 0 ? hyvSumma : null;
   muutos.hyvitysSelite = hyvSumma > 0 ? $('mHyvitysSelite').value.trim() : null;
-  muutos.hyvitysPvm = hyvSumma > 0 ? ($('mHyvitysPvm').value || new Date().toISOString().slice(0, 10)) : null;
+  muutos.hyvitysPvm = hyvSumma > 0 ? ($('mHyvitysPvm').value || new Date().toLocaleDateString('sv-SE')) : null; // paikallinen paiva (v1.91.9)
   muutos.paperiLisa = ((((asetuksetData || {}).paperit) || []).find(p => p.nimi === $('mPaperi').value) || {}).lisahinta || 0;
   // vaiheet ajankohdineen — rivien jarjestys sallyy, tyhjat ajat sallitaan
   const historia = [...$('mAjanjana').children].map(div => {
@@ -2676,6 +3079,48 @@ $('mTallenna').addEventListener('click', async () => {
   if (Array.isArray(muutos.osat)) {
     muutos.osat = muutos.osat.map(o => ({ ...o, hinta: osaHintaObjekti(tilausNyt, o) }));
   }
+  // varastosaldon korjaus muokkauksen mukana (v1.91.8): jos määrä tai paperi muuttui,
+  // saldoja korjataan erotuksella ja tilauksen varastoKulut-tosite päivittyy.
+  // peruutetulle/palautetulle tilaukselle (varastoPalautettu) saldoja ei liikuteta —
+  // tosite silti päivittyy, jotta mahdollinen myöhempi palautus vähentää oikean määrän.
+  const paperitE = ((asetuksetData || {}).paperit) || [];
+  const uudetKulutE = tilauksenVarastoKulut({ ...tilausNyt, ...muutos }, paperitE);
+  muutos.varastoKulut = uudetKulutE;
+  if (!tilausNyt.varastoPalautettu) {
+    const vanhaMap = {};
+    tilauksenVarastoErat(tilausNyt).forEach(e => { vanhaMap[e.varastoId] = e.kpl; });
+    const idt = new Set([...Object.keys(vanhaMap), ...Object.keys(uudetKulutE)]);
+    const diffs = [];
+    idt.forEach(id => {
+      const d = (uudetKulutE[id] || 0) - (vanhaMap[id] || 0);
+      if (d !== 0) diffs.push({ varastoId: id, diff: d });
+    });
+    if (diffs.length) {
+      try {
+        const raportti = [];
+        await runTransaction(db, async tx => {
+          const luetut = [];
+          for (const df of diffs) {
+            const snap = await tx.get(doc(db, 'varasto', df.varastoId));
+            if (snap.exists()) luetut.push({ df, saldo: Number(snap.data().saldo) || 0 });
+          }
+          luetut.forEach(({ df, saldo }) => {
+            const uusi = saldo - df.diff;
+            tx.update(doc(db, 'varasto', df.varastoId), { saldo: uusi });
+            const pNimi = (paperitE.find(pp => pp.varastoId === df.varastoId) || {}).nimi || df.varastoId;
+            raportti.push(pNimi + ': ' + saldo + ' → ' + uusi);
+          });
+        });
+        if (raportti.length) {
+          alert('Varastosaldot korjattu muokkauksen mukana:\n\n' + raportti.join('\n') +
+            '\n\nTarkasta saldot Tuotteet & varasto -välilehdeltä — jos jokin meni miinukselle, paperia on tilattava lisää tai määrää pienennettävä.');
+        }
+      } catch (e) {
+        console.warn('Muokkauksen varastokorjaus epäonnistui:', e);
+        alert('HUOM: varastosaldojen korjaus epäonnistui — tilaus tallentuu, mutta tarkista saldot käsin Tuotteet & varasto -välilehdeltä.');
+      }
+    }
+  }
   await updateDoc(doc(db, 'tilaukset', muokattavaId), muutos);
   $('muokkausTausta').style.display = 'none';
   muokattavaId = null;
@@ -2689,6 +3134,291 @@ function aikaTeksti(ts) {
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+/* ---------- Tänään-näkymä (v1.92) — päivän tilanne yhdellä silmäyksellä ----------
+   laskenta puhtaasti muistissa olevasta datasta; kävijäluvut ladataan laiskasti
+   kerran istunnossa (kaynnit_pv-kokoelma on pieni). Kortit vievät Työn alla -välilehdelle. */
+let tanaanKaynnitHaettu = false;
+function piirraTanaan() {
+  if (!$('tanaanKortit')) return;
+  const akt = tilaukset.filter(t => !t.poistettu && paatila(t) !== 'peruttu');
+  const uudet = akt.filter(t => paatila(t) === 'uusi');
+  // maksua odottaa: ei maksettu eika käteinen — käteistilauksissa maksu tulee luovutuksessa, ei jaahyvele
+  const maksuOdot = akt.filter(t => !onMaksettu(t) && t.maksutapa !== 'käteinen');
+  const valmistuksessa = akt.filter(t => !onVaihe(t, 'valmis') && !onVaihe(t, 'luovutettu') && !onVaihe(t, 'postitettu'));
+  const postitettavana = akt.filter(t => onVaihe(t, 'valmis') && t.toimitustapa === 'postitus' && !onVaihe(t, 'postitettu'));
+  const luovutettavana = akt.filter(t => onVaihe(t, 'valmis') && t.toimitustapa !== 'postitus' && !onVaihe(t, 'luovutettu'));
+
+  const kortti = (luku, nimi, vari, emoji, kohde) => `
+    <div class="tanaan-kortti" data-kohde="${kohde}" style="background:#fff;border:1px solid var(--raja,#ddd);border-left:5px solid ${vari};border-radius:10px;padding:12px 14px;cursor:pointer">
+      <div style="font-size:1.7rem;font-weight:700;color:${vari};line-height:1.1">${luku}</div>
+      <div style="font-size:.8rem;color:var(--harmaa);margin-top:2px">${emoji} ${nimi}</div>
+    </div>`;
+  $('tanaanKortit').innerHTML =
+    `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px">` +
+    kortti(uudet.length, 'uutta tilausta', '#2e7cd6', '🛒', 'tilaukset') +
+    kortti(maksuOdot.length, 'odottaa maksua', maksuOdot.length ? '#c9a227' : '#2c6e49', '💶', 'tilaukset') +
+    kortti(valmistuksessa.length, 'valmistettavana', '#7a4fa3', '🖨', 'tuotanto') +
+    kortti(postitettavana.length, 'postitettavana', '#2a7a2a', '📦', 'tilaukset') +
+    kortti(luovutettavana.length, 'luovutettavana', '#2a7a2a', '🤝', 'tilaukset') +
+    `</div>`;
+  document.querySelectorAll('.tanaan-kortti').forEach(k => k.addEventListener('click', () => {
+    document.querySelector('.välilehdet button[data-valilehti=' + k.dataset.kohde + ']').click();
+  }));
+
+  // huomiot: myohassa olevat maksut, alhaiset saldot, logoa odottavat
+  const huomiot = [];
+  const nyt = Date.now();
+  const myohassa = maksuOdot.filter(t => {
+    const luotuMs = t.luotu && t.luotu.toDate ? t.luotu.toDate().getTime() : nyt;
+    return (nyt - luotuMs) / 86400000 >= 7;
+  });
+  if (myohassa.length) {
+    huomiot.push(`<div style="background:#fdecea;border:1px solid #c0392b;border-radius:8px;padding:8px 12px;font-size:.85rem;margin-bottom:6px">🔴 <strong>${myohassa.length === 1 ? 'Yksi maksu' : myohassa.length + ' maksua'} myöhässä</strong> — yli viikon vanhoja maksamattomia tilauksia: ${myohassa.map(t => '#' + (t.numero || '?') + ' ' + esc(t.nimi || '')).join(', ')}</div>`);
+  }
+  const paperit = ((asetuksetData || {}).paperit) || [];
+  const lopussa = paperit.filter(pp => !pp.piilossa && typeof pp.saldo === 'number' && pp.saldo <= 0);
+  const vahissa = paperit.filter(pp => !pp.piilossa && typeof pp.saldo === 'number' && pp.saldo > 0 && pp.saldo <= 30);
+  if (lopussa.length) huomiot.push(`<div style="background:#fdecea;border:1px solid #c0392b;border-radius:8px;padding:8px 12px;font-size:.85rem;margin-bottom:6px">🔴 <strong>Paperi lopussa:</strong> ${lopussa.map(pp => esc(pp.nimi)).join(', ')} — ${lopussa.length === 1 ? 'laatu on' : 'laadut ovat'} piiloutunut myynnistä</div>`);
+  if (vahissa.length) huomiot.push(`<div style="background:#fdf0d5;border:1px solid #c9a227;border-radius:8px;padding:8px 12px;font-size:.85rem;margin-bottom:6px">🟠 <strong>Paperi vähissä:</strong> ${vahissa.map(pp => esc(pp.nimi) + ' (' + pp.saldo + ')').join(', ')}</div>`);
+  const logoaOdotetaan = akt.filter(t => tilausOsat(t).some(o => o.kansityyppi === 'logo') && !onVaihe(t, 'valmis') && !onVaihe(t, 'postitettu') && !onVaihe(t, 'luovutettu'));
+  if (logoaOdotetaan.length) huomiot.push(`<div style="background:#fdf0d5;border:1px solid #c9a227;border-radius:8px;padding:8px 12px;font-size:.85rem;margin-bottom:6px">🟠 <strong>${logoaOdotetaan.length === 1 ? 'Yksi logotilaus' : logoaOdotetaan.length + ' logotilausta'} valmistuksessa</strong> — muistathan varmistaa että asiakkaan kuva on saapunut ennen tulostusta</div>`);
+  $('tanaanHuomiot').innerHTML = huomiot.length ? huomiot.join('') : '<div style="font-size:.85rem;color:var(--harmaa)">Ei huomioitavaa — kaikki kunnossa. 🌿</div>';
+
+  // kuukausikoonti: maksetut tulot, kulut, netto — kavijat laiskahaulla
+  const kkNyt = new Date();
+  const kkAvain = kkNyt.getFullYear() + '-' + String(kkNyt.getMonth() + 1).padStart(2, '0');
+  const kkTulot = tilaukset.filter(t => {
+    if (!onMaksettu(t) || t.poistettu) return false;
+    const aika = vaiheenAika(t, 'maksettu');
+    const d = aika && aika.toDate ? aika.toDate() : null;
+    return d && d.getFullYear() === kkNyt.getFullYear() && d.getMonth() === kkNyt.getMonth();
+  });
+  const kkTuloSumma = kkTulot.reduce((a, t) => a + (Number(t.summa) || 0), 0);
+  const kkKulutSumma = kulut.filter(k => k.pvm && k.pvm.slice(0, 7) === kkAvain).reduce((a, k) => a + (Number(k.summa) || 0), 0);
+  const rivi = (nimi, arvo, vari) => `<div style="display:flex;justify-content:space-between;font-size:.88rem;padding:4px 0;border-bottom:1px solid #f0f0f0"><span style="color:var(--harmaa)">${nimi}</span><strong style="color:${vari || 'inherit'}">${arvo}</strong></div>`;
+  $('tanaanKuukausi').innerHTML =
+    rivi('Myynti (maksetut)', EUR.format(kkTuloSumma), '#2c6e49') +
+    rivi('Kulut', EUR.format(kkKulutSumma), '#b26a00') +
+    rivi('Netto', EUR.format(kkTuloSumma - kkKulutSumma), kkTuloSumma - kkKulutSumma >= 0 ? '#2c6e49' : '#c0392b') +
+    rivi('Tilauksia', kkTulot.length + ' kpl') +
+    `<div id="tanaanKavijat">${rivi('Kävijöitä', '…')}</div>`;
+  if (!tanaanKaynnitHaettu) {
+    tanaanKaynnitHaettu = true;
+    getDocs(query(collection(db, 'kaynnit_pv'), orderBy('pvm', 'desc'))).then(snap => {
+      const istunnot = new Set();
+      snap.docs.forEach(d => {
+        const pv = d.data();
+        if ((pv.pvm || '').slice(0, 7) !== kkAvain) return;
+        (pv.istunnot || []).forEach(i => istunnot.add(i));
+      });
+      const el = $('tanaanKavijat');
+      if (el) el.innerHTML = rivi('Kävijöitä', istunnot.size + ' kpl');
+    }).catch(() => {
+      const el = $('tanaanKavijat');
+      if (el) el.innerHTML = rivi('Kävijöitä', '—');
+    });
+  }
+
+  // tulevat miitit — seuraavat 3 + mukaan tulevien tilausten maara per miitti
+  const miitit = tulevatMiitit((asetuksetData || {}).miitit || []).slice(0, 3);
+  if (!miitit.length) {
+    $('tanaanMiitit').innerHTML = '<div style="font-size:.85rem;color:var(--harmaa)">Ei tulevia miittejä — lisää Miitit-välilehdeltä.</div>';
+  } else {
+    $('tanaanMiitit').innerHTML = miitit.map(m => {
+      const tunnus = miittiTeksti(m);
+      const mukaan = akt.filter(t => t.toimitustapa === 'tapaaminen' && (t.tapaaminenTiedot || '').includes(tunnus) && !onVaihe(t, 'luovutettu'));
+      return `<div style="font-size:.85rem;padding:5px 0;border-bottom:1px solid #f0f0f0">
+        <strong>${esc(miittiPvmSuomeksi(m.pvm))}</strong>${m.aika ? ' klo ' + esc(m.aika) : ''} — ${esc(m.nimi)}
+        ${mukaan.length ? `<span style="color:var(--vihrea,#2a7a2a)"> · ${mukaan.length} tilausta mukaan</span>` : ''}
+      </div>`;
+    }).join('');
+  }
+}
+
+/* ---------- Kannattavuuslaskuri (v1.95) ----------
+   arvioitu kate per tuote ja 30 vrk toteutunut kate-estimaatti. EI kirjanpitoa:
+   lukemat perustuvat nykyisiin kustannusasetuksiin eika mihinkaan kirjaus tallennu.
+   Paperikustannus huomioidaan erikseen koska lisahinta kompensoi sen asiakkaalta. */
+function piirraKannattavuus() {
+  if (!$('kannattavuusSisalto')) return;
+  const tuotteet = ((asetuksetData || {}).tuotteet || []).filter(t => !t.piilossa);
+  const paperit = ((asetuksetData || {}).paperit || []);
+  const postiKust = Number(asetuksetData.postitusKustannus) || 0;
+
+  const tuoteRivit = tuotteet.map(t => {
+    const materiaali = Number(t.valmistusKustannus) || 0;
+    const hinta = Number(t.hinta) || 0;
+    const kate = hinta - materiaali;
+    const pros = hinta > 0 ? Math.round(kate / hinta * 100) : 0;
+    const vari = !materiaali ? 'color:var(--harmaa)' : kate < 0 ? 'color:#c0392b' : 'color:#2c6e49';
+    return `<tr>
+      <td>${esc(t.nimi)}</td>
+      <td style="text-align:right">${EUR.format(hinta)}</td>
+      <td style="text-align:right">${materiaali ? EUR.format(materiaali) : '<span style="color:var(--harmaa)">—</span>'}</td>
+      <td style="text-align:right;${vari};font-weight:600">${materiaali ? EUR.format(kate) : '<span style="color:var(--harmaa)">täytä kustannus</span>'}</td>
+      <td style="text-align:right;${vari}">${materiaali ? pros + ' %' : ''}</td>
+    </tr>`;
+  }).join('');
+
+  const paperiRivit = paperit.filter(pp => !pp.piilossa).map(pp => {
+    const kust = Number(pp.arkkiKustannus) || 0;
+    const lisa = Number(pp.lisahinta) || 0;
+    const ero = lisa - kust;
+    const vari = !kust ? 'color:var(--harmaa)' : ero < 0 ? 'color:#c0392b' : 'color:#2c6e49';
+    return `<tr>
+      <td>${esc(pp.nimi)}</td>
+      <td style="text-align:right">${kust ? EUR.format(kust) : '<span style="color:var(--harmaa)">—</span>'}</td>
+      <td style="text-align:right">${EUR.format(lisa)}</td>
+      <td style="text-align:right;${vari};font-weight:600">${kust ? (ero >= 0 ? '+' : '') + EUR.format(ero) : '<span style="color:var(--harmaa)">täytä arkin hinta</span>'}</td>
+    </tr>`;
+  }).join('');
+
+  // 30 vrk toteuma — maksetut tilaukset, kustannukset nykyasetuksista arvioituna
+  const rajaMs = Date.now() - 30 * 86400000;
+  const kuukauden = tilaukset.filter(t => {
+    if (!onMaksettu(t) || t.poistettu) return false;
+    const aika = vaiheenAika(t, 'maksettu');
+    const ms = aika && aika.toDate ? aika.toDate().getTime() : 0;
+    return ms >= rajaMs;
+  });
+  let myyntiYht = 0, postitLkm = 0, postiVeloitusYht = 0, materiaaliYht = 0, paperiKustYht = 0;
+  kuukauden.forEach(t => {
+    myyntiYht += Number(t.summa) || 0;
+    if (t.toimitustapa === 'postitus') {
+      postitLkm++;
+      postiVeloitusYht += Number(t.postikulut) || 0;
+    }
+    tilausOsat(t).forEach(osa => {
+      const tyyppi = osaTyyppi(osa, (asetuksetData || {}).tuotteet || []);
+      const tuote = osa.tunnus ? haeTuote((asetuksetData || {}).tuotteet || [], osa.tunnus) : null;
+      const maara = Number(osa.maara) || osa.rivit.reduce((yht, r) => yht + (Number(r.maara) || 0), 0) || 0;
+      materiaaliYht += maara * (Number(tuote && tuote.valmistusKustannus) || 0);
+      if (tyyppiKayttaaPaperia(tyyppi)) {
+        const paperi = paperit.find(pp => pp.nimi === (osa.paperi || t.paperi));
+        const arkit = maara * (Number(osa.paperiArkit) || tyyppiPaperiKulut(tyyppi));
+        paperiKustYht += arkit * (Number(paperi && paperi.arkkiKustannus) || 0);
+      }
+    });
+  });
+  const postiOmaKustYht = postitLkm * postiKust;
+  const kateEst = myyntiYht - materiaaliYht - paperiKustYht - postiOmaKustYht;
+  const postiMarg = postiVeloitusYht - postiOmaKustYht;
+
+  const rivi = (nimi, arvo, vahva, vari) => `<div style="display:flex;justify-content:space-between;font-size:.86rem;padding:3px 0;border-bottom:1px solid #f0f0f0"><span style="color:var(--harmaa)">${nimi}</span><${vahva ? 'strong' : 'span'} style="${vari ? 'color:' + vari : ''}">${arvo}</${vahva ? 'strong' : 'span'}></div>`;
+
+  $('kannattavuusSisalto').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:8px">
+      <div>
+        <h4 style="font-size:.85rem;margin:0 0 4px">Kate tuotetta kohti <span style="font-weight:400;color:var(--harmaa)">(ilman paperia — paperi alla)</span></h4>
+        <table class="kirjanpito myynti-taulu"><thead><tr><th>Tuote</th><th style="text-align:right">Hinta</th><th style="text-align:right">Materiaali</th><th style="text-align:right">Kate</th><th style="text-align:right">%</th></tr></thead><tbody>${tuoteRivit || '<tr><td colspan="5">Ei tuotteita</td></tr>'}</tbody></table>
+      </div>
+      <div>
+        <h4 style="font-size:.85rem;margin:0 0 4px">Paperi — kustannus vs veloitettu lisähinta <span style="font-weight:400;color:var(--harmaa)">(per 1 arkki/yksikkö)</span></h4>
+        <table class="kirjanpito myynti-taulu"><thead><tr><th>Paperi</th><th style="text-align:right">Arkki maksaa</th><th style="text-align:right">Lisähinta</th><th style="text-align:right">Erotus</th></tr></thead><tbody>${paperiRivit || '<tr><td colspan="4">Ei papereita</td></tr>'}</tbody></table>
+        <div class="huom" style="margin-top:4px">Moniarkkinen tuote (esim. pakasterasiavihko 2 ark/vihko) kuluttaa paperia verrannollisesti enemmän kuin lisähintaa kertyy — tarkista erikoistuotteet laskemalla.</div>
+      </div>
+    </div>
+    <div style="margin-top:14px;max-width:430px">
+      <h4 style="font-size:.85rem;margin:0 0 4px">Viimeiset 30 vrk — toteutunut kate-estimaatti (${kuukauden.length} maksettua tilausta)</h4>
+      ${kuukauden.length ? `
+      ${rivi('Myynti yhteensä', EUR.format(myyntiYht))}
+      ${rivi('− materiaalit (arvio)', '−' + EUR.format(materiaaliYht))}
+      ${rivi('− paperi (arvio)', '−' + EUR.format(paperiKustYht))}
+      ${rivi('− postien omakustannus (' + postitLkm + ' lähetystä)', '−' + EUR.format(postiOmaKustYht))}
+      ${rivi('= kate ennen työtä ja yleiskuluja', EUR.format(kateEst), true, kateEst >= 0 ? '#2c6e49' : '#c0392b')}
+      ${rivi('Postimarginaali erikseen: veloitettu ' + EUR.format(postiVeloitusYht) + ' vs kustannus ' + EUR.format(postiOmaKustYht), (postiMarg >= 0 ? '+' : '') + EUR.format(postiMarg), false, postiMarg < 0 ? '#c0392b' : '#2c6e49')}
+      <div class="huom" style="margin-top:5px">Estimaatti perustuu <em>nykyisiin</em> kustannusasetuksiisi — jos muste tai paperi oli aiemmin halvempaa/kalliimpaa, toteuma poikkeaa. ${!postiKust ? '<strong style="color:#b26a00">Postituksen omakustannus puuttuu — täytä se Asetukset-välilehdellä niin postit ja kate lasketaan oikein.</strong>' : ''}</div>`
+      : '<div class="huom">Ei maksettuja tilauksia viimeisen 30 vrk aikana — luvut ilmestyvät myynnin karttuessa.</div>'}
+    </div>`;
+}
+
+/* ---------- Tuotantolista paperilaaduittain (v1.93) ----------
+   tilaukset ryhmiteltyna paperilaadun mukaan — arkkimaarat todellisina kulutuksina
+   (pakasterasiavihko 2 ark/vihko). Maksetut ensin, maksamattomat erikseen — paperit
+   kannattaa ladata yksi laatu kerrallaan. Rivi avaa vt-automaation. */
+function piirraTuotanto() {
+  if (!$('tuotantoLista')) return;
+  const tuotteet = (asetuksetData || {}).tuotteet || [];
+  const paperit = (asetuksetData || {}).paperit || [];
+  const tyojono = tilaukset.filter(t => !t.poistettu && paatila(t) !== 'peruttu'
+    && !onVaihe(t, 'valmis') && !onVaihe(t, 'postitettu') && !onVaihe(t, 'luovutettu'));
+
+  // rivit per tilaus per paperi
+  const ryhmat = {}; // paperi -> [{t, arkit, selitteet, logo}]
+  tyojono.forEach(t => {
+    tilausOsat(t).forEach(osa => {
+      const tyyppi = osaTyyppi(osa, tuotteet);
+      if (!tyyppiKayttaaPaperia(tyyppi)) return;
+      const paperi = osa.paperi || t.paperi;
+      if (!paperi) return;
+      const maara = Number(osa.maara) || osa.rivit.reduce((yht, r) => yht + (Number(r.maara) || 0), 0) || 0;
+      if (!maara) return;
+      const arkit = maara * (Number(osa.paperiArkit) || tyyppiPaperiKulut(tyyppi));
+      const selite = osaNimi(osa, tuotteet) + ' ' + maara + ' ' + osaYksikko(tyyppi)
+        + (arkit !== maara ? ` (${arkit} ark.)` : '');
+      if (!ryhmat[paperi]) ryhmat[paperi] = {};
+      if (!ryhmat[paperi][t.id]) ryhmat[paperi][t.id] = { t, arkit: 0, selitteet: [], logo: false };
+      const rivi = ryhmat[paperi][t.id];
+      rivi.arkit += arkit;
+      rivi.selitteet.push(selite);
+      if (osa.kansityyppi === 'logo') rivi.logo = true;
+    });
+  });
+
+  const paperiNimet = Object.keys(ryhmat);
+  if (!paperiNimet.length) {
+    $('tuotantoLista').innerHTML = '<p class="huom">Ei valmistettavaa — työjono on tyhjä. 🌿</p>';
+    return;
+  }
+
+  // paperilaadun variotsikko — saldon mukaan varoitukset
+  const osioHtml = (otsikko, sisalto, tumma) => `
+    <div style="margin-bottom:18px">
+      <h3 style="font-size:.85rem;margin:0 0 6px;color:${tumma ? 'inherit' : 'var(--harmaa)'}">${otsikko}</h3>
+      ${sisalto}
+    </div>`;
+
+  const paperiHtml = (paperi, rivit, maksamatta) => {
+    const yht = rivit.reduce((a, r) => a + r.arkit, 0);
+    const pObj = paperit.find(pp => pp.nimi === paperi);
+    const saldoVaro = pObj && typeof pObj.saldo === 'number' && pObj.saldo < yht
+      ? ` <span style="color:var(--punainen,#c0392b);font-size:.75rem">⚠ varastossa vain ${pObj.saldo} ark.</span>` : '';
+    const rivitHtml = rivit.sort((a, b) => (Number(a.t.numero) || 999) - (Number(b.t.numero) || 999)).map(r => `
+      <div class="tuotanto-rivi" data-id="${r.t.id}" style="display:flex;align-items:baseline;gap:8px;padding:6px 10px;background:#fff;border:1px solid var(--raja,#ddd);border-radius:7px;margin-bottom:4px;cursor:pointer${maksamatta ? ';opacity:.65' : ''}">
+        <span style="font-weight:600;font-size:.85rem;min-width:44px">#${r.t.numero || '?'}</span>
+        <span style="font-size:.85rem;flex:1">${esc(r.t.nimi)} — ${r.selitteet.map(esc).join(', ')}</span>
+        ${r.logo ? '<span title="logokansi — varmista kuvan saapuminen" style="font-size:.8rem">🖼</span>' : ''}
+        <span style="font-size:.8rem;color:var(--harmaa);white-space:nowrap">${r.arkit} ark.</span>
+      </div>`).join('');
+    return `<div style="margin-bottom:10px">
+      <div style="font-size:.88rem;font-weight:600;padding:4px 2px">${esc(paperi)} — ${yht} arkkia${saldoVaro}</div>
+      ${rivitHtml}
+    </div>`;
+  };
+
+  // jako maksettuihin ja maksamattomiin per paperi
+  let maksetutHtml = '';
+  let maksamattaHtml = '';
+  paperiNimet.sort().forEach(paperi => {
+    const kaikki = Object.values(ryhmat[paperi]);
+    const maksetut = kaikki.filter(r => onMaksettu(r.t));
+    const maksamatta = kaikki.filter(r => !onMaksettu(r.t));
+    if (maksetut.length) maksetutHtml += paperiHtml(paperi, maksetut, false);
+    if (maksamatta.length) maksamattaHtml += paperiHtml(paperi, maksamatta, true);
+  });
+
+  let html = '';
+  html += maksetutHtml
+    ? osioHtml('💶 Maksetut — valmistusvalmiit', maksetutHtml, true)
+    : '<p class="huom">Ei maksettuja valmistusvalmiita tilauksia.</p>';
+  if (maksamattaHtml) html += osioHtml('🕐 Maksamatta — valmistettavissa etukäteen omaan harkintaan', maksamattaHtml, false);
+  $('tuotantoLista').innerHTML = html;
+  document.querySelectorAll('.tuotanto-rivi').forEach(el => el.addEventListener('click', () => {
+    const t = tilaukset.find(x => x.id === el.dataset.id);
+    if (t) vtAvaa(t);
+  }));
+}
+
 function piirraTilaukset() {
   const aktiiviset = tilaukset.filter(t => !t.poistettu);
   const uusia = aktiiviset.filter(t => paatila(t) === 'uusi').length;
@@ -2899,16 +3629,8 @@ function piirraTilaukset() {
   /* --- Hintaerittely tilauskorttiin (v1.86) ---
      Tallennettu osa.hinta on ensisijainen (tilaushetken hinta) — vanhoille tilauksille
      fallback nykyhintalaskentaan. Poikkeama tilauksen summasta naytetaan erikseen,
-     koska se kertoo hintojen muuttumisesta tai tilausrivien muokkauksesta. */
-  function osaHintaObjekti(t, osa) {
-    const tuote = haeTuote(asetuksetData.tuotteet || [], osa.tunnus);
-    const pnimi = osaPaperiNimi(osa, t);
-    const p = (asetuksetData.paperit || []).find(x => x.nimi === pnimi);
-    const kayttaa = tyyppiKayttaaPaperia(osa.tyyppi || 'vihko');
-    const kerroin = tuotePaperiKulut(tuote) || Number(osa.paperiArkit) || tyyppiPaperiKulut(osa.tyyppi);
-    const pl = kayttaa && p ? (Number(p.lisahinta) || 0) * kerroin : 0;
-    return eraHinta(osa, tuote, pl, Number(asetuksetData.logoLisahinta) || 0);
-  }
+     koska se kertoo hintojen muuttumisesta tai tilausrivien muokkauksesta.
+     osaHintaObjekti on moduulitasolla (muokkausmodaali käyttää sitä myös). */
   function hintaerittelyHtml(t) {
     const tuotteet = (asetuksetData && asetuksetData.tuotteet) || [];
     let tuotteetYht = 0, arvio = false, paperiLisaYht = 0;
@@ -2976,7 +3698,7 @@ function piirraTilaukset() {
           const hyv = Number(String(syote).replace(',', '.')) || 0;
           if (!(hyv > 0)) { alert('Peruutus keskeytetty — kelvoton summa.'); return; }
           muutos.hyvitysSumma = hyv;
-          muutos.hyvitysPvm = new Date().toISOString().slice(0, 10);
+          muutos.hyvitysPvm = new Date().toLocaleDateString('sv-SE'); // paikallinen paiva — UTC toISOString osui aamuyolla edelliselle vuorokaudelle (v1.91.9)
           muutos.hyvitysSelite = 'peruutus — maksun palautus';
         }
       }
@@ -3099,8 +3821,7 @@ function mtPaperiOptiot() {
 }
 function mtLisaaEra() {
   const div = document.createElement('div');
-  div.className = 'mt-era';
-  div.style.cssText = 'display:grid;grid-template-columns:1.3fr 1.2fr .5fr 1.2fr .8fr .9fr auto;gap:6px;align-items:center;margin-top:6px';
+  div.className = 'mt-era'; /* grid-maarittely css:ssa — mobiilissa kaksi palstaa (v1.97) */
   div.innerHTML =
     `<select class="mt-tuote" style="padding:5px 6px">${mtTuoteOptiot()}</select>` +
     `<input type="text" class="mt-nimimerkki" placeholder="nimimerkki" maxlength="40" style="padding:5px 6px">` +
@@ -3229,8 +3950,7 @@ async function tallennaManuaaliTilaus() {
     if (tyyppiKayttaaPaperia(t.tyyppi)) {
       osa.paperi = row.querySelector('.mt-paperi').value || null;
       if (!osa.paperi) { tilaEl.textContent = 'Valitse paperi erälle: ' + t.nimi; return; }
-      const pa = tuotePaperiKulut(t);
-      if (pa > 1) osa.paperiArkit = pa;
+      osa.paperiArkit = tuotePaperiKulut(t);
     }
     osat.push(osa);
   }
@@ -3272,27 +3992,32 @@ async function tallennaManuaaliTilaus() {
   tilaEl.textContent = 'Tallennetaan…';
   $('mtTallenna').disabled = true;
   try {
-    const { collection, doc, addDoc, getDoc, updateDoc, serverTimestamp } =
+    const { collection, doc, runTransaction, serverTimestamp } =
       await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-    if ($('mtVarastoVahennys').checked) {
-      const kulut = tilauksenPaperiKulut(tilaus);
+    // varastovähennys ja tilauksen tallennus yhdessä transaktiossa — jompikumpi ei
+    // voi enää onnistua ilman toista (aiemmin epäonnistunut tallennus jätti saldot
+    // väärin ilman tilausta). varastoKulut-tosite tallentuu tilauksen mukana (v1.91.8)
+    const vahennysOn = $('mtVarastoVahennys').checked;
+    const varastoKulutMt = vahennysOn ? tilauksenVarastoKulut(tilaus, asetuksetData.paperit || []) : {};
+    await runTransaction(db, async tx => {
       const tulokset = [];
-      for (const [pNimi, ark] of Object.entries(kulut)) {
-        const paperi = (asetuksetData.paperit || []).find(pp => pp.nimi === pNimi);
-        if (!paperi || !paperi.varastoId) continue;
-        const ref = doc(db, 'varasto', paperi.varastoId);
-        const snap = await getDoc(ref);
+      const paivitykset = [];
+      for (const [vId, ark] of Object.entries(varastoKulutMt)) {
+        const snap = await tx.get(doc(db, 'varasto', vId));
         if (!snap.exists()) continue;
         const saldo = Number(snap.data().saldo) || 0;
         const uusi = Math.max(0, saldo - ark);
-        await updateDoc(ref, { saldo: uusi });
+        paivitykset.push({ vId, uusi });
+        const pNimi = ((asetuksetData.paperit || []).find(pp => pp.varastoId === vId) || {}).nimi || vId;
         tulokset.push(`${pNimi} ${saldo}→${uusi}`);
       }
+      const tilausRef = doc(collection(db, 'tilaukset'));
+      tx.set(tilausRef, {
+        ...tilaus, luotu: serverTimestamp(), tila: 'uusi', varastoKulut: varastoKulutMt,
+        historia: [{ vaihe: 'uusi', aika: new Date() }],
+      });
+      paivitykset.forEach(pv => tx.update(doc(db, 'varasto', pv.vId), { saldo: pv.uusi }));
       if (tulokset.length) console.info('Manuaalitilauksen varastovähennys:', tulokset.join(', '));
-    }
-    await addDoc(collection(db, 'tilaukset'), {
-      ...tilaus, luotu: serverTimestamp(), tila: 'uusi',
-      historia: [{ vaihe: 'uusi', aika: new Date() }],
     });
     tilaEl.textContent = 'Tilaus #' + tilaus.numero + ' tallennettu (viite ' + tilaus.viite + ') — näkyy Työn alla -listalla.';
     $('manuaaliTilaus').style.display = 'none';
@@ -3412,6 +4137,7 @@ async function lataaAsetuksetNakyviin() {
     const d = snap.data();
     $('asetusEmail').value = d.email || '';
     $('asetusPostikulut').value = d.postikulut ?? '';
+  $('asetusPostitusKustannus').value = d.postitusKustannus ?? '';
     $('asetusIban').value = d.tilinumeroIban || '';
     $('asetusSaaja').value = d.maksunsaaja || '';
     $('asetusMpKaytossa').checked = !!d.mobilepayKaytossa;
@@ -3509,6 +4235,7 @@ function lisaaTuoteRivi(t, avoinna = true) {
       </div>
       <div class="tke-rivi2">
         <div><label>Paperia arkkia / yksikkö</label><input type="number" class="tk-paperiarkit" min="1" max="20" step="1" value="${Number(t.paperiArkit) || 1}"></div>
+        <div><label title="Muste, niitit, muovitukset ym. materiaalit yhtä myyntiyksikköä kohti — paperi lasketaan erikseen laadun mukaan. Kannattavuuslaskuria varten, ei vaikuta kauppaan.">Valmistuskustannus €/yksikkö (ilman paperia)</label><input type="number" class="tk-valmistuskustannus" min="0" step="0.01" value="${Number(t.valmistusKustannus) || ''}" placeholder="esim. 0,15"></div>
       </div>
       <label>Summavaihtoehdot € — pilkulla erotettuna, vain lahjakortille (esim. 10, 15, 20) — tyhjä = ei summavalintaa</label>
       <input type="text" class="tk-summat" value="${tkeEsc((t.summat || []).join(', '))}" placeholder="esim. 10, 15, 20">
@@ -3566,6 +4293,7 @@ function haeTuotteet() {
     tyyppi: div.querySelector('.tk-tyyppi').value,
     summat: div.querySelector('.tk-summat').value.split(',').map(x => parseFloat(x.trim().replace(',', '.'))).filter(x => !isNaN(x) && x > 0),
     paperiArkit: Math.max(1, Math.round(Number(div.querySelector('.tk-paperiarkit').value) || 0)) || 1,
+    valmistusKustannus: parseFloat(String(div.querySelector('.tk-valmistuskustannus').value).replace(',', '.')) || 0,
     nimimerkki: div.querySelector('.tk-nimimerkki').checked,
     kansi: div.querySelector('.tk-kansi').checked,
     piilossa: !div.querySelector('.tk-nakyy').checked,
@@ -3843,6 +4571,7 @@ function lisaaPaperiRivi(p = {}) {
     </div>
     <div class="pr-ala">
       <label class="pr-kentta">lisähinta €/vihko<input type="number" class="paperi-lisa" min="0" step="0.01" value="${lisahinta}"></label>
+      <label class="pr-kentta" title="Paperin hankintahinta yhdeltä A4-arkilta — kannattavuuslaskuria varten, ei näy asiakkaalle">arkin hinta €<input type="number" class="paperi-arkkikustannus" min="0" step="0.01" value="${typeof p.arkkiKustannus === 'number' ? p.arkkiKustannus : ''}" placeholder="—" style="width:64px"></label>
       <label class="pr-kentta" title="Eräsaldon seuranta — tyhjä = ei seurata. Montako vihkoa vastaavaa erää on jäljellä.">saldo<input type="number" class="paperi-saldo" min="0" step="1" value="${saldo}" placeholder="—"></label>
       <span class="paperi-lippu"></span>
       <label class="pr-kentta pr-kuva" title="Tuotekuvan tiedostonimi kaupan kansiosta — näkyy asiakkaalle valinnan yhteydessä">tuotekuva<input type="text" class="paperi-kuva" value="${String(kuva).replace(/"/g, '&quot;')}" placeholder="kuva.jpg"></label>
@@ -3907,6 +4636,8 @@ function haePaperit() {
       nimi: d.querySelector('.paperi-nimi').value.trim(),
       lisahinta: Math.max(0, parseFloat(String(d.querySelector('.paperi-lisa').value).replace(',', '.')) || 0),
     };
+    const arkkiKust = parseFloat(String(d.querySelector('.paperi-arkkikustannus').value).replace(',', '.'));
+    if (!isNaN(arkkiKust) && arkkiKust > 0) rivi.arkkiKustannus = arkkiKust;
     // saldo tallennetaan vain jos kenttä on täytetty — tyhjä = ei seurantaa
     const saldoRaaka = d.querySelector('.paperi-saldo').value.trim();
     if (saldoRaaka !== '') rivi.saldo = Math.max(0, parseInt(saldoRaaka) || 0);
@@ -4017,6 +4748,7 @@ $('asetusTallenna').addEventListener('click', async () => {
     await setDoc(doc(db, 'asetukset', 'yleiset'), {
       email: $('asetusEmail').value.trim(),
       postikulut: isNaN(postikulut) ? 0 : postikulut,
+      postitusKustannus: parseFloat(String($('asetusPostitusKustannus').value).replace(',', '.')) || 0,
       tilinumeroIban: $('asetusIban').value.trim(),
       maksunsaaja: $('asetusSaaja').value.trim(),
       mobilepayKaytossa: $('asetusMpKaytossa').checked,
@@ -4036,6 +4768,7 @@ $('asetusTallenna').addEventListener('click', async () => {
       ...asetuksetData,
       email: $('asetusEmail').value.trim(),
       postikulut: isNaN(postikulut) ? 0 : postikulut,
+      postitusKustannus: parseFloat(String($('asetusPostitusKustannus').value).replace(',', '.')) || 0,
       tilinumeroIban: $('asetusIban').value.trim(),
       maksunsaaja: $('asetusSaaja').value.trim(),
       mobilepayNumero: $('asetusMpNumero').value.trim(),
@@ -4150,6 +4883,7 @@ function piirraTulotKirjanpito() {
     const aikaMs = aika && aika.toDate ? aika.toDate().getTime() : 0;
     rivit.push({
       aikaMs,
+      vuosi: aika && aika.toDate ? aika.toDate().getFullYear() : null,
       pvm: aika && aika.toDate ? aika.toDate().toLocaleDateString('fi-FI') : '—',
       tyyppi: 'tulo',
       numero: t.numero,
@@ -4162,6 +4896,7 @@ function piirraTulotKirjanpito() {
     if (hyv) {
       rivit.push({
         aikaMs: hyv.pvm ? new Date(hyv.pvm).getTime() : aikaMs + 1,
+        vuosi: hyv.pvm ? parseInt(hyv.pvm.slice(0, 4)) : null,
         pvm: hyv.pvm ? new Date(hyv.pvm).toLocaleDateString('fi-FI') : '—',
         tyyppi: 'hyvitys',
         numero: t.numero,
@@ -4194,6 +4929,14 @@ function piirraTulotKirjanpito() {
   }
   rivit.sort((a, b) => b.aikaMs - a.aikaMs);
   const yht = rivit.reduce((a, r) => a + r.summa, 0);
+  // vuosierittely kuten kulujen summarivissa — lista ei ole vuosirajattu joten
+  // yksittainen summa monivuotisella aineistolla olisi harhaanjohtava (v1.91.9)
+  const tuloPerVuosi = {};
+  rivit.forEach(r => { if (r.vuosi && r.summa) tuloPerVuosi[r.vuosi] = (tuloPerVuosi[r.vuosi] || 0) + r.summa; });
+  const tuloVuodetJ = Object.keys(tuloPerVuosi).sort();
+  const tuloSummaTeksti = tuloVuodetJ.length > 1
+    ? tuloVuodetJ.map(v => v + ': ' + EUR.format(tuloPerVuosi[v])).join(' · ') + ' — yhteensä ' + EUR.format(yht)
+    : EUR.format(yht);
   $('tulotLista').innerHTML = `<table class="kirjanpito"><thead>
     <tr><th>Pvm</th><th>Tilaus</th><th>Tuote</th><th>Maksutapa</th><th>Viite</th><th style="text-align:right">Summa</th></tr></thead>
     <tbody>${rivit.map(r => `<tr${r.tyyppi === 'hyvitys' ? ' style="color:#b26a00"' : r.tyyppi === 'peruutus' ? ' style="color:#999;font-style:italic"' : ''}>
@@ -4201,7 +4944,7 @@ function piirraTulotKirjanpito() {
       <td>${viiteNakyvin(r.viite)}</td>
       <td class="summa ${r.tyyppi === 'peruutus' ? '' : r.summa >= 0 ? 'tulo' : 'kulu'}">${r.tyyppi === 'peruutus' ? '—' : EUR.format(r.summa)}</td>
     </tr>`).join('')}
-    <tr><td colspan="5" style="font-weight:700">Yhteensä (tulot − hyvitykset)</td><td class="summa tulo" style="font-weight:700">${EUR.format(yht)}</td></tr>
+    <tr><td colspan="5" style="font-weight:700">Yhteensä (tulot − hyvitykset)</td><td class="summa tulo" style="font-weight:700">${tuloSummaTeksti}</td></tr>
     </tbody></table>`;
 }
 
@@ -4218,7 +4961,14 @@ function piirraRaportti() {
 
   // vuosivalitsin — kaikki vuodet joista dataa
   const vuodet = new Set();
-  tulot.forEach(t => { const v = tuloVuosi(t); if (v) vuodet.add(v); });
+  tulot.forEach(t => {
+    const v = tuloVuosi(t);
+    if (v) vuodet.add(v);
+    // hyvitys voi osua eri vuodelle kuin maksu — muuten pelkan hyvityksen vuosi
+    // puuttuisi valitsimesta eika palautusta nakyisi raportissa lainkaan (v1.91.9)
+    const h = hyvitysRiviData(t);
+    if (h && h.pvm) vuodet.add(parseInt(h.pvm.slice(0, 4)));
+  });
   kulut.forEach(k => { if (k.pvm) vuodet.add(parseInt(k.pvm.slice(0, 4))); });
   vuodet.add(new Date().getFullYear());
   const jarj = [...vuodet].sort((a, b) => b - a);
@@ -4239,6 +4989,7 @@ function piirraRaportti() {
   const kulusumma = vKulut.reduce((a, k) => a + (k.summa || 0), 0);
 
   $('rapTulot').textContent = EUR.format(tulosumma);
+  $('rapHyvitykset').textContent = hyvityssumma ? '−' + EUR.format(hyvityssumma) : EUR.format(0);
   $('rapKulut').textContent = EUR.format(kulusumma);
   $('rapNetto').textContent = EUR.format(tulosumma - hyvityssumma - kulusumma);
 
@@ -4252,7 +5003,7 @@ function piirraRaportti() {
     `<div>Ajanjakso: 1.1.–31.12.${vuosi} (kalenterivuosi) · Raportti laadittu: ${laadittu}</div>` +
     (rpEmail ? `<div>Yhteystiedot: ${esc(rpEmail)} · lokivihkot.fi</div>` : '') +
     `<div>Myynti on arvonlisäverotonta vähäistä toimintaa — ei alv-velvollisuutta (liikevaihto alle 20 000 €/vuosi). ` +
-    `Tulot on kirjattu suoriteperusteisesti maksupäivän mukaan ja kulut niiden maksupäivän mukaan. ` +
+    `Tulot on kirjattu maksuperusteisesti maksupäivän mukaan ja kulut niiden maksupäivän mukaan. ` +
     `Viitenumerot yhdistävät myynnit pankin tilitapahtumiin; kuittikopiot löytyvät kunkin tilauksen kuitti/PDF-napista.</div>`;
 
   // kategoriat
@@ -4362,15 +5113,86 @@ $('miittiGpx').addEventListener('change', async () => {
     $('miittiGpxTila').textContent = 'GPX-luku epäonnistui: ' + e.message;
   }
 });
+/* miittikohtainen jakelulista (v1.94) — tilaukset jotka luovutetaan kyseisessa miitissa.
+   Nakyy maksutla (maksamatta/kateinen/maksettu), tuotteet pakkausta varten ja
+   luovutusmerkinta suoraan listalta — puhelimella miitissa kuitattavissa. */
+function piirraMiittiJakeluHtml(m) {
+  const tunnus = miittiTeksti(m);
+  const tuotteet = (asetuksetData || {}).tuotteet || [];
+  const mukaan = tilaukset.filter(t => !t.poistettu && paatila(t) !== 'peruttu'
+    && t.toimitustapa === 'tapaaminen' && (t.tapaaminenTiedot || '').includes(tunnus))
+    .sort((a, b) => (Number(a.numero) || 999) - (Number(b.numero) || 999));
+  if (!mukaan.length) {
+    return `<div style="background:#f8fbf8;border:1px solid var(--raja,#ddd);border-radius:8px;padding:10px 12px;margin:4px 0 12px;font-size:.85rem;color:var(--harmaa)">Ei tilauksia tähän miittiin vielä — kun asiakas valitsee kassalla luovutuksen tässä tapaamisessa, tilaus ilmestyy tähän.</div>`;
+  }
+  let kateistaYht = 0;
+  const rivit = mukaan.map(t => {
+    const osat = tilausOsat(t).map(o => {
+      const maara = Number(o.maara) || o.rivit.reduce((yht, r) => yht + (Number(r.maara) || 0), 0) || 0;
+      return maara + ' ' + osaYksikko(osaTyyppi(o, tuotteet)) + ' ' + osaNimi(o, tuotteet);
+    }).join(', ');
+    const luovutettu = onVaihe(t, 'luovutettu');
+    const maksettu = onMaksettu(t);
+    let maksuHtml;
+    if (maksettu) maksuHtml = '<span style="color:#2c6e49">✓ maksettu</span>';
+    else if (t.maksutapa === 'käteinen') { maksuHtml = `<span style="color:#b26a00;font-weight:600">käteinen ${EUR.format(t.summa || 0)}</span>`; kateistaYht += Number(t.summa) || 0; }
+    else maksuHtml = `<span style="color:#c0392b">maksamatta ${EUR.format(t.summa || 0)}</span>`;
+    const valmis = onVaihe(t, 'valmis');
+    return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 10px;background:#fff;border:1px solid var(--raja,#ddd);border-radius:7px;margin-bottom:4px${luovutettu ? ';opacity:.55' : ''}">
+      <span style="font-weight:600;font-size:.85rem">#${t.numero || '?'}</span>
+      <span style="font-size:.85rem;min-width:90px">${esc(t.nimi)}</span>
+      <span style="font-size:.78rem;color:var(--harmaa);flex:1;min-width:150px">${esc(osat)}${!valmis && !luovutettu ? ' <span style="color:#7a4fa3">(valmistamatta!)</span>' : ''}</span>
+      <span style="font-size:.8rem">${maksuHtml}</span>
+      ${luovutettu
+        ? '<span style="font-size:.8rem;color:#2c6e49">✓ luovutettu</span>'
+        : `<button type="button" class="jakelu-luovuta" data-id="${t.id}" style="font-size:.78rem;padding:4px 10px;border:1px solid var(--vihrea,#2a7a2a);color:var(--vihrea,#2a7a2a);background:#fff;border-radius:6px;cursor:pointer">luovuta</button>`}
+    </div>`;
+  }).join('');
+  const tuoteyht = mukaan.reduce((a, t) => a + tilausOsat(t).reduce((x, o) => x + (Number(o.maara) || o.rivit.reduce((yht, r) => yht + (Number(r.maara) || 0), 0) || 0), 0), 0);
+  return `<div style="background:#f0f7f0;border:1px solid #bcd8bd;border-radius:8px;padding:10px 12px;margin:4px 0 12px">
+    <div style="font-size:.82rem;font-weight:600;margin-bottom:6px">Mukaan otettavat tilaukset — ${esc(m.nimi)}</div>
+    ${rivit}
+    <div style="font-size:.8rem;color:var(--harmaa);margin-top:6px">${mukaan.length} tilausta · tuotteita yhteensä ${tuoteyht}${kateistaYht > 0 ? ` · <strong style="color:#b26a00">käteistä vastaanotettavana ${EUR.format(kateistaYht)}</strong>` : ''}</div>
+  </div>`;
+}
+
+let miittiJakeluAuki = null; // avoimen jakelulistan miittitunnus — sailyy uudelleenpiirroissa
 function piirraMiitit() {
   const lista = asetuksetData.miitit || [];
-  const tanaan = new Date().toISOString().slice(0, 10);
-  $('miittiLista').innerHTML = lista.length ? lista.map((m, i) => `
+  const tanaan = new Date().toLocaleDateString('sv-SE');
+  $('miittiLista').innerHTML = lista.length ? lista.map((m, i) => {
+    const tunnus = miittiTeksti(m);
+    const jakelu = miittiJakeluAuki === tunnus ? piirraMiittiJakeluHtml(m) : '';
+    return `
     <div class="miitti-rivi${m.pvm < tanaan ? ' mennyt' : ''}">
       <span class="miitti-teksti"><span class="mv-aika"><strong>${esc(miittiPvmSuomeksi(m.pvm))}</strong>${m.aika ? ' klo ' + esc(m.aika) : ''}${m.paikkakunta ? ' · ' + esc(m.paikkakunta) : ''}${m.lat != null ? ` · <a href="https://www.google.com/maps?q=${m.lat},${m.lon}" target="_blank" rel="noopener" style="font-size:.8rem">kartta</a>` : ''}</span><span class="mv-nimi">${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.nimi)}</a>` : esc(m.nimi)}</span></span>
+      <button type="button" class="miitti-jakelu" data-tunnus="${esc(tunnus)}" style="font-size:.78rem">${miittiJakeluAuki === tunnus ? 'sulje lista' : 'mukaan'}</button>
       <button type="button" class="miitti-muokkaa" data-i="${i}">muokkaa</button>
       <button type="button" class="poista-pieni miitti-poista" data-i="${i}">poista</button>
-    </div>`).join('') : '<div class="lataus">Ei miittejä — lisää ensimmäinen yllä.</div>';
+    </div>${jakelu}`; }).join('') : '<div class="lataus">Ei miittejä — lisää ensimmäinen yllä.</div>';
+  document.querySelectorAll('.miitti-jakelu').forEach(b => b.addEventListener('click', () => {
+    miittiJakeluAuki = miittiJakeluAuki === b.dataset.tunnus ? null : b.dataset.tunnus;
+    piirraMiitit();
+  }));
+  // luovutusmerkinnat jakelulistalla (v1.94) — kateiskauppa merkitaan samalla maksetuksi
+  document.querySelectorAll('.jakelu-luovuta').forEach(b => b.addEventListener('click', async () => {
+    const t = tilaukset.find(x => x.id === b.dataset.id);
+    if (!t) return;
+    const h = Array.isArray(t.historia) ? [...t.historia] : [];
+    const muutos = {};
+    if (t.maksutapa === 'käteinen' && !onMaksettu(t)) {
+      if (!confirm('Asiakas maksaa käteisellä ' + EUR.format(t.summa || 0) + ' — merkitäänkö maksu saapuneeksi samalla?')) return;
+      h.push({ vaihe: 'maksettu', aika: Timestamp.now() });
+      muutos.maksettuPvm = Timestamp.now();
+    }
+    h.push({ vaihe: 'luovutettu', aika: Timestamp.now() });
+    muutos.historia = h;
+    try {
+      await updateDoc(doc(db, 'tilaukset', t.id), muutos);
+    } catch (e) {
+      alert('Luovutusmerkintä epäonnistui: ' + e.message);
+    }
+  }));
   document.querySelectorAll('.miitti-muokkaa').forEach(b => b.addEventListener('click', () => {
     const m = asetuksetData.miitit[Number(b.dataset.i)];
     if (!m) return;

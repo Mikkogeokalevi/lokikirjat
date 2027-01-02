@@ -1,5 +1,90 @@
 [
   {
+    "versio": "1.100.2",
+    "pvm": "2.1.2027",
+    "kuvaus": "Kriittinen korjaus julkaisua edeltavaan tilaan: kahdessa admin-merkkijonossa (kayntimigraation vahvistus ja varastokorjauksen raportti) oli rivinvaihtojen escape-korruptiota, joka olisi kaatanut KOKO admin-moduulin jasentamisen — hallintasivu ei olisi avautunut lainkaan. Korjaus paljastui kun syntaksitarkistusmenetelma itsessaan osoittautui virheelliseksi (ekstraktio kirjoitti vain yhden merkin testitiedostoon) — menetelma korjattu ja kaikki viisi sivua varmistettu nyt aidosti. Samalla varmistettu etta regex- ja muu escape-korruptio ei ole levinnyt muihin kohtiin."
+  },
+  {
+    "versio": "1.100.1",
+    "pvm": "2.1.2027",
+    "kuvaus": "Yhteensopivuuskorjauksia: vihkotiedostot-nakyma loytaa nyt myos ennen v1.91.6-versionumerointia tulostettujen tilausten kansiot (pelkan nimimerkin nimella) — vanhat valmiit PDF:t avautuvat suoraan ilman turhaa uudelleengenerointia, kun taas uudet pohjat kirjoitetaan aina uuteen numeroituun kansioon. Kasin lisattavan tilauksen maksutapavalikkoon lisatty lahjakortti-vaihtoehto joka syntyi v1.91.7-version nollatilauksien myota."
+  },
+  {
+    "versio": "1.100",
+    "pvm": "2.1.2027",
+    "kuvaus": "Tilaa uudelleen -toiminto: onnistuneen tilauksen jalkeen erat tallentuvat asiakkaan oman laitteen selainmuistiin — ei tunnistetietoa eika palvelinta. Kaupan etusivulla palaava asiakas nakee bannerin jossa edellinen tilaus nimineen ja maarineen: yhdella painalluksella samat erat latautuvat ostoskoriin hinnat tuoreina nykyhinnoista, ja bannerin voi piilottaa jolloin tallenne poistuu laitteelta. Banneri nayttaa myos nimimerkit joten asiakas tunnistaa helposti onko kyseessa oikea uusintatilaus — kasin kirjoitetut lokinimet ja fonttivalinnat kulkevat mukana."
+  },
+  {
+    "versio": "1.99",
+    "pvm": "2.1.2027",
+    "kuvaus": "Ostoskorin erien muokkaus ja kopiointi: jokaisella koririvilla on nyt muokkaa- ja kopioi era -painikkeet. Muokkaus avaa editorin suoraan koririvin sisaan — nimimerkin kirjoitusvirheen voi korjata, fontin ja kannen vaihtaa seka bisonlokin mallin muokata ilman etta eraa tarvitsee poistaa ja tehda uudelleen. Tyhja nimimerkki ei kay — editori validoi ennen tallennusta. Eran kopiointi on napparinpainalluksen tapa tehda samanlaisesta erasta toinen eri paperilla tai fontilla — kopion tiedot voi sen jalkeen muokata vapaasti."
+  },
+  {
+    "versio": "1.98",
+    "pvm": "2.1.2027",
+    "kuvaus": "Oman lokivihkon esikatselu tuotesivulla: kun asiakas kirjoittaa nimimerkkinsa ja valitsee fontin, paperin ja kannen, han nakee heti havainnollisen mallikuvan vihkon kannesta — nimimerkki valitulla fontilla valitun paperin kuvan paalla. Pitka nimimerkki pienenee esikatselussa kuten painossakin. Logokansi-valinnalla kannessa nakyy kuvan paikkamerkki. Nayta myos sisasivu -painike nayttaa viivoitetun lokisivun jossa nimimerkki on alalaidassa kuten valmiissa vihkossa. Kyseessa on havainnollistava mallikuva, ei varsinainen tulostuspohja. Esikatselu elaa reaaliajassa kaikkien valintojen mukana ja nayttaa tekstina valitut paperin ja fontin nimet."
+  },
+  {
+    "versio": "1.97",
+    "pvm": "2.1.2027",
+    "kuvaus": "Adminin mobiilikayttoliittyma: kannykalla alalaitaan kiintea navigointipalkki — Tanaan, Tilaukset, Tuotanto ja Lisaa-valikko josta loytyvat kaikki loput toiminnot (kirjanpito, raportit, kaynjat, myynti, tuotteet, asetukset). Ylapalkin valilehtipalkki piiloutuu mobiilissa eika vie enaa ruututilaa, sisallolle varattu tilaa alareunassa. Tyopoydalla nakyva rakenne ennallaan. Kasin lisattavan tilauksen erarivit muutettu mobiiliystavallisiksi: seitseman rinnakkaista saraketta vaihtui kahteen palstaan korttimaiseen asetteluun joka mahtuu puhelimen naytolle."
+  },
+  {
+    "versio": "1.96",
+    "pvm": "2.1.2027",
+    "kuvaus": "Myyntitilastojen laajennus: jaksovalitsin (kaikki aika / kuluva tai edellinen kuukausi / kuluva vuosi / 30 vrk) rajaa kaikki tilastot. Ylaosassa aina nakyva kuukausivertailu edelliseen kuukauteen erotuksineen. Yhteenvetoon erillinen maksettu-summa tilauskannan rinnalle — naet paljonko myynnista on todella tuloutunut. Paperitauluun arkkimaaarat todellisena kulutuksena. Uudet osiot: nimimerkkifonttien suosio yksikkomaarin painotettuna, tekstikansi/logokansi-jakauma, uudet vs palaavat asiakkaat (sahkopostin ensimmaisen tilauksen perusteella) seka keskimaraiset kasittelyajat tilauksesta maksuun ja maksusta toimitukseen."
+  },
+  {
+    "versio": "1.95",
+    "pvm": "2.1.2027",
+    "kuvaus": "Kannattavuuslaskuri Tuotteet ja varasto -valilehdelle — erillinen arviotyokalu joka ei koske kirjanpitoon. Tuotteelle voi syöttaa valmistuskustannuksen (muste, niitit, muut materiaalit per yksikko) ja paperilaadulle arkin hankintahinnan — laskuri nayttaa katteen tuotetta kohti prosentteineen seka paperikohtaisen vertailun veloitetun lisahinnan ja todellisen kustannuksen valilla. Viimeisten 30 paivan toteutunut kate-estimaatti: myynti minus materiaalit, paperi ja postien omakustannus — postimarginaali erikseen nakyvilla (veloitettu postimaksu vs todellinen kustannus, omakustannus syotetaan Asetukset-valilehdella). Estimaatti perustuu nykyisiin kustannusasetuksiin."
+  },
+  {
+    "versio": "1.94",
+    "pvm": "2.1.2027",
+    "kuvaus": "Miittikohtainen jakelulista: Miitit-valilehden mukaan-nappi avaa luovutettavien tilausten listan kyseiseen tapaamiseen. Nakyy per tilaus: numero, asiakas, tuotteet pakkausta varten, maksutla (maksettu / kateinen summineen / maksamatta) ja valmistamatta-merkinta jos tyoa ei ole viela tehty. Luovutus kuitataan suoraan listalta puhelimella — kateismaksu merkitaan samalla saapuneeksi. Alhaalla koonti: tilausten ja tuotteiden maarat seka kateisraha jota on tulossa vastaanotettavaksi. Lista pysyy tuoreena reaaliajassa ja menneidenkin miittien listat voi avata jalikikateen."
+  },
+  {
+    "versio": "1.93",
+    "pvm": "2.1.2027",
+    "kuvaus": "Uusi Tuotanto-valilehti: tuotantolista paperilaaduittain. Kaikki valmistusta odottavat tilaukset ryhmiteltyna paperilaadun mukaan — valkoisen paperin tyot tulostetaan nyt yhtena erana ilman turhia paperinvaihtoja. Arkkimaarat lasketaan todellisena kulutuksena (pakasterasiavihko 2 ark/vihko) ja paperikohtainen kokonaistarve nakyy ryhmien otsikoissa — varoitus jos varastosaldo ei riita. Maksetut tilaukset erillaan maksamattomista (jotka voi valmistaa etukateen omaan harkintaan), monipaperitilaus nakyy kaikissa paperiryhmissaan, logotilaus merkitty kuvakkeella. Rivia klikkaamalla avautuu suoraan tilauksen vihkotiedostot-nakyma."
+  },
+  {
+    "versio": "1.92",
+    "pvm": "2.1.2027",
+    "kuvaus": "Adminin uusi etusivu: Paivan tilanne. Yhdella silmayksella tyojonon vointi — uudet tilaukset, maksua odottavat, valmistettavat, postitettavat ja luovutettavat erillisina kortteina (klikkaus vie Tyon alla -listaan). Huomiot-osio varoittaa: yli viikon vanhat maksamattomat tilaukset, lopussa oleva paperi, vahissa oleva paperi (alle 30 arkkia) ja valmistuksessa olevat logotilaukset. Kuukausikoonti: myynti, kulut, netto, tilausten maara ja kaynjoiden maara kululta kuulta. Tulevat miitit nakyyv mukaan otettavien tilausten maarineen. Korjattu samalla miittipaivysten UTC-aikavyohykevirhe — aamuyolla Suomen aikaa miitti rajautui edellisen paivan mukaan."
+  },
+  {
+    "versio": "1.91.10",
+    "pvm": "2.1.2027",
+    "kuvaus": "Kaupan tekstien yhtenaisyys: tietosuojaseloste kertoo nyt etta puhelinnumero on pakollinen postitustilauksissa (ei enaa ristiriidassa kassan kanssa) ja EmailJS-vahvistuspalvelu on lisatty palveluluetteloon. Tilausehdot korjattu vastaamaan kaytantoa: lahjakorttikoodi on saldollinen ja kayttamaton osa sailyy — ei kertakayttoinen kuten aiemmin luettiin. Tuotelinkkien jakotekstit (og/description) ovat nyt tuoteneutraaleja — aiemmin myos mikrovihkon ja lahjakortin linkit vaittivat sopivansa PET-putkeen. Ostoskorin maarat nayttavat oikean yksikon tyypin mukaan (eraa/arkkia/vihkoa kpl:n sijaan) ja lokipaperin yksikko on nyt era kuten tuotesivullakin. Korin vanhentunut paperivalinta estaa nyt tilauksen selkealla viestilla — aiemmin tilaukseen olisi voinut vaihtua hiljaa toinen paperi ilman etta asiakas huomaa."
+  },
+  {
+    "versio": "1.91.9",
+    "pvm": "2.1.2027",
+    "kuvaus": "Tilastojen ja kirjanpidon korjaukset: kayijalaskurin 7/30 vrk -luvut nayttivat yhden paivan liikaa (8/31) — rajat korjattu. Myyntitilastojen eurot lasketaan nyt tilaushetkena tallennetuista hinnoista eika nykyhinnoilla — hinnankorotukset eivat enaa muuta menneen myynnin historiaa. Kirjanpidon tulojen summarivi erittelee vuodet kuten kulujen, hyvitykset nakyvat omana lukemanaan raportin yhteenvedossa, pelkan hyvityksen vuosi ei enaa puutu vuosivalitsimesta, hyvityspaivamaara kirjautuu Suomen ajassa (UTC-virhe aamuyolla), ja raportin teksti puhuu oikein maksuperusteisesta kirjaamisesta. Kavijaseuranta: etusivun kautta ohjautuvien alkuperainen lahde (facebook tms.) valitetaan nyt kaupalle — suorat tulijat kirjautuvat oikein suora-lahteella eika sisainen-lukema enaa pullota, kirjausviive 800ms -> 300ms jotta nopeatkin kaynnit ehtivat tallentua, ja vanhojen kayntitietojen yhdistamisnappi on nyt suojattu: koosteet kirjoitetaan additiivisesti eika live-lukuja voi enaa vahingossa ylikirjoittaa."
+  },
+  {
+    "versio": "1.91.8",
+    "pvm": "2.1.2027",
+    "kuvaus": "Varastosaldojen luotettavuus: jokainen tilaus tallentaa nyt varastoKulut-tositteen (mita paperia oikeasti vahennettiin, pysyva varastoId-avaimin) — peruutuspalautukset, palautukset ja muokkaukset perustuvat siihen eika uudelleennimeamiset tai tuotemuutokset enaa sekoita saldoja. Tilauksen muokkaus korjaa varastosaldot automaattisesti erotuksella (maaran tai paperin vaihto), poistetun tilauksen palautus vahentaa saldot takaisin, manuaalitilauksen vahennys ja tallennus tapahtuvat atomisesti yhdessa transaktiossa, eika varareitilla tallennettu tilaus voi enaa palauttaa paperia jota ei koskaan vahennetty. Lisaksi pakasterasiavihkon paperilaskennan epatasku korjattu: ilman eksplisiittista arkkimaaraa asiakkaalta veloitettiin yhden arkin lisa mutta varastosta vaheni kaksi."
+  },
+  {
+    "versio": "1.91.7",
+    "pvm": "2.1.2027",
+    "kuvaus": "Nollatilausten ja vahvistusten korjaukset: lahjakoodilla kokonaan maksettu tilaus merkitaan nyt automaattisesti maksetuksi (ei enaa turhia maksumuistutuksia), maksuohjeiden sijaan asiakas nakee ilmoituksen ettei maksua tarvita + lahjakortin jaljella olevan saldon, ja maksutapavalinta piiloutuu 0 euron tilauksissa. Asiakkaan sahkopostivahvistus lahetetaan vasta kun tilaus on varmasti myyjalla — aiemmin asiakas saattoi saada maksuohjeet tilauksesta joka ei koskaan saavuttanut myyjaa. Alennuskoodin taustatarkistus odotetaan loppuun ennen lahetysta — nopeasti lahetetty tilaus ei enaa jaa vahingossa ilman alennusta."
+  },
+  {
+    "versio": "1.91.6",
+    "pvm": "2.1.2027",
+    "kuvaus": "Tuotantotiedostojen yksilointi: tulostuskansio on nyt muotoa 0042_Nimi (tilausnumero+nimimerkki) — asiakkaan uusintatilaus ei enaa loyda vanhan tilauksen PDF:ia vaarasta kansiosta. Monen eran tilauksissa tiedostonimet saavat eranumeron etuliitteeksi (01_, 02_) — kahden eran samannimiset tiedostot (esim. sama nimimerkki kahdella fontilla) eivat enaa korvaa toisiaan. Yhden eran tilauksissa nimet pysyvat ennallaan."
+  },
+  {
+    "versio": "1.91.5",
+    "pvm": "2.1.2027",
+    "kuvaus": "Tilauksen muokkauksen korjaus: uusien (osat-rakenteisten) tilauksien muokkaus kaatui ReferenceErroriin koska hintalaskuri oli maaritelty vaarassa nakyvyysalueessa — tallennus epaonnistui aina. Nyt hintalaskuri on moduulitason funktiona ja muokkaus toimii. Lisaksi lahjakorttitilauksen muokkaus ei enaa vaadi nimimerkkirivia — maara luetaan lomakkeen maarakentasta."
+  },
+  {
     "versio": "1.91.4",
     "pvm": "1.1.2027",
     "kuvaus": "Kavijat paivittain -nakyma kuukausittain ryhmiteltyna avattaviin lokeroihin: kuluva kuukausi auki kuten ennen, menneet kk:t supussa ja avautuvat klikkaamalla. Otsikossa kk-koonti (uniikit kavijat + lataukset) joten yhteenveto nakyy avaamattakin. Koko historia saatavilla ilman loputonta listaa — mobiilikaytto sujuvaa."

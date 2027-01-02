@@ -121,6 +121,11 @@
   .kr-steppi:disabled { color: #c5c5c5; cursor: default; border-color: #e8e8e8; }
   .kr-luku { min-width: 26px; text-align: center; font-weight: 700; font-size: 1rem; }
   .kr-kpl { font-size: .8rem; color: var(--harmaa); margin-left: 3px; }
+  /* v1.99 — erän muokkaus ja kopiointi */
+  .kr-toiminnot { margin-top: 7px; display: flex; gap: 12px; }
+  .kr-linkki { background: none; border: none; color: var(--vihrea, #2a7a2a); cursor: pointer; font-size: .8rem; text-decoration: underline; padding: 0; }
+  .kr-editori { margin-top: 8px; background: #f8fbf8; border: 1px solid var(--raja, #ddd); border-radius: 8px; padding: 10px; }
+  .kr-tallenna-muokkaus { background: var(--vihrea, #2a7a2a); color: #fff; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: .85rem; margin-right: 10px; }
   .kori-rivi .kr-poista {
     background: none; border: none; color: #b03030; font-size: 1.2rem; cursor: pointer;
     padding: 0 4px; line-height: 1;
@@ -231,13 +236,13 @@
     <input type="tel" id="puhelin" autocomplete="tel">
     <div class="vinkki piilotettu" id="puhelinVinkki">Pakollinen postitustilauksissa — kuljetusliike (Posti/Matkahuolto) tarvitsee puhelinnumeron saapumisilmoitusta varten.</div>
 
-    <label>Maksutapa *</label>
-    <div class="radio-ryhma">
+    <label id="maksutapaLabel">Maksutapa *</label>
+    <div class="radio-ryhma" id="maksutapaRyhma">
       <label id="mpValinta" class="piilotettu"><input type="radio" name="maksutapa" value="mobilepay"> MobilePay</label>
       <label><input type="radio" name="maksutapa" value="tilisiirto" checked> Tilisiirto</label>
       <label id="kateinenValinta" class="piilotettu"><input type="radio" name="maksutapa" value="käteinen"> Käteinen — maksan noudettaessa / tavatessa</label>
     </div>
-    <div class="vinkki">Maksuohjeet näytetään tilauksen lähettämisen jälkeen. Tilaus valmistetaan ja toimitetaan, kun maksu on saapunut.</div>
+    <div class="vinkki" id="maksutapaVinkki">Maksuohjeet näytetään tilauksen lähettämisen jälkeen. Tilaus valmistetaan ja toimitetaan, kun maksu on saapunut.</div>
 
     <label for="lisatiedot">Lisätiedot / toiveet <span class="vapaaehtoinen">(vapaaehtoinen)</span></label>
     <textarea id="lisatiedot" placeholder="esim. erityistoiveet nimimerkkien suhteen"></textarea>
@@ -283,8 +288,8 @@
 import { EUR, normalisoiTuotteet, haeTuote, lueKori, tallennaKori, tyhjennaKori,
          eraHinta, eraRivitTeksti, tilausOsat, yhdistaAsetukset,
          KAUPPA_CONFIG, initFirebaseJaDb, lataaAsetuksetDb,
-         luoViite, viiteNakyvin, paivitaKoriLinkki, paperiMyynnissa, paperiSaldoTeksti, fonttiValinta, tilausTulossaHuomio,
-         tilauksenPaperiKulut, tyyppiPaperiKulut, tuotePaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti, osaYksikko, tulevatMiitit, tilattavissaOlevatMiitit, miittiTeksti, miittiPvmSuomeksi, hintaYksikko } from './kauppa-yhteinen.js';
+         luoViite, viiteNakyvin, paivitaKoriLinkki, paperiMyynnissa, paperiSaldoTeksti, fonttiValinta, FONTTI_VALINNAT, tilausTulossaHuomio,
+         tilauksenPaperiKulut, tilauksenVarastoKulut, tyyppiPaperiKulut, tuotePaperiKulut, osaPaperiNimi, tyyppiKayttaaPaperia, kirjaaKaynti, kauppaPortti, toimitustapaTeksti, osaYksikko, tulevatMiitit, tilattavissaOlevatMiitit, miittiTeksti, miittiPvmSuomeksi, hintaYksikko } from './kauppa-yhteinen.js';
 kirjaaKaynti('kori');
 
 
@@ -411,7 +416,11 @@ function eraPaperiOptiot(era) {
 }
 
 function paperiOptioTeksti(p, era) {
-  const lisa = (Number(p.lisahinta) || 0) * (Number(era.paperiArkit) || tyyppiPaperiKulut(era.tyyppi));
+  // sama kerroinketju kuin eraHintaAsetuksilla: tuote ensin, sitten era, lopuksi tyyppioletus —
+  // muuten pudotusvalikon hinta voisi poiketa veloituksesta kun tuotteella on muokattu arkkimaara
+  const pt = era.tunnus ? haeTuote(ASETUKSET.tuotteet, era.tunnus) : null;
+  const kerroin = pt ? tuotePaperiKulut(pt) : (Number(era.paperiArkit) || tyyppiPaperiKulut(era.tyyppi));
+  const lisa = (Number(p.lisahinta) || 0) * kerroin;
   const hintaOsa = lisa > 0 ? ` +${EUR.format(lisa)}${hintaYksikko(era.tyyppi)}` : ' — sisältyy hintaan';
   const saldo = paperiSaldoTeksti(p);
   const uutuusTxt = p.uutuus ? ' · UUTUUS' : '';
@@ -426,6 +435,13 @@ function eraNayttoNimi(era) {
   return t ? t.nimi : (era.nimi || era.tunnus);
 }
 
+// erän määrän yksikkö tyypin mukaan (erää/arkkia/vihkoa/kpl) — korissa luki
+// aiemmin aina "kpl" vaikka kyseessä olisi lokipaperi-erä tai bisonarkki (v1.91.10)
+function eraYksikko(era) {
+  const t = era.tunnus ? haeTuote(ASETUKSET.tuotteet, era.tunnus) : null;
+  return osaYksikko(era.tyyppi || (t && t.tyyppi) || 'vihko');
+}
+
 function eraHintaAsetuksilla(era) {
   const t = haeTuote(ASETUKSET.tuotteet, era.tunnus);
   // paperittomille erille (lahjakortti tms.) ei koskaan paperilisää — muuten oletuspaperin
@@ -436,7 +452,11 @@ function eraHintaAsetuksilla(era) {
   return eraHinta(era, t, (Number(paperi.lisahinta) || 0) * kerroin, Number(ASETUKSET.logoLisahinta) || 0);
 }
 
+// v1.99: mita eraa muokataan parhaillaan (-1 = ei mitaan) — sailyy renderoinneissa
+let muokkaEraIdx = -1;
+
 function renderKori() {
+  if (muokkaEraIdx >= kori.length) muokkaEraIdx = -1; // era voitiin poistaa editorin ollessa auki
   const lista = $('koriLista');
   const ohje = $('paperiOhje');
   if (ohje) ohje.style.display = kori.length ? '' : 'none';
@@ -475,16 +495,57 @@ function renderKori() {
             <button type="button" class="kr-steppi" data-idx="${i}" data-rivi="${ri}" data-d="-1"${maara <= 1 ? ' disabled' : ''} title="vähennä">−</button>
             <span class="kr-luku">${maara}</span>
             <button type="button" class="kr-steppi" data-idx="${i}" data-rivi="${ri}" data-d="1"${maara >= 200 ? ' disabled' : ''} title="lisää">+</button>
-            <span class="kr-kpl">kpl</span>
+            <span class="kr-kpl">${eraYksikko(era)}</span>
           </span>
         </div>`;
       }).join('');
+      // v1.99: erän muokkaus ilman uudelleentekemistä + erän kopiointi
+      const onMuokattavana = muokkaEraIdx === i;
+      const eraTuote = era.tunnus ? haeTuote(ASETUKSET.tuotteet, era.tunnus) : null;
+      const naytaKansi = era.rivit.some(r => r.nimimerkki) && (!eraTuote || eraTuote.kansi !== false);
+      const voiMuokata = era.rivit.some(r => r.nimimerkki);
+      const toiminnotHtml = `<div class="kr-toiminnot">
+        ${voiMuokata ? `<button type="button" class="kr-linkki kr-muokkaa" data-idx="${i}">${onMuokattavana ? 'sulje muokkaus' : 'muokkaa'}</button>` : ''}
+        <button type="button" class="kr-linkki kr-kopioi" data-idx="${i}">kopioi erä</button>
+      </div>`;
+      let muokkausHtml = '';
+      if (onMuokattavana) {
+        const nimiKentat = era.rivit.map((r, ri) =>
+          `<div style="display:flex;gap:6px;align-items:center;margin-bottom:5px">
+            <input type="text" class="ke-nimi" data-rivi="${ri}" value="${esc(r.nimimerkki || '')}" maxlength="40" placeholder="nimimerkki" style="flex:1;padding:6px 8px;min-width:0">
+            ${r.malli ? `<select class="ke-malli" data-rivi="${ri}" style="padding:5px 6px">
+              <option value="vaaka"${r.malli !== 'pysty' ? ' selected' : ''}>vaaka</option>
+              <option value="pysty"${r.malli === 'pysty' ? ' selected' : ''}>pysty</option>
+            </select>` : ''}
+          </div>`).join('');
+        const fonttiOptiot = FONTTI_VALINNAT.map(f =>
+          `<option value="${f.id}"${(era.fontti || 'perus') === f.id ? ' selected' : ''}>${f.nimi}</option>`).join('');
+        muokkausHtml = `<div class="kr-editori">
+          ${nimiKentat}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+            <label style="font-size:.8rem;color:var(--harmaa)">fontti
+              <select class="ke-fontti" style="padding:5px 6px;margin-left:4px">${fonttiOptiot}</select>
+            </label>
+            ${naytaKansi ? `<label style="font-size:.8rem;color:var(--harmaa)">esitys
+              <select class="ke-kansi" style="padding:5px 6px;margin-left:4px">
+                <option value="teksti"${era.kansityyppi !== 'logo' ? ' selected' : ''}>tekstikansi</option>
+                <option value="logo"${era.kansityyppi === 'logo' ? ' selected' : ''}>logokansi</option>
+              </select>
+            </label>` : ''}
+          </div>
+          <button type="button" class="kr-tallenna-muokkaus" data-idx="${i}">tallenna muutokset</button>
+          <button type="button" class="kr-linkki kr-peruuta-muokkaus">peruuta</button>
+          <div class="ke-virhe" style="color:var(--punainen,#c0392b);font-size:.8rem;margin-top:4px"></div>
+        </div>`;
+      }
       return `<div class="kori-rivi">
         <div class="kr-tiedot">
           <div class="kr-tuote">${esc(eraNayttoNimi(era))}</div>
-          <div class="kr-lisat">${era.rivit.some(r => r.nimimerkki) ? `nimimerkki ${kansiTeksti} · ` : ''}${era.fontti && era.fontti !== 'perus' ? `fontti: ${fonttiValinta(era.fontti).nimi} · ` : ''}${era.maara} kpl × ${EUR.format(h.yksilo)}</div>
+          <div class="kr-lisat">${era.rivit.some(r => r.nimimerkki) ? `nimimerkki ${kansiTeksti} · ` : ''}${era.fontti && era.fontti !== 'perus' ? `fontti: ${fonttiValinta(era.fontti).nimi} · ` : ''}${era.maara} ${eraYksikko(era)} × ${EUR.format(h.yksilo)}</div>
           ${stepperiRivit}
           ${paperiHtml}
+          ${toiminnotHtml}
+          ${muokkausHtml}
         </div>
         <div class="kr-hinta">${EUR.format(h.summa)}</div>
         <button type="button" class="kr-poista" data-idx="${i}" title="poista korista">×</button>
@@ -492,6 +553,61 @@ function renderKori() {
     }).join('');
     lista.querySelectorAll('.kr-poista').forEach(b => b.addEventListener('click', () => {
       kori.splice(Number(b.dataset.idx), 1);
+      tallennaKori(kori);
+      paivitaKoriLinkki();
+      renderKori();
+    }));
+    // v1.99: muokkaa/kopioi — editori avautuu rivin sisaan, tallennus validoi nimimerkit
+    lista.querySelectorAll('.kr-muokkaa').forEach(b => b.addEventListener('click', () => {
+      const i = Number(b.dataset.idx);
+      muokkaEraIdx = muokkaEraIdx === i ? -1 : i;
+      renderKori();
+    }));
+    lista.querySelectorAll('.kr-peruuta-muokkaus').forEach(b => b.addEventListener('click', () => {
+      muokkaEraIdx = -1;
+      renderKori();
+    }));
+    lista.querySelectorAll('.kr-kopioi').forEach(b => b.addEventListener('click', () => {
+      const era = kori[Number(b.dataset.idx)];
+      if (!era) return;
+      // syvakopio — rivitaulukko jaettuna viittauksena muokkaisi alkuperaistakin
+      kori.splice(Number(b.dataset.idx) + 1, 0, JSON.parse(JSON.stringify(era)));
+      tallennaKori(kori);
+      paivitaKoriLinkki();
+      renderKori();
+    }));
+    lista.querySelectorAll('.kr-tallenna-muokkaus').forEach(b => b.addEventListener('click', () => {
+      const i = Number(b.dataset.idx);
+      const era = kori[i];
+      if (!era) return;
+      const rivi = b.closest('.kori-rivi');
+      const virheEl = rivi.querySelector('.ke-virhe');
+      // nimimerkit takaisin riveihin — tyhja ei kelpaa jos rivilla on ollut nimi
+      const nimiInputs = [...rivi.querySelectorAll('.ke-nimi')];
+      for (const inp of nimiInputs) {
+        const ri = Number(inp.dataset.rivi);
+        const uusiNimi = inp.value.trim();
+        if (era.rivit[ri] && era.rivit[ri].nimimerkki && !uusiNimi) {
+          virheEl.textContent = 'Nimimerkki ei voi olla tyhjä — kirjoita nimi tai poista erä korista.';
+          return;
+        }
+      }
+      nimiInputs.forEach(inp => {
+        const ri = Number(inp.dataset.rivi);
+        if (era.rivit[ri]) era.rivit[ri].nimimerkki = inp.value.trim();
+      });
+      rivi.querySelectorAll('.ke-malli').forEach(sel => {
+        const ri = Number(sel.dataset.rivi);
+        if (era.rivit[ri]) era.rivit[ri].malli = sel.value;
+      });
+      const fonttiSel = rivi.querySelector('.ke-fontti');
+      if (fonttiSel) {
+        if (fonttiSel.value && fonttiSel.value !== 'perus') era.fontti = fonttiSel.value;
+        else delete era.fontti;
+      }
+      const kansiSel = rivi.querySelector('.ke-kansi');
+      if (kansiSel) era.kansityyppi = kansiSel.value;
+      muokkaEraIdx = -1;
       tallennaKori(kori);
       paivitaKoriLinkki();
       renderKori();
@@ -585,7 +701,23 @@ function laskeJaNaytaHinta() {
       </table>
       ${paperiLisaYht ? `<div style="font-size:.78rem;color:var(--harmaa);margin-top:4px">erien hintoihin sisältyy paperilisät yhteensä ${EUR.format(paperiLisaYht)}</div>` : ''}`;
   }
+  // 0 euron tilaus (lahjakoodi kattaa kaiken): maksutapavalinta piiloutuu — maksua ei tule lainkaan (v1.91.7)
+  const nollatilaus = kori.length > 0 && summa <= 0;
+  ['maksutapaLabel', 'maksutapaRyhma', 'maksutapaVinkki'].forEach(id => {
+    const el = $(id);
+    if (el) el.classList.toggle('piilotettu', nollatilaus);
+  });
   return { maara: maaraYht, postit, summa, aleKoodi: ale && ale.ok ? ale.koodi : '', aleProsentti: ale && ale.ok ? ale.prosentti : 0, aleEuro, aleKerta: !!(ale && ale.ok && ale.kerta), tuotteetYht };
+}
+
+/* lahjakoodin jaljella oleva saldo taman tilauksen jalkeen — arvio taustahaun
+   tiedoista (transaktio varmistaa ettei saldo mene miinukselle). null jos ei laskettavissa (v1.91.7) */
+function lahjakorttiSaldoJaljella(tilaus) {
+  if (!tilaus.kertaKoodi || !tilaus.alennuskoodi) return null;
+  if (!kertaTila || kertaTila.syote !== String(tilaus.alennuskoodi).toUpperCase()) return null;
+  if (kertaTila.tila !== 'ok' || kertaTila.tyyppi !== 'euro') return null;
+  const j = (Number(kertaTila.saldo) || 0) - (Number(tilaus.alennusEuro) || 0);
+  return Math.max(0, Math.round(j * 100) / 100);
 }
 
 /* --- Ehdolliset kentät --- */
@@ -719,7 +851,7 @@ async function tallennaFirebasen(tilaus) {
   // undefined-avaimet pois — Firestore hylkaisi ne virheella koko transaktion
   tilaus = puhdasUndefined(tilaus);
   try {
-    const { collection, doc, runTransaction, serverTimestamp } =
+    const { collection, doc, runTransaction, serverTimestamp, Timestamp } =
       await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
     await runTransaction(db, async tx => {
       // kulut ryhmiteltynä per paperi — kaikki luet ennen kirjoituksia (transaktion vaatimus)
@@ -782,7 +914,23 @@ async function tallennaFirebasen(tilaus) {
         }
       }
       const tilausRef = doc(collection(db, 'tilaukset'));
-      tx.set(tilausRef, { ...tilaus, luotu: serverTimestamp(), tila: 'uusi' });
+      // nollasummainen tilaus merkitaan heti maksetuksi — muuten se jaisi adminissa
+      // odottamaan maksua ja paatyy virheellisesti maksumuistutettavaksi (v1.91.7)
+      const nolla = Number(tilaus.summa) <= 0;
+      // varastoKulut-tosite: tasmalleen mita talle tilaukselle vahennettiin (varastoId-avaimin).
+      // kaikki myohemmat saldotoimenpiteet (peruutuspalautus, palautus, muokkaus) perustuvat
+      // tahan eika uudelleenlaskentaan — uudelleennimeamiset ja tuotemuutokset eivat sekoita (v1.91.8)
+      const varastoKulutTx = tilauksenVarastoKulut(tilaus, ASETUKSET.paperit);
+      tx.set(tilausRef, {
+        ...tilaus, luotu: serverTimestamp(), tila: 'uusi', varastoKulut: varastoKulutTx,
+        ...(nolla ? {
+          historia: [
+            { vaihe: 'uusi', aika: Timestamp.now() },
+            { vaihe: 'maksettu', aika: Timestamp.now() },
+          ],
+          maksettuPvm: Timestamp.now(),
+        } : {}),
+      });
       paivitykset.forEach(p => tx.update(p.ref, { saldo: p.uusiSaldo }));
       if (koodiRef && koodiKulutus) {
         tx.update(koodiRef, { ...koodiKulutus, kaytettyTilaus: tilausRef.id, kaytettyAika: serverTimestamp() });
@@ -798,9 +946,22 @@ async function tallennaFirebasen(tilaus) {
     if (e && e.code === 'permission-denied') {
       console.warn('VARASTON SÄÄNNÖT PUUTTUVAT — tilaus tallennettu ilman saldovähennystä! Julkaise säännöt ohjeen FIRESTORE-SAANNOT.txt mukaan.', e);
       try {
-        const { collection, addDoc, serverTimestamp } =
+        const { collection, addDoc, serverTimestamp, Timestamp } =
           await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-        await addDoc(collection(db, 'tilaukset'), { ...tilaus, luotu: serverTimestamp(), tila: 'uusi' });
+        const nollaFb = Number(tilaus.summa) <= 0;
+        await addDoc(collection(db, 'tilaukset'), {
+          ...tilaus, luotu: serverTimestamp(), tila: 'uusi',
+          // tyhja tosite: varastoa EI vahennetty talla reitilla — peruutuspalautus
+          // ei saa myohemmin palauttaa paperia jota ei koskaan vahennetty (v1.91.8)
+          varastoKulut: {},
+          ...(nollaFb ? {
+            historia: [
+              { vaihe: 'uusi', aika: Timestamp.now() },
+              { vaihe: 'maksettu', aika: Timestamp.now() },
+            ],
+            maksettuPvm: Timestamp.now(),
+          } : {}),
+        });
         return true;
       } catch (e2) {
         console.warn('Firestore-tallennus epäonnistui varareitistäkin:', e2);
@@ -826,6 +987,15 @@ function puhdasUndefined(x) {
 
 /* --- Maksuohjeet --- */
 function maksuohjeTekstit(tilaus, summa) {
+  // nollasummainen tilaus (lahjakoodi kattoi kaiken) — ei maksuohjeita lainkaan (v1.91.7)
+  if (Number(summa) <= 0) {
+    const rivit = ['Tilaus on maksettu kokonaan alennuskoodilla — sinun ei tarvitse maksaa mitään.'];
+    const jaljella = lahjakorttiSaldoJaljella(tilaus);
+    if (jaljella !== null && jaljella > 0) {
+      rivit.push(`Lahjakortillesi jäi saldoa noin ${EUR.format(jaljella)} — voit käyttää sen seuraavassa tilauksessa samalla koodilla.`);
+    }
+    return rivit;
+  }
   if (tilaus.maksutapa === 'käteinen') {
     return [`Maksu käteisellä luovutuksen yhteydessä — summa ${EUR.format(summa)}.`];
   }
@@ -1040,6 +1210,18 @@ $('tilauslomake').addEventListener('submit', async ev => {
     const t = haeTuote(ASETUKSET.tuotteet, era.tunnus);
     if (!t || t.piilossa) virheet.push(`Tuote "${era.nimi || era.tunnus}" ei ole enää valikoimassa — poista erä korista`);
   }
+  // erän valitsema paperi voi olla ehtinyt piiloutua tai poistua valikoimasta korin
+  // vanhentuessa — ilman tarkistusta tilaukseen vaihtuisi hiljaa toinen paperi (v1.91.10).
+  // (saldo-tarkistus on erikseen atomisena transaktiossa — sen viesti tulee tarvittaessa sieltä)
+  for (const era of kori) {
+    if (!eraKayttaaPaperia(era) || !era.paperi) continue;
+    const p = (ASETUKSET.paperit || []).find(pp => pp.nimi === era.paperi);
+    if (!p) {
+      virheet.push(`Erän "${eraNayttoNimi(era)}" paperi "${era.paperi}" ei ole enää valikoimassa — valitse korissa toinen paperi`);
+    } else if (p.piilossa) {
+      virheet.push(`Paperi "${era.paperi}" on väliaikaisesti pois myynnistä — valitse korissa toinen paperi erälle "${eraNayttoNimi(era)}"`);
+    }
+  }
   const nimi = $('nimi').value.trim();
   if (!nimi) virheet.push(virhe('nimi', 'Nimi puuttuu'));
   const email = $('email').value.trim();
@@ -1084,6 +1266,18 @@ $('tilauslomake').addEventListener('submit', async ev => {
     return;
   }
 
+  // alennuskoodin taustatarkistus voi olla kesken kun asiakas painaa laheta —
+  // ilman tata odotusta tilaus lahtisi ilman alennusta vaikka koodi olisi validi (v1.91.7).
+  // monikayttokoodit tunnistetaan asetuksista synkronisesti eivataka tarvitse odotusta.
+  const koodiSyote = $('alennuskoodi').value.trim().toUpperCase();
+  if (koodiSyote && !(ASETUKSET.alennuskoodit || []).some(k => String(k.koodi).toUpperCase() === koodiSyote)) {
+    if (!kertaTila || kertaTila.syote !== koodiSyote) tarkistaKertaKoodiTaustalla(koodiSyote);
+    const odotusAlku = Date.now();
+    while (kertaTila && kertaTila.syote === koodiSyote && kertaTila.tila === 'ladataan' && Date.now() - odotusAlku < 6000) {
+      await new Promise(r => setTimeout(r, 150));
+    }
+  }
+
   const hinta = laskeJaNaytaHinta();
   // osat: korin erät + tuotteen tiedot tilauksen mukana (tuotanto ja kuitti eivat riipu myohemmista muutoksista)
   const osat = kori.map(era => {
@@ -1106,7 +1300,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
     // riipu myöhemmistä hintojen muutoksista (eraHinta: {perus,paperiLisa,logoLisa,yksilo,summa})
     osaX.hinta = eraHintaAsetuksilla(era);
     const pa = (t && Number(t.paperiArkit)) || Number(era.paperiArkit) || tyyppiPaperiKulut(osaX.tyyppi);
-    if (pa > 1) osaX.paperiArkit = pa;
+    if (tyyppiKayttaaPaperia(osaX.tyyppi)) osaX.paperiArkit = pa;
     if (era.fontti && era.fontti !== 'perus') osaX.fontti = era.fontti;
     return osaX;
   });
@@ -1129,7 +1323,7 @@ $('tilauslomake').addEventListener('submit', async ev => {
     osOsoite: tt === 'postitus' ? { nimi: $('osNimi').value.trim(), katu: $('osKatu').value.trim(), postinro: $('osPostinro').value.trim(), postitmp: $('osPostitmp').value.trim() } : null,
     nimi, email,
     puhelin: $('puhelin').value.trim(),
-    maksutapa: document.querySelector('input[name=maksutapa]:checked').value,
+    maksutapa: hinta.summa <= 0 ? 'lahjakortti' : document.querySelector('input[name=maksutapa]:checked').value,
     lisatiedot: $('lisatiedot').value.trim(),
     summa: hinta.summa,
     postikulut: hinta.postit,
@@ -1186,7 +1380,9 @@ $('tilauslomake').addEventListener('submit', async ev => {
     console.warn('Odottamaton virhe tilauksen tallennuksessa:', e);
   }
   const emailOk = await lahetaEmail(tilaus, hinta, fbOk);
-  const vahvistusOk = await lahetaVahvistusAsiakkaalle(tilaus, hinta);
+  // asiakkaan vahvistus vain kun tilaus on varmasti myyjalla (kanta tai ilmoitusmaili) —
+  // muuten asiakas saisi maksuohjeet tilauksesta jota myyja ei koskaan nae (v1.91.7)
+  const vahvistusOk = (fbOk || emailOk) ? await lahetaVahvistusAsiakkaalle(tilaus, hinta) : false;
   nappi.disabled = false;
   nappi.textContent = 'Lähetä tilaus';
 
@@ -1205,6 +1401,22 @@ $('tilauslomake').addEventListener('submit', async ev => {
     return;
   }
 
+  // v1.100: tallenna tilauksen erät tahan laitteeseen "tilaa uudelleen" -toimintoa varten —
+  // pelkka selainmuisti, ei tunnistetietoa palvelimelle. era.hinta ja muut tilaushetken
+  // kentat riisutaan — korissa hinnat lasketaan aina tuoreina nykyhinnoilla.
+  try {
+    if (Array.isArray(tilaus.osat) && tilaus.osat.length) {
+      const eraset = tilaus.osat.map(o => {
+        const puhdas = { tunnus: o.tunnus, nimi: o.nimi, tyyppi: o.tyyppi, rivit: o.rivit, kansityyppi: o.kansityyppi, maara: o.maara };
+        if (o.paperi) puhdas.paperi = o.paperi;
+        if (o.fontti) puhdas.fontti = o.fontti;
+        if (o.summa) puhdas.summa = o.summa;
+        return puhdas;
+      });
+      localStorage.setItem('lokikirja-edellinen-tilaus', JSON.stringify({ osat: eraset, aika: Date.now() }));
+    }
+  } catch (e) { /* selainmuisti ei ole valttamaton — ohitetaan hiljaa */ }
+
   // Onnistui — tyhjennä kori, näytä vahvistus ja maksuohjeet
   kori = [];
   tyhjennaKori();
@@ -1212,7 +1424,14 @@ $('tilauslomake').addEventListener('submit', async ev => {
   $('lomakeOsio').classList.add('piilotettu');
   $('vahvistusOsio').classList.remove('piilotettu');
   viimeisinKuitti = { teksti: rakennaKuitti(tilaus, hinta), viite: tilaus.viite };
-  if (tilaus.maksutapa === 'käteinen') {
+  if (hinta.summa <= 0) {
+    // lahjakoodi kattoi koko summan — ei maksuohjeita, tilaus merkitty maksetuksi automaattisesti (v1.91.7)
+    const jaljella = lahjakorttiSaldoJaljella(tilaus);
+    $('maksuohje').innerHTML = `
+      <strong>Tilauksesi on maksettu kokonaan alennuskoodilla</strong><br>
+      Sinun ei tarvitse maksaa mitään — tilaus merkitään maksetuksi automaattisesti ja valmistus alkaa.
+      ${jaljella !== null && jaljella > 0 ? `<br><br>Lahjakortillesi jäi saldoa noin <strong>${EUR.format(jaljella)}</strong> — voit käyttää sen seuraavassa tilauksessa samalla koodilla.` : ''}`;
+  } else if (tilaus.maksutapa === 'käteinen') {
     $('maksuohje').innerHTML = `
       <strong>Maksu käteisellä luovutuksen yhteydessä</strong><br>
       Summa: <strong>${EUR.format(hinta.summa)}</strong><br><br>
