@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.101",
+    "pvm": "2.1.2027",
+    "kuvaus": "Tuotantolista rivitasoiseksi ja tehdy-rastit synkkaamaan: lista nayttaa nyt yksittaiset nimimerkkirivit (rasti + tilausnumero + nimimerkki + tuote + maara) tilauskohtaisen yhteenvedon sijaan — vastaa luvattua suunnitelmaa. Rasti on sama kuin Tyon alla -nakyman rivirasti (avain osaIndeksi_riviIndeksi), joten merkinta synkkaa automaattisesti molempiin suuntiin snapshotin kautta. Rastitetut rivit painuvat yliviivattuina paperiryhman alalaitaan eivatka enaa lukeudu arkkimaariin — kayttajan ilmoittama virhe korjattu: jo tulostetut rivit eivat nay valmistettavana. Paperiryhma nayttaa \"✓ valmis\" kun kaikki sen rivit on rastitettu. Varaston saldovaroitus vertaa vain jaljella olevaan arkkimaaraan. Rastien kytkentalogiikka jaettu kytkeTehdyRastit-funktioon (tuplasidonta estetty). Varmistettu selaimessa aidolla ekstraktioitulla funktiolla: renderointi, rastin kirjoitus (tehdy.2_0), rastin poisto ja riviklikkauksen vt-avaus."
+  },
+  {
     "versio": "1.100.4",
     "pvm": "2.1.2027",
     "kuvaus": "Esikatselu kytketty pois nakyvista — toteutus ei viela riittavan uskollinen oikeille tuotteille. Koodi jai kokonaisuudessaan tiedostoon dormant-tilaan yhden kytkimen taakse: palautus tapahtuu asettamalla EK_KAYTOSSA = true tuote.html:ssa. Perusrakenne (tyyppikohtaiset muodot, canvas-fonttisovitus, pystyteksti pet-liuskalla) on valmis pohja jatkotyostamista varten. Varmistettu selaimessa: esikatseluosio ei nay, konfiguraattori ja hintalaskenta toimivat normaalisti."

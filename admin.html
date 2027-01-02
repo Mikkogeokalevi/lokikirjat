@@ -311,7 +311,7 @@
     <div id="valilehti-tuotanto" class="piilotettu">
       <div class="osio">
         <h2>Tuotantolista paperilaaduittain</h2>
-        <p class="huom">Tilaukset ryhmiteltynä paperin mukaan — lataa yksi paperilaatu kerrallaan ja tulosta kaikki sen työt peräkkäin. Klikkaa riviä avataksesi tilausten vihkotiedostot. Värikannet ja logot muistettava erikseen.</p>
+        <p class="huom">Rivit ryhmiteltynä paperin mukaan — lataa yksi paperilaatu kerrallaan ja tulosta työt peräkkäin. <strong>Rastita rivi kun se on tulostettu</strong> — rasti on sama kuin Työn alla -näkymässä ja synkkaa automaattisesti. Tehdyt rivit painuvat yliviivattuina listan alalaitaan eivätkä lukeudu arkkimääriin. Klikkaa riviä muualta avataksesi tilauksen vihkotiedostot.</p>
         <div id="tuotantoLista"></div>
       </div>
     </div>
@@ -3332,10 +3332,12 @@ function piirraKannattavuus() {
     </div>`;
 }
 
-/* ---------- Tuotantolista paperilaaduittain (v1.93) ----------
-   tilaukset ryhmiteltyna paperilaadun mukaan — arkkimaarat todellisina kulutuksina
-   (pakasterasiavihko 2 ark/vihko). Maksetut ensin, maksamattomat erikseen — paperit
-   kannattaa ladata yksi laatu kerrallaan. Rivi avaa vt-automaation. */
+/* ---------- Tuotantolista paperilaaduittain (v1.93, rivitasoiseksi v1.101) ----------
+   Riveina yksittaiset nimimerkkirivit — SAMA tehdy-rasti kuin Tyo?n alla -kortissa
+   (avain osaIndeksi_riviIndeksi), joten rasti synkkaa molempiin suuntiin snapshotin kautta.
+   Rastitetut rivit painuvat paperiryhman alalaitaan yliviivattuina eivatka lukeudu
+   arkkimaariin — paperin voi ladata kerralla ja tulostaa jaljella olevat tyot perakkain.
+   Rivia klikkaamalla avautuu tilauksen vihkotiedostot. */
 function piirraTuotanto() {
   if (!$('tuotantoLista')) return;
   const tuotteet = (asetuksetData || {}).tuotteet || [];
@@ -3343,64 +3345,91 @@ function piirraTuotanto() {
   const tyojono = tilaukset.filter(t => !t.poistettu && paatila(t) !== 'peruttu'
     && !onVaihe(t, 'valmis') && !onVaihe(t, 'postitettu') && !onVaihe(t, 'luovutettu'));
 
-  // rivit per tilaus per paperi
-  const ryhmat = {}; // paperi -> [{t, arkit, selitteet, logo}]
+  // kerataan rivit paperittain — yksi rivi per nimimerkki (paperi -> [rivit])
+  const ryhmat = {};
   tyojono.forEach(t => {
-    tilausOsat(t).forEach(osa => {
+    tilausOsat(t).forEach((osa, oi) => {
       const tyyppi = osaTyyppi(osa, tuotteet);
       if (!tyyppiKayttaaPaperia(tyyppi)) return;
-      const paperi = osa.paperi || t.paperi;
+      const paperi = osaPaperiNimi(osa, t);
       if (!paperi) return;
-      const maara = Number(osa.maara) || osa.rivit.reduce((yht, r) => yht + (Number(r.maara) || 0), 0) || 0;
-      if (!maara) return;
-      const arkit = maara * (Number(osa.paperiArkit) || tyyppiPaperiKulut(tyyppi));
-      const selite = osaNimi(osa, tuotteet) + ' ' + maara + ' ' + osaYksikko(tyyppi)
-        + (arkit !== maara ? ` (${arkit} ark.)` : '');
-      if (!ryhmat[paperi]) ryhmat[paperi] = {};
-      if (!ryhmat[paperi][t.id]) ryhmat[paperi][t.id] = { t, arkit: 0, selitteet: [], logo: false };
-      const rivi = ryhmat[paperi][t.id];
-      rivi.arkit += arkit;
-      rivi.selitteet.push(selite);
-      if (osa.kansityyppi === 'logo') rivi.logo = true;
+      const kulut = Number(osa.paperiArkit) || tyyppiPaperiKulut(tyyppi);
+      const tuoteNimi = osaNimi(osa, tuotteet);
+      const logo = osa.kansityyppi === 'logo';
+      const eranRivit = (osa.rivit && osa.rivit.length)
+        ? osa.rivit
+        : [{ nimimerkki: t.nimimerkki || '\u2014', maara: Number(osa.maara) || 0 }];
+      eranRivit.forEach((r, ri) => {
+        const maara = Number(r.maara) || 0;
+        if (!maara) return;
+        const avain = oi + '_' + ri;
+        if (!ryhmat[paperi]) ryhmat[paperi] = [];
+        ryhmat[paperi].push({
+          t, avain,
+          tehty: !!(t.tehdy && t.tehdy[avain]),
+          nimimerkki: r.nimimerkki || '\u2014',
+          malli: r.malli || '',
+          tuote: tuoteNimi,
+          maara,
+          arkit: maara * kulut,
+          logo
+        });
+      });
     });
   });
 
   const paperiNimet = Object.keys(ryhmat);
   if (!paperiNimet.length) {
-    $('tuotantoLista').innerHTML = '<p class="huom">Ei valmistettavaa — työjono on tyhjä. 🌿</p>';
+    $('tuotantoLista').innerHTML = '<p class="huom">Ei valmistettavaa \u2014 ty\u00f6jono on tyhj\u00e4. \uD83C\uDF3F</p>';
     return;
   }
 
-  // paperilaadun variotsikko — saldon mukaan varoitukset
   const osioHtml = (otsikko, sisalto, tumma) => `
     <div style="margin-bottom:18px">
       <h3 style="font-size:.85rem;margin:0 0 6px;color:${tumma ? 'inherit' : 'var(--harmaa)'}">${otsikko}</h3>
       ${sisalto}
     </div>`;
 
-  const paperiHtml = (paperi, rivit, maksamatta) => {
-    const yht = rivit.reduce((a, r) => a + r.arkit, 0);
-    const pObj = paperit.find(pp => pp.nimi === paperi);
-    const saldoVaro = pObj && typeof pObj.saldo === 'number' && pObj.saldo < yht
-      ? ` <span style="color:var(--punainen,#c0392b);font-size:.75rem">⚠ varastossa vain ${pObj.saldo} ark.</span>` : '';
-    const rivitHtml = rivit.sort((a, b) => (Number(a.t.numero) || 999) - (Number(b.t.numero) || 999)).map(r => `
-      <div class="tuotanto-rivi" data-id="${r.t.id}" style="display:flex;align-items:baseline;gap:8px;padding:6px 10px;background:#fff;border:1px solid var(--raja,#ddd);border-radius:7px;margin-bottom:4px;cursor:pointer${maksamatta ? ';opacity:.65' : ''}">
-        <span style="font-weight:600;font-size:.85rem;min-width:44px">#${r.t.numero || '?'}</span>
-        <span style="font-size:.85rem;flex:1">${esc(r.t.nimi)} — ${r.selitteet.map(esc).join(', ')}</span>
-        ${r.logo ? '<span title="logokansi — varmista kuvan saapuminen" style="font-size:.8rem">🖼</span>' : ''}
-        <span style="font-size:.8rem;color:var(--harmaa);white-space:nowrap">${r.arkit} ark.</span>
-      </div>`).join('');
-    return `<div style="margin-bottom:10px">
-      <div style="font-size:.88rem;font-weight:600;padding:4px 2px">${esc(paperi)} — ${yht} arkkia${saldoVaro}</div>
-      ${rivitHtml}
+  // yksi nimimerkkirivi — rasti on sama kuin Tyo?n alla -nakymassa
+  const riviHtml = (r, maksamatta) => {
+    const viiva = r.tehty ? ';text-decoration:line-through' : '';
+    const haamu = r.tehty ? ';opacity:.5' : (maksamatta ? ';opacity:.7' : '');
+    return `
+    <div class="tuotanto-rivi" data-id="${r.t.id}" style="display:flex;align-items:center;gap:9px;padding:5px 10px;background:#fff;border:1px solid var(--raja,#ddd);border-radius:7px;margin-bottom:4px;cursor:pointer${haamu}">
+      <input type="checkbox" class="tehdy-rasti" data-id="${r.t.id}" data-avain="${r.avain}"${r.tehty ? ' checked' : ''}>
+      <span style="font-weight:600;font-size:.85rem;min-width:34px${viiva}">#${r.t.numero || '?'}</span>
+      <span style="font-size:.88rem;font-weight:600;min-width:80px${viiva}">${esc(r.nimimerkki)}${r.malli ? ' (' + esc(r.malli) + ')' : ''}</span>
+      <span style="font-size:.82rem;color:var(--harmaa);flex:1${viiva}">${esc(r.tuote)}</span>
+      ${r.logo ? '<span title="logokansi \u2014 varmista kuvan saapuminen" style="font-size:.8rem">\uD83D\uDDBC</span>' : ''}
+      <span style="font-size:.85rem;white-space:nowrap${viiva}">${r.maara} kpl${r.arkit !== r.maara ? ` \u00b7 ${r.arkit} ark.` : ''}</span>
     </div>`;
   };
 
-  // jako maksettuihin ja maksamattomiin per paperi
+  // paperiryhma: tekemattomat ensin numerajarjestyksessa, tehdy?t lopuksi —
+  // arkkimaara kertoo vain JALJELLA olevan tyon
+  const paperiHtml = (paperi, kaikkiRivit, maksamatta) => {
+    const tekematta = kaikkiRivit.filter(r => !r.tehty)
+      .sort((a, b) => (Number(a.t.numero) || 999) - (Number(b.t.numero) || 999));
+    const tehdytkin = kaikkiRivit.filter(r => r.tehty)
+      .sort((a, b) => (Number(a.t.numero) || 999) - (Number(b.t.numero) || 999));
+    const jaljella = tekematta.reduce((a, r) => a + r.arkit, 0);
+    const pObj = paperit.find(pp => pp.nimi === paperi);
+    const saldoVaro = pObj && typeof pObj.saldo === 'number' && pObj.saldo < jaljella && jaljella > 0
+      ? ` <span style="color:var(--punainen,#c0392b);font-size:.75rem">\u26a0 varastossa vain ${pObj.saldo} ark.</span>` : '';
+    const otsikkoT = jaljella > 0
+      ? `${esc(paperi)} \u2014 ${jaljella} arkkia${saldoVaro}`
+      : `${esc(paperi)} \u2014 \u2713 valmis`;
+    return `<div style="margin-bottom:10px">
+      <div style="font-size:.88rem;font-weight:600;padding:4px 2px${jaljella ? '' : ';color:var(--harmaa)'}">${otsikkoT}</div>
+      ${tekematta.map(r => riviHtml(r, maksamatta)).join('')}
+      ${tehdytkin.map(r => riviHtml(r, maksamatta)).join('')}
+    </div>`;
+  };
+
   let maksetutHtml = '';
   let maksamattaHtml = '';
   paperiNimet.sort().forEach(paperi => {
-    const kaikki = Object.values(ryhmat[paperi]);
+    const kaikki = ryhmat[paperi];
     const maksetut = kaikki.filter(r => onMaksettu(r.t));
     const maksamatta = kaikki.filter(r => !onMaksettu(r.t));
     if (maksetut.length) maksetutHtml += paperiHtml(paperi, maksetut, false);
@@ -3409,14 +3438,36 @@ function piirraTuotanto() {
 
   let html = '';
   html += maksetutHtml
-    ? osioHtml('💶 Maksetut — valmistusvalmiit', maksetutHtml, true)
+    ? osioHtml('\uD83D\uDCB6 Maksetut \u2014 valmistusvalmiit', maksetutHtml, true)
     : '<p class="huom">Ei maksettuja valmistusvalmiita tilauksia.</p>';
-  if (maksamattaHtml) html += osioHtml('🕐 Maksamatta — valmistettavissa etukäteen omaan harkintaan', maksamattaHtml, false);
+  if (maksamattaHtml) html += osioHtml('\uD83D\uD550 Maksamatta \u2014 valmistettavissa etuk\u00e4teen omaan harkintaan', maksamattaHtml, false);
   $('tuotantoLista').innerHTML = html;
-  document.querySelectorAll('.tuotanto-rivi').forEach(el => el.addEventListener('click', () => {
+  document.querySelectorAll('.tuotanto-rivi').forEach(el => el.addEventListener('click', ev => {
+    if (ev.target.closest('input')) return; // rastin klikkaus ei avaa tiedostoja
     const t = tilaukset.find(x => x.id === el.dataset.id);
     if (t) vtAvaa(t);
   }));
+  kytkeTehdyRastit();
+}
+
+/* tehdy-rastien kytkenta — jaettu Tyo?n alla- ja Tuotanto-nakymien valilla (v1.101).
+   Sama avain molemmissa nakyimissa, joten rasti paivittyy kaikkialle snapshotin kautta.
+   dataset.rastiKytetty estaa tuplasidonnan kun molemmat nakymat kytkevat samoja elementteja. */
+function kytkeTehdyRastit() {
+  document.querySelectorAll('.tehdy-rasti').forEach(b => {
+    if (b.dataset.rastiKytetty) return;
+    b.dataset.rastiKytetty = '1';
+    b.addEventListener('change', async () => {
+      const muutosT = {};
+      muutosT['tehdy.' + b.dataset.avain] = b.checked ? true : deleteField();
+      try {
+        await updateDoc(doc(db, 'tilaukset', b.dataset.id), muutosT);
+      } catch (e) {
+        console.warn('tehdy-tallennus ep\u00e4onnistui', e);
+        b.checked = !b.checked;
+      }
+    });
+  });
 }
 
 function piirraTilaukset() {
@@ -3787,18 +3838,7 @@ function piirraTilaukset() {
       setTimeout(() => { b.textContent = b.dataset.resetText; }, 1200);
     } catch (e) { b.textContent = 'valitse'; }
   }));
-  // tuotannon tehty-rastit (v1.87) — piste-notaatiolla vain yksi avain kirjoitetaan,
-  // joten peräkkäiset rastitukset eivät korvaa toisiaan vaikka snapshot ei ehtisikään välissä
-  document.querySelectorAll('.tehdy-rasti').forEach(b => b.addEventListener('change', async () => {
-    const muutosT = {};
-    muutosT['tehdy.' + b.dataset.avain] = b.checked ? true : deleteField();
-    try {
-      await updateDoc(doc(db, 'tilaukset', b.dataset.id), muutosT);
-    } catch (e) {
-      console.warn('tehdy-tallennus epäonnistui', e);
-      b.checked = !b.checked;
-    }
-  }));
+  kytkeTehdyRastit();
 }
 
 $('tilausHaku').addEventListener('input', piirraTilaukset);
