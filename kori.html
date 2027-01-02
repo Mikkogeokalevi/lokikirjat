@@ -478,7 +478,7 @@ function renderKori() {
         const saldo = paperiSaldoTeksti(valittu);
         const uutuusHtml = valittu.uutuus ? '<span class="saldo-lippu uutuus">UUTUUS</span>' : '';
         const lippuHtml = (saldo ? `<span class="saldo-lippu ${saldo.luokka}">${saldo.teksti}</span>` : '') + uutuusHtml;
-        const kuvaHtml = valittu.kuva ? `<img class="paperi-valintakuva" src="${String(valittu.kuva).replace(/"/g, '&quot;')}" alt="" loading="lazy">` : '';
+        const kuvaHtml = valittu.kuva ? `<img class="paperi-valintakuva" src="${String(valittu.kuva).replace(/"/g, '&quot;')}" alt="" loading="lazy" onerror="this.remove()">` : '';
         paperiHtml = `<div class="kr-paperi">
           <span class="kr-paperi-label">paperi</span>
           <select class="kr-paperi-valitsin" data-idx="${i}">${optioHtml}</select>
@@ -520,13 +520,16 @@ function renderKori() {
           </div>`).join('');
         const fonttiOptiot = FONTTI_VALINNAT.map(f =>
           `<option value="${f.id}"${(era.fontti || 'perus') === f.id ? ' selected' : ''}>${f.nimi}</option>`).join('');
+        // logokansi vain kun ominaisuus on kaytossa kaupassa — tai era on sita jo valmiiksi,
+        // jotta valinnan voi tarvittaessa vaihtaa takaisin tekstikanneksi (v1.101.1)
+        const logoTarjolla = ASETUKSET.logoKaytossa !== false || era.kansityyppi === 'logo';
         muokkausHtml = `<div class="kr-editori">
           ${nimiKentat}
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
             <label style="font-size:.8rem;color:var(--harmaa)">fontti
               <select class="ke-fontti" style="padding:5px 6px;margin-left:4px">${fonttiOptiot}</select>
             </label>
-            ${naytaKansi ? `<label style="font-size:.8rem;color:var(--harmaa)">esitys
+            ${naytaKansi && logoTarjolla ? `<label style="font-size:.8rem;color:var(--harmaa)">esitys
               <select class="ke-kansi" style="padding:5px 6px;margin-left:4px">
                 <option value="teksti"${era.kansityyppi !== 'logo' ? ' selected' : ''}>tekstikansi</option>
                 <option value="logo"${era.kansityyppi === 'logo' ? ' selected' : ''}>logokansi</option>

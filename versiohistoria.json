@@ -1,5 +1,10 @@
 [
   {
+    "versio": "1.101.1",
+    "pvm": "2.1.2027",
+    "kuvaus": "Korin muokkauspaneeli ei enaa tarjoa logokantta kun ominaisuus ei ole kaytossa (logoKaytossa=false) — tuotesivun konfiguraattori piilotti sen jo aiemmin mutta korin muokkaus ei. Valikko nakyy edelleen jos era on jo valmiiksi logokansi, jotta valinnan voi vaihtaa takaisin. Lisaksi korin paperikuvapikkukuvaan onerror-suoja (sama kuin tuote.html:ssa) ettei puuttuva kuvatiedosto jata tyhjaa laatikkoa. Varmistettu selaimessa live-Firestore-asetuksilla: esitys-valikko piilossa tekstikansi-eralle, nakyvissa logo-eralle, tallennus ei kaadu, paperikuva latautuu."
+  },
+  {
     "versio": "1.101",
     "pvm": "2.1.2027",
     "kuvaus": "Tuotantolista rivitasoiseksi ja tehdy-rastit synkkaamaan: lista nayttaa nyt yksittaiset nimimerkkirivit (rasti + tilausnumero + nimimerkki + tuote + maara) tilauskohtaisen yhteenvedon sijaan — vastaa luvattua suunnitelmaa. Rasti on sama kuin Tyon alla -nakyman rivirasti (avain osaIndeksi_riviIndeksi), joten merkinta synkkaa automaattisesti molempiin suuntiin snapshotin kautta. Rastitetut rivit painuvat yliviivattuina paperiryhman alalaitaan eivatka enaa lukeudu arkkimaariin — kayttajan ilmoittama virhe korjattu: jo tulostetut rivit eivat nay valmistettavana. Paperiryhma nayttaa \"✓ valmis\" kun kaikki sen rivit on rastitettu. Varaston saldovaroitus vertaa vain jaljella olevaan arkkimaaraan. Rastien kytkentalogiikka jaettu kytkeTehdyRastit-funktioon (tuplasidonta estetty). Varmistettu selaimessa aidolla ekstraktioitulla funktiolla: renderointi, rastin kirjoitus (tehdy.2_0), rastin poisto ja riviklikkauksen vt-avaus."
